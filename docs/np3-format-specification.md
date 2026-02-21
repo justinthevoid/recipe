@@ -526,6 +526,73 @@ This differs from the naive 12-bit encoding - the high byte includes a 0x80 bias
 
 ---
 
-**Document Status**: Phase 5 Complete - Full NX Studio TLV chunk support with type indicators
-**Last Updated**: 2025-11-08 (Phase 5 - NX Studio compatibility achieved)
-**Next Review**: Post-deployment monitoring for edge cases
+## Phase 6: Deep Dive Findings (Feb 2026)
+
+### Description Field (Variable-Length)
+
+The NP3 format supports an optional description field (max 256 characters) for preset comments.
+
+| Field | Offset | Size | Format |
+|-------|--------|------|--------|
+| **Description Length** | 392 (0x188) | 4 bytes | Big-endian uint32 |
+| **Description Text** | 396 (0x18C) | Variable | Null-terminated UTF-8 |
+
+**Example** (Synthetic Long.NP3):
+```
+Offset 0x18C: "Recipe synthetic fixture. A long description moves the curve marker beyond its default position in this sample."
+```
+
+**Important**: When description is present, it shifts the BI0 tone curve marker location.
+
+### File Size Variants (Observed)
+
+| Size | Example Files | Notes |
+|------|---------------|-------|
+| 392 bytes | Junk.NP3, Short sample.NP3 | Minimal, no description, no tone curve |
+| 426 bytes | Synthetic Basic.NP3 | Basic preset |
+| 466 bytes | Grain Test.NP3 | With grain settings |
+| 510 bytes | Synthetic Long.NP3 | With a long description |
+| 978 bytes | Extended series | With BI0 tone curve |
+| 1012 bytes | Most extended presets | Standard extended |
+| 1124 bytes | Extended B&W.NP3 | Extended with more data |
+| 1140 bytes | Synthetic Extended.NP3 | Extended with 256-point LUT + description |
+
+### Quick Sharp (UI-Only Parameter)
+
+**Quick Sharp** is NOT stored in NP3 files. It's a UI convenience slider (-2 to +2) in NX Studio that simultaneously adjusts:
+- Sharpening
+- Mid-range Sharpening  
+- Clarity
+
+Our implementation correctly maps the individual components. Quick Sharp value can be derived if needed:
+```go
+quickSharp := (sharpening + midRangeSharpening + clarity) / 3.0
+```
+
+### Gamma Parameter (Investigation Needed)
+
+Gamma is visible in NX Studio's tone curve panel (range: 0.05 to 6.0, default 1.00).
+- **Status**: Unknown offset - may be derived from tone curve shape or stored in an unmapped location
+- **Impact**: Low - most presets use default gamma
+
+### BI0 Marker Location
+
+The BI0 marker location varies based on file content:
+- **Without description**: Fixed at offset 0x18E (398)
+- **With description**: Offset = 0x18C + description_length + padding
+
+### Implementation Updates (Feb 2026)
+
+```
+✅ Description field parsing (extractDescription)
+✅ Description field generation (writeDescription)
+✅ Description added to UniversalRecipe model
+✅ Removed hardcoded debug ' v15' suffix
+✅ All tests passing (62/62 files)
+```
+
+---
+
+**Document Status**: Phase 6 Complete - Description field support + deep dive audit
+**Last Updated**: 2026-02-04 (Phase 6 - Description field mapping)
+**Next Review**: When Gamma parameter investigation is needed
