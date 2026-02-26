@@ -1,13 +1,24 @@
 import path from "node:path";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { svelteTesting } from "@testing-library/svelte/vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-	plugins: [svelte(), tailwindcss()],
+	plugins: [svelte(), svelteTesting(), tailwindcss()],
 	resolve: {
 		alias: {
 			$lib: path.resolve(__dirname, "src/lib"),
+		},
+		conditions: ["browser"],
+	},
+	test: {
+		environment: "jsdom",
+		setupFiles: ["./vitest-setup.ts"],
+		server: {
+			deps: {
+				inline: [/svelte/],
+			},
 		},
 	},
 	build: {
