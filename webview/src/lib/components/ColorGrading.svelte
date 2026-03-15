@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getNested } from "../state/np3.svelte";
 	import type { ParameterDefinition, UniversalRecipe } from "../types";
 	import ParameterSliderUnit from "./ParameterSliderUnit.svelte";
 
@@ -29,11 +30,11 @@
 	}
 
 	function getVal(key: string) {
-		return Number(recipe?.[key] ?? 0);
+		return Number(getNested(recipe, key) ?? 0);
 	}
 
 	function getOrig(key: string) {
-		return Number(originalRecipe?.[key] ?? 0);
+		return Number(getNested(originalRecipe, key) ?? 0);
 	}
 
 	function isZoneDirty(zone: Tab) {
