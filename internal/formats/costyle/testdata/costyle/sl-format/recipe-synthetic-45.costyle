@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<SL Engine="1100">
- <E K="ICCProfile" V="recipe-synthetic-45.icc"/>
- <E K="Name" V="Recipe synthetic 45"/>
- <E K="StyleSource" V="Styles"/>
- <E K="UUID" V="{515A78DA-6432-58A5-9322-0CCE677A06D0}"/>
- <E K="HighlightRecovery" V="5.0"/>
- <E K="Midtone" V="0;0;0;0.049"/>
-</SL>
