@@ -1,4 +1,4 @@
-.PHONY: cli cli-all clean wasm wasm-dev web web-dev test branding
+.PHONY: cli cli-all clean wasm wasm-go web web-dev test
 
 # Version injection (git-based or override with VERSION=x.y.z)
 VERSION ?= $(shell git describe --tags --match "v[0-9]*" --always --dirty 2>/dev/null || echo "dev")
@@ -15,15 +15,14 @@ cli-all:
 	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-arm64 ./cmd/cli
 	GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-windows-amd64.exe ./cmd/cli
 
-# Build WASM module with size optimization (production)
+# Rust browser bindings
 wasm:
-	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/recipe.wasm ./cmd/wasm
-	@echo "WASM binary size:"
-	@ls -lh web/public/recipe.wasm 2>/dev/null || dir web\public\recipe.wasm
+	bun run build:wasm-web
 
-# Build WASM module without optimization (development)
-wasm-dev:
-	GOOS=js GOARCH=wasm go build -o web/public/recipe.wasm ./cmd/wasm
+# Optional Go reference binary, outside static assets
+wasm-go:
+	mkdir -p bin
+	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o bin/recipe-go.wasm ./cmd/wasm
 
 # Run all tests
 test:
@@ -63,10 +62,9 @@ profile-mem:
 	@echo "Memory profile generated: mem.prof"
 	@echo "View with: go tool pprof -http=:8080 mem.prof"
 
-# Build web interface (Vite + WASM)
+# Build web interface (Astro + Rust WASM)
 web:
 	@echo "Building optimized web interface..."
-	@$(MAKE) wasm
 	cd web && bun run build
 	@echo "Web build complete! Output: web/dist/"
 
@@ -80,11 +78,7 @@ clean:
 	rm -f coverage.out coverage.html
 	rm -f benchmarks.txt *.prof
 	rm -rf bin/
-	rm -f web/public/recipe.wasm
-
-
-branding: ## Render branding assets (logo, OG image) via Remotion
-	cd web/remotion && bun run render:all
+	rm -rf web/src/generated
 
 # Check import graph constraints
 check-imports:

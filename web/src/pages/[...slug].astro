@@ -1,0 +1,23 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { articleHtml, articles } from "../lib/articles";
+export function getStaticPaths() {
+  return articles.map(({slug})=>({params:{slug}}));
+}
+const article = articles.find(item=>item.slug===Astro.params.slug)!;
+const html = await articleHtml(article);
+const wide = article.slug==="camera-support";
+const description = wide ? "Find Nikon cameras with Flexible Color. Check firmware, memory card slots and Nikon Imaging Cloud support for your model." : article.title+" — instructions and references for converting Lightroom and Nikon presets with Recipe.";
+---
+<Layout title={article.title} description={description}>
+  <article class:list={["article",{wide}]}>
+    <a href="/guides/" class="text-sm text-muted">All guides</a>
+    <Fragment set:html={html}/>
+    <a class="action mt-8" href="/">Convert a preset</a>
+  </article>
+</Layout>
+<style>
+  .wide { max-width:68rem }
+  .wide :global(p) { max-width:68ch }
+  .wide :global(h1) { margin-top:.65em }
+</style>

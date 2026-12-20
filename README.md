@@ -50,7 +50,7 @@ NP3 and Lightroom render tone curves differently. Two opt-in flags help bridge t
 ./recipe convert preset.np3 --to xmp --densify-curves
 ```
 
-Both flags are off by default, apply only to NP3→XMP, and are mutually exclusive (flatten wins when both are set). The same toggles are available in the web UI.
+Both flags are off by default, apply only to NP3→XMP, and are mutually exclusive (flatten wins when both are set). The website uses the default options.
 
 NP3→XMP uses Camera Flexible Color and adjusts tone and color automatically. For the previous direct parameter mapping, use `--xmp-raw-stat-transfer` with `convert` or `batch`. With `convert`, add `--preserve-native-curve-points` to keep all 2–16 authored points from a tagged NCP0310 curve. The separate gamma samples and range controls have no XMP mapping.
 
@@ -58,17 +58,18 @@ Preset conversion does not guarantee matching rendered photos.
 
 ## Building from Source
 
-The CLI requires Go 1.25.1+. The website also needs Bun and Node.js 22+.
+The CLI requires Go 1.25.1+. The website uses Bun, Node.js 24 and stable Rust. See [web/README.md](web/README.md) for browser tests.
 
 ```bash
 # CLI
 make cli
 
-# WASM module for web interface
-make wasm
+# Build the website, including Rust WASM
+rustup target add wasm32-unknown-unknown
+bun install --frozen-lockfile
+bun run build
 
 # Web dev server (hot reload)
-bun install --frozen-lockfile
 bun run dev
 ```
 
@@ -81,7 +82,7 @@ NP3 --Parse--> UniversalRecipe --Generate--> XMP
 XMP --Parse--> UniversalRecipe --Generate--> NP3
 ```
 
-All conversions flow through a single entry point: `converter.Convert(input, from, to)`. Format parsers and generators are isolated in `internal/formats/`.
+The CLI uses Go in `internal/converter`. The browser runs `crates/recipe-core` through Rust WebAssembly bindings. CI compares both implementations against shared golden files.
 
 ## Supported Formats
 

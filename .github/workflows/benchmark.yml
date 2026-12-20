@@ -58,31 +58,29 @@ jobs:
           echo ""
           echo "=== WASM Binary Size Check ==="
 
-          # Build WASM with size optimization
-          make wasm
+          # Measure the same Rust binary as the website.
+          rustup target add wasm32-unknown-unknown
+          node web/scripts/build-wasm.mjs
 
           # Get file size (works on both Linux and macOS)
           if [[ "$OSTYPE" == "darwin"* ]]; then
-            size=$(stat -f%z web/public/recipe.wasm)
+            size=$(stat -f%z web/src/generated/recipe_wasm_bg.wasm)
           else
-            size=$(stat -c%s web/public/recipe.wasm)
+            size=$(stat -c%s web/src/generated/recipe_wasm_bg.wasm)
           fi
 
           size_mb=$((size / 1024 / 1024))
           echo "WASM binary size: ${size_mb} MB (${size} bytes)"
 
-          # 5MB target for unstripped (we're building stripped)
-          # Note: 4MB is acceptable for stripped WASM
           max_size=5242880  # 5MB in bytes
           if [ $size -gt $max_size ]; then
             echo "⚠️ WASM binary (${size_mb}MB) exceeds 5MB target"
-            echo "Note: This may be acceptable for stripped binaries (target: <5MB unstripped, actual stripped builds are ~4MB)"
           else
             echo "✅ WASM binary within 5MB target"
           fi
 
           # Measure gzipped size
-          gzip_size=$(gzip -c web/public/recipe.wasm | wc -c)
+          gzip_size=$(gzip -c web/src/generated/recipe_wasm_bg.wasm | wc -c)
           gzip_mb=$((gzip_size / 1024))
           echo "Gzipped size: ${gzip_mb} KB (${gzip_size} bytes)"
 

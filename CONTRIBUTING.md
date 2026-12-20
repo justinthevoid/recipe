@@ -12,7 +12,7 @@ Thanks for your interest in contributing to Recipe! This guide will help you get
 **Prerequisites:**
 - Go 1.25.1+
 - Bun (for workspace dependency management)
-- Node.js 18+ (for web frontend)
+- Node.js 24 and stable Rust (for the website)
 
 ```bash
 # Clone the repo
@@ -20,7 +20,8 @@ git clone https://github.com/justinthevoid/recipe.git
 cd recipe
 
 # Install dependencies
-bun install
+bun install --frozen-lockfile
+rustup target add wasm32-unknown-unknown
 
 # Run tests (uses committed fixtures, no external data needed)
 go test ./...
@@ -28,11 +29,8 @@ go test ./...
 # Build the CLI
 make cli
 
-# Build WASM for the web interface
-make wasm
-
 # Start the web dev server
-cd web && npm run dev
+bun run dev
 ```
 
 ## Running Tests
@@ -60,11 +58,11 @@ make cli
 # CLI for all platforms
 make cli-all
 
-# WASM module
-make wasm
-
-# Web frontend
-cd web && npm run build
+# Website, including Rust WASM
+bun run build
+cd web && bun run check && bun run test
+bunx playwright install chromium
+bun run e2e
 ```
 
 ## Pull Request Process
