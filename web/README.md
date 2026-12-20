@@ -36,7 +36,9 @@ The footer and Open source page link to [Support on Ko-fi](https://ko-fi.com/jol
 
 ## Content and assets
 
-Camera support, sources and the seven guides live in `src/content`. Use a single level-one heading and relative Markdown links. The template resolves those links. Standalone `[IMAGE: description]` markers appear as illustration placeholders in development only. Production builds omit them. Add new guides to the index in `src/pages/guides`.
+Camera support, sources and the eight guides live in `src/content`. Use a single level-one heading and relative Markdown links. The template resolves those links. Standalone `[IMAGE: description]` markers appear as illustration placeholders in development only. Production builds omit them. The index and navigation share the categories in `src/lib/articles.ts`.
+
+When importing reviewed Markdown, set `GUIDES_SOURCE_DIR` to the source directory containing `camera-support.md`, `sources.md` and `guides/`, then run `bun run test` in `web`. The test compares the imported files byte for byte before Astro resolves links. CI checks the same content against the reviewed file hashes with Git line endings normalized to LF.
 
 The comparison uses a sample filter and three CC0 images. Credits and source links are on [Open source](src/pages/open-source.astro). The Latin variable fonts Bricolage Grotesque and Hanken Grotesk ship with their SIL Open Font Licenses in `static/fonts`. The Go license for code adapted in Rust is included in `static/GO-LICENSE.txt`.
 

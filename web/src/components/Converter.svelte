@@ -76,7 +76,7 @@
   <section class="result">
     <button type="button" class="flex gap-2 items-center min-h-11 mb-3 hover:underline" onclick={()=>reset()}><ArrowLeft size={16}/>Convert another</button>
     <h1 tabindex="-1" bind:this={title}>{result.name}</h1>
-    <p class="lead">{result.file} → {nikon?"Nikon Zf (.np3)":"Lightroom (.xmp)"}</p>
+    <p class="lead">{result.file} → {nikon?"Nikon Picture Control (.np3)":"Lightroom (.xmp)"}</p>
     <div class="report">
       <div>
         <SettingList items={result.same} kind="same" {nikon}/>
@@ -105,7 +105,7 @@
           <div class="direction" role="status">
             <div>{preset.file}<small>{preset.source==="xmp"?"Lightroom preset":"Nikon Picture Control"}</small></div>
             <ArrowRight size={19}/>
-            <div>{preset.target==="xmp"?"Lightroom":"Nikon Zf"}<small>{preset.target==="xmp"?"Adobe preset (.xmp)":"Picture Control (.np3)"}</small></div>
+            <div>{preset.target==="xmp"?"Lightroom":"Nikon"}<small>{preset.target==="xmp"?"Adobe preset (.xmp)":"Picture Control (.np3)"}</small></div>
             <button type="button" aria-label="Remove file" disabled={busy} onclick={()=>reset()}><X size={18}/></button>
           </div>
           <Filename bind:name target={preset.target}/>

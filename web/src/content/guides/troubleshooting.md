@@ -4,28 +4,33 @@
 
 ## The camera can't see the file
 
-- **Check your model.** A Z fc can read some .NP3 files. It lacks the Flexible Color tools Recipe uses. [Check your model and firmware.](../camera-support.md)
-- **Check the update.** Open **Setup menu → Firmware version**. For Flexible Color, you need **C** 2.00 on the Z f, 3.00 on the Z8 or 5.30 on the Z9. If yours is older, follow [Nikon’s update steps for your model](https://downloadcenter.nikonimglib.com/en/index.html).
-- **Check the card.** On a Z f, look at **Photo shooting menu → Primary slot selection**. Put the file on that card. On a Z5II or Z9, use Slot 1.
+- **Check your model.** Recipe files need **Flexible Color**. Some cameras, like the Z50 and Z fc, can read other .NP3 files but lack this feature.
+- **Check the firmware.** Open **Setup menu → Firmware version**. Compare the **C** number with the [minimum for your model](../camera-support.md#what-you-need-firmware).
+- **Check the card.** The Z5II and Z9 read Slot 1. If [your model uses the primary card](../camera-support.md), check **Photo shooting menu → Primary slot selection**.
 - **Check the folder.** Open the card on your computer. Open **NIKON → CUSTOMPC** and check that your .NP3 is there.
 - **Check the file type.** Show file extensions on your computer. An .xmp with a new name won’t work. Convert it to .NP3 first.
 
 [IMAGE: The card’s NIKON folder with CUSTOMPC open and the downloaded file selected.]
 
-Still stuck? Try copying the look to the card with NX Studio.
+Still stuck? [Try copying the look to the card with NX Studio](nx-studio.md#copy-the-look-to-a-card).
 
-1. Insert a card you already use in the camera.
-2. In NX Studio, click the **Custom Picture Control** button on the toolbar. Choose **Import Custom Picture Control → Import from file**. Pick the .NP3 and click **OK**.
-3. Click **Custom Picture Control** again. Choose **Export Custom Picture Control**. Select your look and click **Export to card**.
-4. [Load the look on the camera.](nikon-memory-card.md#save-the-look-and-use-it)
+## I can't find my look in NX Studio
+
+Open a Nikon RAW photo (.NEF) shot in **SDR**. A JPEG won’t give you the same **Picture Control** tools.
+
+Open **Adjustments → Basic Edit Palettes → Picture Control**. If you can change **Color Reproduction Process**, choose **Latest Picture Control**. This lets you use newer looks on RAW shots from older cameras.
+
+If the setting is fixed, leave it as it is. Check the **Picture Control** list for your look. If it’s missing, [check the import steps](nx-studio.md#import-the-look).
 
 ## All nine slots are full
 
 Back up a look before you replace it. Under **Manage Picture Control → Load/save**, choose **Copy to card**. Pick the look and a free number. Check the copy on your computer before you reuse the slot.
 
+On the **ZR**, the built-in **CineBias_RED** look in **C-1** can’t be copied to a card.
+
 ## I saved the look but my photos haven't changed
 
-Choose the look under **Photo shooting menu → Set Picture Control**. For color on the Z f, turn the **photo/video selector** from **B&W** to the camera icon. Check a new JPEG.
+Choose the look under **Photo shooting menu → Set Picture Control**. Take a new shot and check the JPEG. If the camera only lists black-and-white looks, check [the notes for your model](../camera-support.md#camera-notes).
 
 ## The cloud look hasn't arrived
 

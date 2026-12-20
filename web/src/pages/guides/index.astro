@@ -1,20 +1,14 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { articles } from "../../lib/articles";
-
-const groups = [
-  ["Nikon", ["nikon-memory-card","nikon-imaging-cloud"]],
-  ["Adobe", ["lightroom","lightroom-classic","camera-raw"]],
-  ["Get help", ["troubleshooting","why-it-might-look-different"]]
-] as const;
+import { guideGroups } from "../../lib/articles";
 ---
-<Layout title="Preset guides" description="Install presets in Lightroom, Camera Raw or your Nikon camera. Find the right memory card slot and troubleshoot missing looks.">
+<Layout title="Preset guides" description="Install presets in Lightroom, Camera Raw, NX Studio or your Nikon camera. Find the right memory card slot and troubleshoot missing looks.">
   <div class="article">
     <h1>Guides</h1>
     <p>Start with <a href="/camera-support/">your camera model</a> or pick the app where you want to use your preset.</p>
-    {groups.map(([category, slugs])=><section>
+    {guideGroups.map(({category, guides})=><section>
       <h2>{category}</h2>
-      {slugs.map(slug=><a class="row" href={"/guides/"+slug+"/"}>{articles.find(item=>item.slug==="guides/"+slug)!.title}<span aria-hidden="true">→</span></a>)}
+      {guides.map(({href, title})=><a class="row" href={href}>{title}<span aria-hidden="true">→</span></a>)}
     </section>)}
     <p><a href="/sources/">Nikon manuals and Adobe preset guides</a></p>
   </div>

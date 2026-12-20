@@ -49,6 +49,19 @@ for (const [width, height] of [
 		if (width < 820) {
 			await page.getByRole("button", { name: "Menu" }).click();
 			await expect(page.getByRole("navigation")).toBeVisible();
+		}
+		const toggle = page.getByLabel("Browse guides");
+		await toggle.press("Enter");
+		const nx = page
+			.getByRole("navigation")
+			.getByRole("link", { name: "Use a recipe in NX Studio" });
+		await expect(nx).toBeVisible();
+		await expect(nx).toHaveAttribute("href", "/guides/nx-studio/");
+		await audit(page);
+		await page.keyboard.press("Escape");
+		await expect(nx).toBeHidden();
+		await expect(toggle).toBeFocused();
+		if (width < 820) {
 			await page.keyboard.press("Escape");
 			await expect(page.getByRole("navigation")).toBeHidden();
 		}
@@ -120,7 +133,8 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		expect(new URL(url).origin).toBe(site);
 	}
 	const routes = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => new URL(m[1]).pathname);
-	expect(routes.filter((path) => path.startsWith("/guides/"))).toHaveLength(8);
+	expect(routes.filter((path) => path.startsWith("/guides/"))).toHaveLength(9);
+	expect(routes).toContain("/guides/nx-studio/");
 	expect(routes).not.toContain("/404/");
 	const ids = new Map<string, string[]>();
 	const links: string[] = [];
@@ -154,6 +168,27 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 			}
 		}
 		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
+		if (route === "/guides/") {
+			await expect(
+				page.getByRole("main").getByRole("link", { name: "Use a recipe in NX Studio" }),
+			).toHaveAttribute("href", "/guides/nx-studio/");
+		}
+		if (route === "/camera-support/") {
+			await expect(page.locator("article p").first()).toHaveText(
+				"Recipe works with every Nikon that supports Flexible Color.",
+			);
+			await expect(page.getByRole("table").first().locator("tbody tr td:first-child")).toHaveText([
+				"Z5II",
+				"Z5IIC",
+				"Z6III",
+				"Z8",
+				"Z9",
+				"Z50II",
+				"Z70",
+				"Z f",
+				"ZR",
+			]);
+		}
 		await expect(page.locator("body")).not.toContainText("[IMAGE:");
 		await expect(page.locator("article figure:not(:has(img))")).toHaveCount(0);
 		ids.set(

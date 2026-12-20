@@ -11,6 +11,21 @@ export const articles = Object.entries(documents).map(([path, document]) => {
 	return { slug, title, document };
 });
 
+const categories = [
+	["Nikon", ["nikon-memory-card", "nikon-imaging-cloud", "nx-studio"]],
+	["Adobe", ["lightroom", "lightroom-classic", "camera-raw"]],
+	["Get help", ["troubleshooting", "why-it-might-look-different"]],
+] as const;
+
+export const guideGroups = categories.map(([category, slugs]) => ({
+	category,
+	guides: slugs.map((slug) => {
+		const article = articles.find((item) => item.slug === "guides/" + slug);
+		if (!article) throw Error("Missing guide: " + slug);
+		return { href: "/" + article.slug + "/", title: article.title };
+	}),
+}));
+
 // Resolve links from the Markdown source location, independent of route depth.
 export async function articleHtml(article: (typeof articles)[number]) {
 	const html = await article.document.compiledContent();

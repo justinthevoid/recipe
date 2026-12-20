@@ -2,7 +2,7 @@
 
 **Checked December 20, 2026.** This date applies to every source below. We used the English menus. The year is when Nikon introduced the model.
 
-The [camera support table](camera-support.md) is based on Nikon’s manuals and firmware notes. We haven’t tested Recipe files on a camera yet.
+The [camera support table](camera-support.md) covers cameras that can import a **Flexible Color** look. The list below also includes older cameras so you can check which files they read.
 
 ## Which files can my Nikon read?
 
@@ -18,15 +18,15 @@ The [D750 photo menu](https://download.nikonimglib.com/archive3/zfZiH00gS82A04CS
 
 | Model | Year | Card import and nine slots | Other checks |
 | --- | --- | --- | --- |
-| Z f | [2023](https://www.nikon.com/company/news/2023/0920_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/zf/en/picture_controls_42.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/586.html) · [Connect](https://onlinemanual.nikonimglib.com/zf/en/add_nwm_cloud_393.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/zf/en/adding_cloud_picture_control_368.html) |
-| Z6III | [2024](https://www.nikon.com/company/news/2024/0617_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/z6III/en/picture_controls_42.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/574.html) · [Connect](https://onlinemanual.nikonimglib.com/z6III/en/camera_registration_105.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/z6III/en/changing_imaging_recipe_408.html) |
-| Z50II | [2024](https://www.nikon.com/company/news/2024/1107_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/z50II/en/18-07.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/605.html) · [Connect](https://onlinemanual.nikonimglib.com/z50II/en/26-02.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/z50II/en/80-03.html) |
 | Z5II | [2025](https://www.nikon.com/company/news/2025/0403_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/z5II/en/picture_controls_41.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/601.html) · [Connect](https://onlinemanual.nikonimglib.com/z5II/en/camera_registration_92.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/z5II/en/changing_imaging_recipe_390.html) |
 | Z5IIC | [2026](https://www.nikon.com/company/news/2026/0924_01/) | [Manual](https://onlinemanual.nikonimglib.com/z5IIc/en/picture_controls_52.html) | [Connect](https://onlinemanual.nikonimglib.com/z5IIc/en/camera_registration_113.html) |
-| Z70 | [2026](https://www.nikon.com/company/news/2026/1203_01/) | [Manual](https://onlinemanual.nikonimglib.com/z70/en/picture_controls_45.html) | [Connect](https://onlinemanual.nikonimglib.com/z70/en/camera_registration_97.html) |
-| ZR | [2025](https://www.nikon.com/company/news/2025/0910_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/zr/en/18-07.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/611.html) · [Connect](https://onlinemanual.nikonimglib.com/zr/en/26-02.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/zr/en/80-03.html) |
+| Z6III | [2024](https://www.nikon.com/company/news/2024/0617_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/z6III/en/picture_controls_42.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/574.html) · [Connect](https://onlinemanual.nikonimglib.com/z6III/en/camera_registration_105.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/z6III/en/changing_imaging_recipe_408.html) |
 | Z8 | [2023](https://www.nikon.com/company/news/2023/0510_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/z8/en/picture_controls_37.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/608.html) |
 | Z9 | [2021](https://www.nikon.com/company/news/2021/1028_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/z9/en/picture_controls_28.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/607.html) |
+| Z50II | [2024](https://www.nikon.com/company/news/2024/1107_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/z50II/en/18-07.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/605.html) · [Connect](https://onlinemanual.nikonimglib.com/z50II/en/26-02.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/z50II/en/80-03.html) |
+| Z70 | [2026](https://www.nikon.com/company/news/2026/1203_01/) | [Manual](https://onlinemanual.nikonimglib.com/z70/en/picture_controls_45.html) | [Connect](https://onlinemanual.nikonimglib.com/z70/en/camera_registration_97.html) |
+| Z f | [2023](https://www.nikon.com/company/news/2023/0920_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/zf/en/picture_controls_42.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/586.html) · [Connect](https://onlinemanual.nikonimglib.com/zf/en/add_nwm_cloud_393.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/zf/en/adding_cloud_picture_control_368.html) |
+| ZR | [2025](https://www.nikon.com/company/news/2025/0910_imaging_01/) | [Manual](https://onlinemanual.nikonimglib.com/zr/en/18-07.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/611.html) · [Connect](https://onlinemanual.nikonimglib.com/zr/en/26-02.html) · [Cloud menu](https://onlinemanual.nikonimglib.com/zr/en/80-03.html) |
 | Z fc | [2021](https://www.nikon.com/company/news/2021/0629_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/zfc/en/09-03-12.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/593.html) |
 | Z50 | [2019](https://www.nikon.com/company/news/2019/1010_zmount_01/) | [Manual](https://onlinemanual.nikonimglib.com/z50/en/09_menu_guide_03_11.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/555.html) |
 | Z30 | [2022](https://www.nikon.com/company/news/2022/0629_mirrorless_01/) | [Manual](https://onlinemanual.nikonimglib.com/z30/en/09-03-12.html) | [Firmware](https://downloadcenter.nikonimglib.com/en/download/fw/556.html) |
@@ -79,22 +79,29 @@ The [D750 photo menu](https://download.nikonimglib.com/archive3/zfZiH00gS82A04CS
 | Nikon 1 V3 | [2014](https://www.nikon.com/company/news/2014/0313_dslr_01/) | [Manual](https://download.nikonimglib.com/archive2/hTWsx00rk0ML01Rj1kO149V1Ax25/1V3RM_%28En%2902.pdf#page=232) |  |
 | Nikon 1 AW1 | [2013](https://www.nikon.com/company/news/2013/0919_nikon1_01/) | [Manual](https://download.nikonimglib.com/archive1/s7Xlo00Ktbm300BUBgh73X2Zu658/1AW1RM_%28En%2901.pdf#page=215) |  |
 
+## Use a recipe in NX Studio
+
+- [Nikon’s download page](https://downloadcenter.nikonimglib.com/en/download/sw/279.html) lists supported cameras and RAW files. NX Studio 1.11.0 added the Z5IIC and Z70.
+- [Importing and exporting looks](https://nikonimglib.com/nxstdo/onlinehelp/en/copy_custom_picture_controls_50.html) shows the **Custom Picture Control** toolbar button. It covers **Import from file**, how to find the look and **Export to card**. Use a card formatted in the camera.
+- [The Adjustments tab](https://nikonimglib.com/nxstdo/onlinehelp/en/the_adjustments_tab_20.html) shows **Basic Edit Palettes** and how to hide an edit with the check mark. [The Picture Controls tool](https://nikonimglib.com/nxstdo/onlinehelp/en/the_picture_controls_tool_22.html) applies a look to the selected shots. It explains how **Latest Picture Control** works with older RAW files.
+- [Flexible Color](https://nikonimglib.com/nxstdo/onlinehelp/en/the_picture_controls_flexible_color_23.html) needs a shot taken in **SDR**. If **Color Reproduction Process** is fixed, NX Studio uses the setting in **NEF (RAW) Processing**. Only cameras with Flexible Color can import these looks. Use [Custom Picture Controls](https://nikonimglib.com/nxstdo/onlinehelp/en/about_custom_picture_controls_49.html) to save a new look in NX Studio.
+
 ## Copy a look from a card
 
-- [NX Studio Help](https://nikonimglib.com/nxstdo/onlinehelp/en/copy_custom_picture_controls_50.html) shows the **Custom Picture Control** toolbar button. Use it to import a file, export a file or save a look to **NIKON/CUSTOMPC** on a card your camera has formatted.
-- The [Z f card instructions](https://onlinemanual.nikonimglib.com/zf/en/picture_controls_42.html) also allow files at the top of the card. The camera can save looks in slots **C-1** to **C-9**. Card destinations run from 1 to 99. Nikon’s [walkthrough](https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/how-to-create-your-own-picture-controls) shows how to pick the look and slot.
-- If you have a Z f, check the [primary card](https://onlinemanual.nikonimglib.com/zf/en/psm_primary_slot_selection_116.html), [photo/video selector](https://onlinemanual.nikonimglib.com/zf/en/photo_video_selector_15.html), [Set Picture Control](https://onlinemanual.nikonimglib.com/zf/en/psm_set_picture_control_125.html), [raw and JPEG settings](https://onlinemanual.nikonimglib.com/zf/en/image_area_quality_and_size_36.html) and [firmware version](https://onlinemanual.nikonimglib.com/zf/en/sum_firmware_version_326.html).
+- The [Z70 card guide](https://onlinemanual.nikonimglib.com/z70/en/picture_controls_45.html) shows the **NIKON/CUSTOMPC** folder, card numbers 1 to 99 and camera slots **C-1** to **C-9**. Nikon’s [walkthrough](https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/how-to-create-your-own-picture-controls) shows how to pick the look and slot.
+- The menus include [primary slot selection on the Z8](https://onlinemanual.nikonimglib.com/z8/en/psm_primary_slot_selection_117.html), [Set Picture Control on the Z5II](https://onlinemanual.nikonimglib.com/z5II/en/psm_set_picture_control_131.html) and [RAW and JPEG settings on the Z6III](https://onlinemanual.nikonimglib.com/z6III/en/image_area_quality_and_size_36.html).
+- The [ZR manual](https://onlinemanual.nikonimglib.com/zr/en/18-07.html) notes that **C-1** already holds **CineBias_RED** and that you can’t copy that look to a card.
 
 ## Connect to Nikon Imaging Cloud
 
-- The [Z f connection guide](https://onlinemanual.nikonimglib.com/zf/en/add_nwm_cloud_393.html) and [Z6III guide](https://onlinemanual.nikonimglib.com/z6III/en/camera_registration_105.html) show where to enter the codes. Enter the site’s access code on the camera. If the site asks for a user code, enter the one on the camera.
+- The [Z6III connection guide](https://onlinemanual.nikonimglib.com/z6III/en/camera_registration_105.html) and [Z5II guide](https://onlinemanual.nikonimglib.com/z5II/en/camera_registration_92.html) show where to enter the codes. Enter the site’s access code on the camera. If the site asks for a user code, enter the one on the camera.
 - Nikon’s [Imaging Recipes FAQ](https://imagingcloud.nikon.com/faq/?id=overview_recipe) covers **Explore Recipes** and **My Saved Recipes**. You can [create a recipe from a file](https://imagingcloud.nikon.com/faq/?id=saved_recipe) with **Create recipes → Select File → Upload**. Choose .NP3. The site excludes .NP2 and .NCP.
 - See [Send to camera](https://imagingcloud.nikon.com/faq/?id=sync_picture_control) and [how to add the look on the camera](https://imagingcloud.nikon.com/faq/?id=use_picture_control). Nikon also explains [the nine cloud and nine custom slots](https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/picture-controls-step-by-step) and [which settings to check in the recipe notes](https://www.nikonusa.com/learn-and-explore/c/tips-and-techniques/creating-images-with-nikon-flexible-picture-controls-image-recipes).
 
 ## Firmware changes
 
-- [Z f 2.00](https://downloadcenter.nikonimglib.com/en/download/fw/586.html) added Flexible Color and cloud support. Version 2.01 fixed a problem with multiple exposures. The [Z f supplement](https://onlinemanual.nikonimglib.com/zf/en/adding_cloud_picture_control_368.html) covers camera sign-in and why a Flexible Color look can’t be renamed on the camera. [Version 3.00](https://onlinemanual.nikonimglib.com/zf/en/adding_auto_update_cloud-picture-control_410.html) added a prompt and kept **Add Cloud Picture Control files**.
 - [Z8 3.00](https://downloadcenter.nikonimglib.com/en/download/fw/608.html) and [Z9 5.30](https://downloadcenter.nikonimglib.com/en/download/fw/607.html) added Flexible Color.
+- [Z f 2.00](https://downloadcenter.nikonimglib.com/en/download/fw/586.html) added Flexible Color and cloud support. Version 2.01 fixed a problem with multiple exposures. The [Z f supplement](https://onlinemanual.nikonimglib.com/zf/en/adding_cloud_picture_control_368.html) covers camera sign-in and why a Flexible Color look can’t be renamed on the camera. [Version 3.00](https://onlinemanual.nikonimglib.com/zf/en/adding_auto_update_cloud-picture-control_410.html) added a prompt and kept **Add Cloud Picture Control files**. The [photo/video selector](https://onlinemanual.nikonimglib.com/zf/en/photo_video_selector_15.html) limits the looks you can use in **B&W**.
 - Nikon renamed **Add Cloud Picture Control files** to **Download Imaging Recipes** on the Z6III (2.01), Z5II (1.20), Z50II (1.10) and ZR (2.00). See **Cloud menu** in each row. The Z70 and Z5IIC manuals use the newer name. The Z6III firmware notes also list a change for mainland China in version 1.01.
 
 ## Adobe guides
@@ -108,10 +115,3 @@ The [D750 photo menu](https://download.nikonimglib.com/archive3/zfZiH00gS82A04CS
 - [Apply in Camera Raw](https://helpx.adobe.com/camera-raw/desktop/edit-and-enhance-images/tone-and-color/presets.html) shows where to find the **Presets** panel and **User Presets**.
 - [Camera Raw settings](https://helpx.adobe.com/camera-raw/desktop/get-started/overview-and-setup/camera-raw-settings.html) explains the difference between a preset and an .xmp saved beside a raw photo.
 - [Camera Raw introduction](https://helpx.adobe.com/camera-raw/desktop/get-started/overview-and-setup/introduction-camera-raw.html) describes how Photoshop reads raw files and applies white balance and tone.
-
-## What’s still unverified
-
-- We haven’t tested how Recipe files load or look on a camera, in NX Studio or in Adobe apps. The profiles you see can depend on your camera and photo.
-- We haven’t tested a direct upload from Recipe to Nikon Imaging Cloud.
-- For the D810 and D810A, Nikon’s manuals don’t say which card the camera reads when two cards are in the camera.
-- Where Nikon lists no minimum firmware version, we haven’t assumed one.

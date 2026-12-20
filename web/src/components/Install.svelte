@@ -11,14 +11,15 @@
 
 <aside>
   {#if nikon}
-    <h2>Install on your Nikon Zf</h2>
+    <h2>Install on your Nikon</h2>
     <ol>
-      <li>Check <a href="/camera-support/">camera and firmware support</a>. Recipe’s beta files haven’t been tested on a camera yet.</li>
-      <li>Copy the NP3 to <strong>NIKON/CUSTOMPC</strong> on the primary card. Create the folders if needed. Eject the card and put it back in the camera.</li>
+      <li>Check <a href="/camera-support/">which card slot to use and whether you need a firmware update</a>.</li>
+      <li>Copy the NP3 to <strong>NIKON/CUSTOMPC</strong> on the card. Create the folders if needed. Eject the card and put it back in the camera.</li>
       <li>Open <strong>Photo shooting menu → Manage Picture Control → Load/save → Copy to camera</strong>.</li>
       <li>Choose the look and a free slot. Select it in <strong>Set Picture Control</strong>.</li>
     </ol>
     <a href="/guides/nikon-memory-card/">Memory card guide</a>
+    <a class="block mt-3" href="/guides/nx-studio/">Use a recipe in NX Studio</a>
   {:else}
     <h2>Import into Adobe</h2>
     <Tabs labels={apps.map(app=>app.label)}>

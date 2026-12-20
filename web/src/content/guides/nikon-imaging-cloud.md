@@ -2,9 +2,9 @@
 
 **You need** a [camera with Cloud support](../camera-support.md), Wi-Fi, a Nikon ID and a phone or computer. Allow about 10 minutes the first time.
 
-Nikon lets you send a look to your camera over Wi-Fi. You can keep up to nine cloud looks alongside your nine custom slots.
+You can upload the .NP3 from Recipe straight to Nikon Imaging Cloud and send it to your camera over Wi-Fi. You can keep up to nine cloud looks alongside your nine custom slots.
 
-Nikon accepts .NP3 files. We haven’t checked whether the site accepts a file straight from Recipe. For that file, try the [memory card guide](nikon-memory-card.md) first.
+If you’ve already linked your camera, [skip to the upload](#use-your-own-np3).
 
 ## Link the camera
 
@@ -16,23 +16,23 @@ Nikon accepts .NP3 files. We haven’t checked whether the site accepts a file s
 
 [IMAGE: Two arrows with sample codes. The access code goes from the site to the camera. The user code goes from the camera to the site.]
 
-## Choose a look
+## Use your own .NP3
 
-For one of Nikon’s looks, open [Nikon Imaging Cloud](https://imagingcloud.nikon.com/) and choose **Imaging Recipes → Explore Recipes**. Open a look and read the notes for settings to dial in by hand.
+1. On the [Nikon Imaging Cloud site](https://imagingcloud.nikon.com/), open **Imaging Recipes** and select the **My Saved Recipes** tab.
+2. Choose **Create recipes → Select File**. Pick your .NP3 and choose **Upload**. The site won’t take .NCP or .NP2 files.
+3. Open the new look in **My Saved Recipes**.
 
-### Use your own .NP3
+If your look is in NX Studio, click **Custom Picture Control → Export Custom Picture Control** on the toolbar. Pick the look and click **Export to file**. Then follow the steps above.
 
-1. If your look is in NX Studio, click the **Custom Picture Control** button on the toolbar. Choose **Export Custom Picture Control**. Pick the look and click **Export to file**.
-2. On the site, choose **Imaging Recipes → Create recipes → Select File**. Pick your .NP3 and choose **Upload**. The site won’t take .NCP or .NP2 files.
-3. Open the look in **My Saved Recipes**.
+For one of Nikon’s looks, open **Imaging Recipes → Explore Recipes**. Pick a look and read the notes for settings to dial in by hand.
 
 ## Send the look to your camera
 
-1. Choose **Send to camera**, pick your camera and choose **Send to camera** again.
+1. With the look open, choose **Send to camera**. Pick your camera and choose **Send to camera** again.
 2. Connect the camera to Wi-Fi and open its menu. If it asks to add the look, choose **Yes**.
 3. Open **Photo shooting menu → Set Picture Control** and select the look.
 
-If the look is missing, check **Set Picture Control** for **Download Imaging Recipes**. On the Z f and some older firmware, the same command is called **Add Cloud Picture Control files**. Choose the one you see, then go back to **Set Picture Control** and pick your look.
+If the look is missing, open **Photo shooting menu → Set Picture Control**. Choose **Download Imaging Recipes** or **Add Cloud Picture Control files**, whichever your camera shows. Then go back to **Set Picture Control** and pick your look.
 
 [IMAGE: Two versions of the same menu, each with its download command highlighted.]
 
