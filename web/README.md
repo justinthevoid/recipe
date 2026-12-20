@@ -30,6 +30,10 @@ bun run e2e
 
 Playwright serves the production build on loopback, compares both synthetic downloads with the Go CLI, runs axe and checks internal links and responsive layouts. To refresh the two homepage captures in `docs/screenshots`, set `SCREENSHOTS=1` for the e2e run.
 
+## Support link
+
+Leave `DONATE_URL` unset to hide the donation link. Set it to the full HTTPS donation URL in the build environment to show “Support Recipe” in the footer and on the Open source page.
+
 ## Content and assets
 
 Camera support, sources and the seven guides live in `src/content`. Use a single level-one heading and relative Markdown links. The template resolves those links and renders standalone `[IMAGE: description]` markers as illustration placeholders. Add new guides to the index in `src/pages/guides`.

@@ -8,6 +8,7 @@
   import FileDrop from "./FileDrop.svelte";
   import Filename from "./Filename.svelte";
   import Install from "./Install.svelte";
+  import MakerCredit from "./MakerCredit.svelte";
   import Notice from "./Notice.svelte";
   import SettingList from "./SettingList.svelte";
 
@@ -86,6 +87,7 @@
       </div>
       <Install {nikon}/>
     </div>
+    <div class="mt-7 border-t border-rule pt-5"><MakerCredit/></div>
   </section>
 {:else}
   <div class="spread">

@@ -1,0 +1,8 @@
+---
+// Leave empty until a donation page is chosen.
+const DONATE_URL = process.env.DONATE_URL?.trim() ?? "";
+if (DONATE_URL && new URL(DONATE_URL).protocol !== "https:") {
+  throw new Error("DONATE_URL must use HTTPS");
+}
+---
+{DONATE_URL && <a class="text-sm link" href={DONATE_URL}>Support Recipe</a>}

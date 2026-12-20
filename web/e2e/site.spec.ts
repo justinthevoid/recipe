@@ -4,6 +4,9 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+const site = "https://recipe.shuttercoach.app";
+const mentor = "https://shuttercoach.app";
+
 async function audit(page: Page) {
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	const serious = violations.filter((v) => v.impact === "critical" || v.impact === "serious");
@@ -70,6 +73,8 @@ for (const [source, target, input] of [
 		});
 		await page.goto("/");
 		await page.waitForSelector("astro-island:not([ssr])");
+		const credit = page.locator("main").getByRole("link", { name: "ShutterCoach" });
+		await expect(credit).toHaveCount(0);
 		await page.locator("input[type=file]").setInputFiles(input);
 		const field = page.getByRole("textbox");
 		await field.fill("wrong/name");
@@ -80,6 +85,12 @@ for (const [source, target, input] of [
 		await submit.click();
 		const link = page.getByRole("link", { name: `Download My look.${target}` });
 		await expect(link).toBeVisible();
+		await expect(credit).toHaveAttribute("href", mentor);
+		const top = (await credit.boundingBox())?.y ?? -1;
+		for (const prior of [link, page.locator("aside")]) {
+			const box = await prior.boundingBox();
+			expect(top).toBeGreaterThan(box ? box.y + box.height : Infinity);
+		}
 		await expect(page.getByRole("heading", { name: "Carried over" })).toBeVisible();
 		await expect(page.getByRole("heading", { name: "Didn’t carry over" })).toBeVisible();
 		await audit(page);
@@ -94,12 +105,18 @@ for (const [source, target, input] of [
 		} else await expect(page.locator("aside")).toContainText("NIKON/CUSTOMPC");
 		await page.getByRole("button", { name: "Convert another" }).click();
 		await expect(page.getByRole("button", { name: "Choose preset" })).toBeVisible();
+		await expect(credit).toHaveCount(0);
 		expect(unexpected).toEqual([]);
 	});
 }
 
 test("Check the static routes, links and narrow layouts", async ({ page, request }) => {
+	const index = await (await request.get("/sitemap-index.xml")).text();
+	expect(index).toContain(`<loc>${site}/sitemap-0.xml</loc>`);
 	const xml = await (await request.get("/sitemap-0.xml")).text();
+	for (const [, url] of xml.matchAll(/<loc>(.*?)<\/loc>/g)) {
+		expect(new URL(url).origin).toBe(site);
+	}
 	const routes = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => new URL(m[1]).pathname);
 	expect(routes.filter((path) => path.startsWith("/guides/"))).toHaveLength(8);
 	expect(routes).not.toContain("/404/");
@@ -109,6 +126,25 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		await page.setViewportSize({ width: 320, height: 740 });
 		await page.goto(route);
 		await expect(page.locator("h1")).toHaveCount(1);
+		const canonical = site + (route === "/404.html" ? "/404/" : route);
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+		await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+		const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+		expect(new URL(image ?? "").origin).toBe(site);
+		await expect(page.locator('link[rel="sitemap"]')).toHaveAttribute(
+			"href",
+			site + "/sitemap-index.xml",
+		);
+		await expect(
+			page.locator("footer").getByRole("link", { name: "ShutterCoach" }),
+		).toHaveAttribute("href", mentor);
+		const donation = process.env.DONATE_URL?.trim();
+		const support = page.getByRole("link", { name: "Support Recipe" });
+		await expect(support).toHaveCount(donation ? (route === "/open-source/" ? 2 : 1) : 0);
+		if (donation) {
+			for (const link of await support.all()) await expect(link).toHaveAttribute("href", donation);
+		}
+		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
 		await expect(page.locator("body")).not.toContainText("[IMAGE:");
 		ids.set(
 			route,
