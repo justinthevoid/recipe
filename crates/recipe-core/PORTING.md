@@ -1,26 +1,39 @@
 # Recipe core port
 
-Go ships. **Every Go converter fix lands with a golden update.** Add a tracked synthetic regression fixture when existing inputs do not exercise the fix. Regenerate with Go, review the resulting diff, and bring Rust into agreement. Never edit expected values by hand.
+Go ships. **Every Go converter fix lands with a golden update.** Add a tracked synthetic regression fixture when existing inputs do not exercise the fix. Regenerate with Go, review the diff, and bring Rust into agreement. Never edit expected values by hand.
 
-| Go reference | Rust | Passing cases |
+## Coverage at Go revision be445638
+
+| Go reference under `internal/` | Rust under `src/` | Passing cases |
 | --- | --- | --- |
-| `internal/models/recipe.go` | `src/models.rs` | 65/65 model comparisons below |
-| `internal/formats/np3/{parse,offsets}.go` | `src/np3/{parse,offsets}.rs` | 53/53 models |
-| `internal/formats/np3/generate.go` | `src/np3/generate.rs` | 53/53 round-trips |
-| `internal/formats/xmp/parse.go` | `src/xmp/parse.rs` | 12/12 models |
-| `internal/formats/xmp/generate.go` | `src/xmp/generate.rs` | 12/12 round-trips |
-| `internal/converter.Convert` | `src/lib.rs` | 53/53 NP3 → XMP and 12/12 XMP → NP3 |
+| `models/recipe.go`, `formats/np3/{parse,offsets,generate}.go` | `models.rs`, `np3/` | 39/39 NP3 models, 39/39 round-trips, 13/13 parse errors |
+| `formats/np3/native_*.go` | `np3/native_tagged.rs` | 29/29 gamma tables, 29/29 edited files |
+| `formats/xmp/{parse,generate,canonical_grading}.go` | `xmp/{parse,generate}.rs` | 13/13 XMP models and round-trips, 13/13 canonical imports, 39/39 canonical exports |
+| `converter/converter.go` | `converter/mod.rs` | 39/39 NP3 → XMP, 13/13 XMP → NP3, 39/39 raw transfers, 39/39 native point requests |
+| `converter/{converter,color_stage}.go` | `converter/calibration.rs` | 39/39 for each of 11 visual modes, including Flexible Color |
+| `converter/{converter,densify}.go` | `converter/curves.rs` | 52/52 flatten, 39/39 densify |
+| `formats/xmp/{generate,preset_identity}.go` | `xmp/{generate,preset_identity}.rs` | 78/78 optics combinations, 39/39 camera profile overrides, 39/39 identities |
+| `lut/{generator,adobe_rgb_table}.go`, `formats/xmp/enhanced_lut.go` | `lut/`, `xmp/enhanced_lut.rs` | 52/52 each for preview, full cube, enhanced preset and profile |
+| `utils/` | `utils.rs` | 11/11 filename cases |
 
-Run from the repository root with Go and stable Rust. Stage new synthetic inputs before generation. Use LF checkouts for text fixtures so their SHA-256 matches CI.
+The 65 input paths yield 169 default checks, 1,072 option and generation checks, and 11 filename checks. Expected errors must match exactly. These include 13 rejected NP3s, 10 unsupported native point requests and 12 rejected canonical imports. The synthetic packet in `cmd/goldengen/testdata` covers a successful canonical import.
+
+The public Go revision exposes a camera profile override and a base profile for LUTs. It has no separate `target-camera` option. CLI, WASM, general warning text and native rendering remain outside this comparison. Synthetic file parity does not establish camera compatibility or visual parity.
+
+## Reproduce
+
+Run from the repository root with Go 1.27.4 on amd64 and stable Rust. Use LF checkouts and stage new inputs before generation.
 
 ```sh
 go run ./cmd/goldengen
 git diff --exit-code -- testdata/golden
+cargo fmt --manifest-path crates/Cargo.toml --check
+cargo clippy --manifest-path crates/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --locked --manifest-path crates/Cargo.toml -- --nocapture
 ```
 
-The generator reads tracked presets under `cmd/**/testdata` and `internal/**/testdata`, plus the web demo. The manifest records 65 paths (45 distinct NP3 and 5 distinct XMP inputs) and hashes every input and output. Root testdata is ignored, so stage new outputs explicitly with `git add -f testdata/golden`. Keep private presets and photos out of the corpus.
+The generator reads tracked synthetic presets under `cmd/**/testdata` and `internal/**/testdata`, plus the web demo. Keep private presets and photos out. Root testdata is ignored, so stage new outputs with `git add -f testdata/golden`. Remove obsolete generated files when retiring fixtures.
 
-Models use sorted JSON keys and 17 significant digits for floats. Tests compare JSON values exactly and serialized files byte for byte. A round-trip means Go's parse and generate result, which may differ from the input. The NP3 writer reuses raw bytes when available. Go accepts these fixtures with checksum warnings.
+The manifest hashes every input and output. Models use sorted keys and 17 significant digits for floats. Tests compare JSON values exactly and serialized files byte for byte against Go output. Identical variants share files. Six representative inputs retain full LUT and profile files. The other large outputs are checked by SHA-256 over all bytes.
 
-This covers the default converter only. Optional flattening, densification, LUT/profile generation, warning and error parity, CLI and WASM remain outside this port. Fixture parity does not establish camera compatibility or visual parity.
+CI pins Go because changes to its DEFLATE encoder can change compressed XML. The bounded encoder in `lut/deflate` follows Go for Recipe's 32³ tables. `lut/go_math.rs` follows Go's amd64 evaluation order at hue boundaries. See `GO-LICENSE` and the source notices for the Go-derived code.

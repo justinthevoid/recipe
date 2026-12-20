@@ -5,7 +5,7 @@
      rdf:about=""
      xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
      crs:PresetType="Normal"
-     crs:Name="FLEDramaSCrvR-05 "
+     crs:Name="FLEDramaSCrvR-05"
      crs:Version="15.0"
      crs:ProcessVersion="11.0"
      crs:HasSettings="True"
@@ -36,19 +36,19 @@
      crs:LuminanceAdjustmentRed="2"
      crs:HueAdjustmentOrange="0"
      crs:SaturationAdjustmentOrange="40"
-     crs:LuminanceAdjustmentOrange="-15"
+     crs:LuminanceAdjustmentOrange="-12"
      crs:HueAdjustmentYellow="-25"
      crs:SaturationAdjustmentYellow="15"
-     crs:LuminanceAdjustmentYellow="19"
+     crs:LuminanceAdjustmentYellow="15"
      crs:HueAdjustmentGreen="-25"
      crs:SaturationAdjustmentGreen="-30"
-     crs:LuminanceAdjustmentGreen="20"
+     crs:LuminanceAdjustmentGreen="16"
      crs:HueAdjustmentAqua="1"
      crs:SaturationAdjustmentAqua="0"
-     crs:LuminanceAdjustmentAqua="65"
+     crs:LuminanceAdjustmentAqua="52"
      crs:HueAdjustmentBlue="-10"
      crs:SaturationAdjustmentBlue="-10"
-     crs:LuminanceAdjustmentBlue="25"
+     crs:LuminanceAdjustmentBlue="20"
      crs:HueAdjustmentPurple="-20"
      crs:SaturationAdjustmentPurple="0"
      crs:LuminanceAdjustmentPurple="0"
@@ -73,6 +73,7 @@
      crs:ToneCurveName2012="Custom">
       <crs:ToneCurvePV2012>
         <rdf:Seq>
+          <rdf:li>0, 0</rdf:li>
           <rdf:li>35, 80</rdf:li>
           <rdf:li>69, 120</rdf:li>
           <rdf:li>168, 200</rdf:li>

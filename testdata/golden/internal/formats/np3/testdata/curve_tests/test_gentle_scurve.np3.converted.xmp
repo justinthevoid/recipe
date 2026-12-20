@@ -5,15 +5,15 @@
      rdf:about=""
      xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
      crs:PresetType="Normal"
-     crs:Name="Recipe synthetic 14 "
+     crs:Name="Recipe synthetic 14"
      crs:Version="15.0"
      crs:ProcessVersion="11.0"
      crs:HasSettings="True"
      crs:CameraProfile="Camera Flexible Color"
      crs:Exposure2012="0.00"
-     crs:Contrast2012="30"
+     crs:Contrast2012="24"
      crs:Highlights2012="-1"
-     crs:Shadows2012="3"
+     crs:Shadows2012="2"
      crs:Whites2012="0"
      crs:Blacks2012="0"
      crs:Saturation="23"
@@ -73,8 +73,8 @@
      crs:ToneCurveName2012="Custom">
       <crs:ToneCurvePV2012>
         <rdf:Seq>
-          <rdf:li>16, 12</rdf:li>
-          <rdf:li>99, 95</rdf:li>
+          <rdf:li>0, 0</rdf:li>
+          <rdf:li>51, 45</rdf:li>
           <rdf:li>174, 180</rdf:li>
           <rdf:li>255, 255</rdf:li>
         </rdf:Seq>

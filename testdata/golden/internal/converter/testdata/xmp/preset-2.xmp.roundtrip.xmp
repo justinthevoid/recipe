@@ -10,6 +10,7 @@
      crs:ProcessVersion="11.0"
      crs:HasSettings="True"
      crs:CameraProfile="Embedded"
+     crs:CurveRefineSaturation="100"
      crs:Exposure2012="-0.25"
      crs:Contrast2012="18"
      crs:Highlights2012="-31"

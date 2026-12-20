@@ -30,13 +30,17 @@
     "luminance": 0,
     "saturation": 0
   },
-  "name": "Recipe synthetic 34 ",
+  "name": "Recipe synthetic 34",
   "orange": {
     "hue": 0,
     "luminance": 0,
     "saturation": 0
   },
   "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
     {
       "input": 21,
       "output": 9

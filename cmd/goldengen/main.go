@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path"
@@ -17,7 +18,9 @@ import (
 	"github.com/justinthevoid/recipe/internal/converter"
 	"github.com/justinthevoid/recipe/internal/formats/np3"
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/lut"
 	"github.com/justinthevoid/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/utils"
 )
 
 const root = "testdata/golden"
@@ -28,17 +31,24 @@ type file struct {
 }
 
 type fixture struct {
-	Input     file `json:"input"`
-	Model     file `json:"model"`
-	Roundtrip file `json:"roundtrip"`
-	Converted file `json:"converted"`
+	Input     file               `json:"input"`
+	Model     *file              `json:"model,omitempty"`
+	Roundtrip *file              `json:"roundtrip,omitempty"`
+	Converted *file              `json:"converted,omitempty"`
+	Error     string             `json:"error,omitempty"`
+	Variants  map[string]variant `json:"variants,omitempty"`
+}
+type variant struct {
+	SHA256 string `json:"sha256,omitempty"`
+	Output *file  `json:"output,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 func record(name string, data []byte) file {
 	return file{name, fmt.Sprintf("%x", sha256.Sum256(data))}
 }
 
-func write(name string, data []byte) file {
+func write(name string, data []byte) *file {
 	name = path.Join(root, name)
 	if err := os.MkdirAll(path.Dir(name), 0755); err != nil {
 		log.Fatal(err)
@@ -46,7 +56,8 @@ func write(name string, data []byte) file {
 	if err := os.WriteFile(name, data, 0644); err != nil {
 		log.Fatal(err)
 	}
-	return record(name, data)
+	f := record(name, data)
+	return &f
 }
 
 func pretty(v any) []byte {
@@ -88,26 +99,112 @@ func generate(name, format string) fixture {
 	if format == "xmp" {
 		parse, other = xmp.Parse, "np3"
 	}
+	f := fixture{Input: record(name, data), Variants: map[string]variant{}}
 	recipe, err := parse(data)
 	if err != nil {
-		log.Fatalf("%s: %v", name, err)
+		f.Error = err.Error()
+		return f
 	}
+	f.Model = write(name+".json", modelJSON(recipe))
 	convert := func(to string) []byte {
-		out, err := converter.Convert(data, format, to)
+		b, err := converter.Convert(data, format, to)
 		if err != nil {
 			log.Fatalf("%s -> %s: %v", name, to, err)
 		}
-		return out
+		return b
 	}
-	return fixture{
-		Input:     record(name, data),
-		Model:     write(name+".json", modelJSON(recipe)),
-		Roundtrip: write(name+".roundtrip."+format, convert(format)),
-		Converted: write(name+".converted."+other, convert(other)),
+	f.Roundtrip = write(name+".roundtrip."+format, convert(format))
+	converted := convert(other)
+	f.Converted = write(name+".converted."+other, converted)
+	// Content-address identical variant outputs, including no-op transforms.
+	hashOnly := false
+	save := func(key, ext string) func([]byte, error) {
+		return func(out []byte, err error) {
+			if err != nil {
+				f.Variants[key] = variant{Error: err.Error()}
+				return
+			}
+			if hashOnly {
+				f.Variants[key] = variant{SHA256: record("", out).SHA256}
+				return
+			}
+			if ext == other && bytes.Equal(out, converted) {
+				f.Variants[key] = variant{Output: f.Converted}
+				return
+			}
+			target := fmt.Sprintf("variants/%x.%s", sha256.Sum256(out), ext)
+			f.Variants[key] = variant{Output: write(target, out)}
+		}
 	}
+	option := func(key string, opts converter.ConvertOptions) {
+		save(key, other)(converter.ConvertWithOptions(data, format, other, opts))
+	}
+	option("flatten", converter.ConvertOptions{FlattenCurves: true})
+	if format == "xmp" {
+		option("canonical-import", converter.ConvertOptions{XMPCanonicalGradingImport: true})
+	} else {
+		yes, no := true, false
+		option("densify", converter.ConvertOptions{DensifyCurves: true})
+		option("raw-stat-transfer", converter.ConvertOptions{DisableXMPVisualCalibration: true})
+		option("preserve-native-curve-points", converter.ConvertOptions{DisableXMPVisualCalibration: true, PreserveNativeCurvePoints: true})
+		option("canonical-export", converter.ConvertOptions{XMPCanonicalGradingExport: true})
+		option("optics-on-off", converter.ConvertOptions{XMPAutoLateralCA: &yes, XMPLensProfileEnable: &no})
+		option("optics-off-on", converter.ConvertOptions{XMPAutoLateralCA: &no, XMPLensProfileEnable: &yes})
+		for _, mode := range []string{
+			converter.XMPVisualCalibrationAuto,
+			converter.XMPVisualCalibrationBasicSoft,
+			converter.XMPVisualCalibrationToneHSLSoft,
+			converter.XMPVisualCalibrationToneSoft,
+			converter.XMPVisualCalibrationHSLLumaSoft,
+			converter.XMPVisualCalibrationHSLLumaStrong,
+			converter.XMPVisualCalibrationPointCurveSoft,
+			converter.XMPVisualCalibrationHSLColorRestore,
+			converter.XMPVisualCalibrationHeavyFlexible,
+			converter.XMPVisualCalibrationColorStageSoft,
+			converter.XMPVisualCalibrationColorStageBalanced,
+		} {
+			option(mode, converter.ConvertOptions{XMPVisualCalibrationMode: mode})
+		}
+		save("camera-profile", "xmp")(xmp.GenerateWithCameraProfile(recipe, "Camera Neutral"))
+		save("identity", "xmp")(xmp.WithPresetIdentity(converted, xmp.PresetIdentity{
+			Name: "A & B", Group: "Test <Group>", UUID: "00112233445566778899AABBCCDDEEFF",
+		}))
+		if samples, native, err := np3.InspectNativeGammaSamples(data); err != nil {
+			log.Fatal(err)
+		} else if native {
+			save("gamma", "json")(pretty(samples), nil)
+			edited := *recipe
+			edited.Description = "Synthetic edit"
+			edited.Contrast = 17
+			save("native-edit", "np3")(np3.Generate(&edited))
+		}
+	}
+	// Keep the larger cube and compressed XML samples to a representative subset.
+	switch name {
+	case "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3",
+		"internal/formats/np3/testdata/preset-1.np3",
+		"internal/formats/np3/testdata/bi0-curve-offset.np3",
+		"internal/formats/xmp/testdata/preset-1.xmp",
+		"internal/formats/xmp/testdata/preset-2.xmp",
+		"internal/formats/xmp/testdata/preset-4.xmp":
+	default:
+		hashOnly = true
+	}
+	save("preview", "rgba")(lut.Generate3DLUTForPreview(recipe, 9))
+	save("lut", "rgb")(lut.Generate3DLUT(recipe))
+	save("enhanced", "xmp")(xmp.GenerateWithLUT(recipe))
+	save("profile", "xmp")(xmp.GenerateProfileWithLUT(recipe, "Camera Neutral", 250))
+	return f
 }
 
 func main() {
+	// The parser logs a nonfatal checksum warning on each synthetic NP3 read.
+	slog.SetLogLoggerLevel(slog.LevelError)
+	namesToCheck := map[string]string{}
+	for _, n := range []string{"NUL", "con.txt", "Lpt9 .xmp", "COM1", "COM10", "CONOUT$", "aux", "PRN", "A / B.", "...", "_demo_"} {
+		namesToCheck[n] = utils.SanitizePresetName(n)
+	}
+	filenames := write("filenames.json", pretty(namesToCheck))
 	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3").Output()
 	if err != nil {
 		log.Fatal(err)
@@ -125,6 +222,6 @@ func main() {
 	if len(fixtures) == 0 {
 		log.Fatal("no fixtures found, run from repo root")
 	}
-	write("manifest.json", pretty(fixtures))
+	write("manifest.json", pretty(map[string]any{"filenames": filenames, "fixtures": fixtures}))
 	fmt.Printf("Recorded %d fixtures\n", len(fixtures))
 }

@@ -36,6 +36,9 @@ fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> 
 
 /// Parse Lightroom CRS attributes and PV2012 sequences from an XMP packet.
 pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
+    parse_with_options(input, false)
+}
+pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
     if ![META, RDF, CRS].into_iter().all(|ns| xml.contains(ns)) {
         return Err("missing XMP namespace".into());
@@ -178,6 +181,51 @@ pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
             blending: int("ColorGradeBlending")?,
             balance: int("ColorGradeGlobalSat")?.clamp(-100, 100),
         });
+    }
+    if !attr("CurveRefineSaturation").is_empty() {
+        let value = int("CurveRefineSaturation")?;
+        if !(0..=100).contains(&value) {
+            return Err("invalid curve refinement".into());
+        }
+        r.xmp_point_curve_refine_saturation = Some(value)
+    }
+    if canonical {
+        if !root.has_tag_name((META, "xmpmeta"))
+            || !desc.has_tag_name((RDF, "Description"))
+            || !desc.parent().is_some_and(|n| n.has_tag_name((RDF, "RDF")))
+            || doc
+                .descendants()
+                .filter(|n| n.has_tag_name("Description"))
+                .count()
+                != 1
+        {
+            return Err("parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
+        }
+        for (field, alias) in [
+            ("SplitToningShadowHue", "ColorGradeShadowHue"),
+            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
+            ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
+            ("SplitToningHighlightSaturation", "ColorGradeHighlightSat"),
+        ] {
+            for a in desc
+                .attributes()
+                .filter(|a| a.name() == field || a.name() == alias)
+            {
+                if a.namespace() != Some(CRS) || a.value().is_empty() {
+                    return Err("invalid grading attribute".into());
+                }
+            }
+            if attr(field).is_empty() || (!attr(alias).is_empty() && int(alias)? != int(field)?) {
+                return Err("missing or conflicting grading attributes".into());
+            }
+        }
+        let cg = r.color_grading.get_or_insert_default();
+        cg.highlights.hue = std::mem::take(&mut r.split_highlight_hue);
+        cg.highlights.chroma = std::mem::take(&mut r.split_highlight_saturation);
+        cg.shadows.hue = std::mem::take(&mut r.split_shadow_hue);
+        cg.shadows.chroma = std::mem::take(&mut r.split_shadow_saturation);
+        super::check_grading(*cg)?;
+        r.xmp_canonical_color_grading = true;
     }
     validate(&r)?;
     Ok(r)

@@ -43,7 +43,7 @@
     "saturation": 15
   },
   "midRangeSharpening": 7.5000000000000000e-01,
-  "name": "FLEXIBLECOLOR-03 ",
+  "name": "FLEXIBLECOLOR-03",
   "orange": {
     "hue": 0,
     "luminance": -15,
@@ -51,12 +51,12 @@
   },
   "pointCurve": [
     {
-      "input": 255,
-      "output": 255
-    },
-    {
       "input": 0,
       "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
     }
   ],
   "purple": {

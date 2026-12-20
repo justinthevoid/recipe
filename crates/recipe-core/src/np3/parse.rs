@@ -13,6 +13,15 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     if !(300..=1048576).contains(&data.len()) || !data.starts_with(b"NCP") {
         return Err("invalid NP3 length or magic".into());
     }
+    let mut r = match super::native_tagged::Document::read(data)? {
+        Some(doc) => doc.parameters()?,
+        None => extract(data, true),
+    };
+    r.format_specific_binary
+        .insert("np3_raw".into(), data.to_vec());
+    Ok(r)
+}
+pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
     let raw = &data[20..60];
     // Go falls back to the full field if the very first byte is NUL.
     let end = raw
@@ -26,18 +35,6 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
         .filter(|b| (32..=126).contains(b))
         .map(char::from)
         .collect();
-    let lower = name.to_ascii_lowercase();
-    let profile = [
-        "Neutral",
-        "Flat",
-        "Monochrome",
-        "Portrait",
-        "Landscape",
-        "Vivid",
-    ]
-    .into_iter()
-    .find(|s| lower.contains(&s.to_lowercase()) || (*s == "Monochrome" && lower.contains("mono")))
-    .unwrap_or("Flexible Color");
     let signed = |i: usize| i32::from(data.get(i).copied().unwrap_or(128)) - 128;
     let pct = |i| percentage(signed(i));
     let scaled = |i| f64::from(signed(i)) / 4.;
@@ -55,7 +52,7 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     let mut r = UniversalRecipe {
         name,
         source_format: "np3".into(),
-        camera_profile_name: format!("Camera {profile}"),
+        camera_profile_name: "Camera Flexible Color".into(),
         sharpness_radius: 1.,
         tone_curve_shadow_split: 25,
         tone_curve_midtone_split: 50,
@@ -88,7 +85,7 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     let mid = scaled(MID_RANGE_SHARPENING);
     let mut contrast = signed(CONTRAST);
     let mut saturation = signed(SATURATION);
-    if sharp == 0. && clarity == 0. && contrast == 0 {
+    if legacy && sharp == 0. && clarity == 0. && contrast == 0 {
         // estimateParameters uses three overlapping heuristic windows.
         let pairs = data[150..data.len().min(500)]
             .as_chunks::<2>()
@@ -151,9 +148,7 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
         r.description = String::from_utf8_lossy(&bytes[..end]).into_owned();
     }
     extract_tone_curve(data, &mut r);
-    r.format_specific_binary
-        .insert("np3_raw".into(), data.to_vec());
-    Ok(r)
+    r
 }
 
 fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {
@@ -184,7 +179,10 @@ fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {
             }
             r.point_curve.pop();
         }
-        return;
+        if r.point_curve.len() >= 2 && r.point_curve.windows(2).all(|w| w[0].input < w[1].input) {
+            return;
+        }
+        r.point_curve.clear();
     }
     let bank = |i: usize| data.get(i..i + 514);
     let Some(bytes) = marker

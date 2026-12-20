@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use recipe_core::{Format, convert, np3, xmp};
+use recipe_core::{ConvertOptions, Format, convert, convert_with_options, np3, xmp};
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -13,9 +13,18 @@ struct File {
 #[derive(Deserialize)]
 struct Case {
     input: File,
-    model: File,
-    roundtrip: File,
-    converted: File,
+    model: Option<File>,
+    roundtrip: Option<File>,
+    converted: Option<File>,
+    error: Option<String>,
+    #[serde(default)]
+    variants: std::collections::BTreeMap<String, Variant>,
+}
+#[derive(Deserialize)]
+struct Variant {
+    sha256: Option<String>,
+    output: Option<File>,
+    error: Option<String>,
 }
 
 fn read(path: &str) -> Vec<u8> {
@@ -51,34 +60,137 @@ fn compare(expected: &[u8], actual: &[u8]) -> Result<(), String> {
         actual.len()
     ))
 }
-fn run(from: Format, to: Option<Format>) {
-    let cases: Vec<Case> = serde_json::from_slice(&read("testdata/golden/manifest.json")).unwrap();
-    let mut count = 0;
-    let mut failures = vec![];
-    for c in cases {
-        let format = if c.input.path.to_ascii_lowercase().ends_with(".np3") {
+
+#[derive(Deserialize)]
+struct Manifest {
+    fixtures: Vec<Case>,
+    filenames: File,
+}
+fn manifest() -> Manifest {
+    serde_json::from_slice(&read("testdata/golden/manifest.json")).unwrap()
+}
+fn cases() -> Vec<Case> {
+    manifest().fixtures
+}
+impl Case {
+    fn format(&self) -> Format {
+        if self.input.path.to_ascii_lowercase().ends_with(".np3") {
             Format::Np3
         } else {
             Format::Xmp
-        };
-        if format != from {
+        }
+    }
+    fn other(&self) -> Format {
+        match self.format() {
+            Format::Np3 => Format::Xmp,
+            Format::Xmp => Format::Np3,
+        }
+    }
+    fn parse(&self, data: &[u8]) -> Result<recipe_core::UniversalRecipe, String> {
+        match self.format() {
+            Format::Np3 => np3::parse(data),
+            Format::Xmp => xmp::parse(data),
+        }
+    }
+    fn variant(&self, key: &str, data: &[u8]) -> Result<Vec<u8>, String> {
+        let mut opts = ConvertOptions::default();
+        match key {
+            "flatten" => opts.flatten_curves = true,
+            "densify" => opts.densify_curves = true,
+            "canonical-import" => opts.xmp_canonical_grading_import = true,
+            "canonical-export" => opts.xmp_canonical_grading_export = true,
+            "raw-stat-transfer" => opts.disable_xmp_visual_calibration = true,
+            "preserve-native-curve-points" => {
+                opts.disable_xmp_visual_calibration = true;
+                opts.preserve_native_curve_points = true;
+            }
+            "optics-on-off" | "optics-off-on" => {
+                opts.xmp_auto_lateral_ca = Some(key == "optics-on-off");
+                opts.xmp_lens_profile_enable = Some(key == "optics-off-on");
+            }
+            "camera-profile" => {
+                return xmp::generate_with_options(
+                    &self.parse(data)?,
+                    xmp::GenerateOptions {
+                        camera_profile_override: "Camera Neutral",
+                        ..Default::default()
+                    },
+                );
+            }
+            "identity" => {
+                return xmp::with_preset_identity(
+                    &convert(data, self.format(), self.other())?,
+                    xmp::PresetIdentity {
+                        name: "A & B",
+                        group: "Test <Group>",
+                        uuid: "00112233445566778899AABBCCDDEEFF",
+                    },
+                );
+            }
+            "native-edit" => {
+                let mut r = self.parse(data)?;
+                r.description = "Synthetic edit".into();
+                r.contrast = 17;
+                return np3::generate(&r);
+            }
+            "gamma" => {
+                let g = np3::inspect_native_curve(data)?.ok_or("no gamma")?;
+                let mut b = serde_json::to_vec_pretty(g.samples.as_slice()).unwrap();
+                b.push(b'\n');
+                return Ok(b);
+            }
+            "preview" => return recipe_core::lut::preview(&self.parse(data)?, 9),
+            "lut" => return Ok(recipe_core::lut::generate_3d_lut(&self.parse(data)?)),
+            "enhanced" => return xmp::generate_with_lut(&self.parse(data)?),
+            "profile" => {
+                return xmp::generate_profile_with_lut(&self.parse(data)?, "Camera Neutral", 250);
+            }
+            mode => opts.xmp_visual_calibration_mode = mode,
+        }
+        convert_with_options(data, self.format(), self.other(), opts)
+    }
+}
+
+#[derive(Default)]
+struct Results(std::collections::BTreeMap<String, (usize, usize, Option<String>)>);
+impl Results {
+    fn record(&mut self, key: &str, c: &Case, result: Result<(), String>) {
+        let (total, failed, first) = self.0.entry(key.to_string()).or_default();
+        *total += 1;
+        if let Err(e) = result {
+            *failed += 1;
+            first.get_or_insert_with(|| format!("{} {e}", c.input.path));
+        }
+    }
+    fn verify(self) {
+        assert!(!self.0.is_empty());
+        let mut errors = vec![];
+        for (key, (total, failed, first)) in self.0 {
+            println!("{key} {}/{total}", total - failed);
+            if let Some(e) = first {
+                errors.push(format!("{key}: {e}"))
+            }
+        }
+        assert!(errors.is_empty(), "{}", errors.join("\n"));
+    }
+}
+
+#[test]
+fn defaults() {
+    let mut results = Results::default();
+    for c in cases() {
+        let data = c.input.checked();
+        let from = c.format();
+        let parsed = c.parse(&data);
+        if let Some(err) = &c.error {
+            assert_eq!(parsed.unwrap_err(), *err, "{}", c.input.path);
+            results.record("parse rejection", &c, Ok(()));
             continue;
         }
-        count += 1;
-        let input = c.input.checked();
-        let result = if let Some(to) = to {
-            let expected = if from == to {
-                c.roundtrip.checked()
-            } else {
-                c.converted.checked()
-            };
-            convert(&input, from, to).and_then(|b| compare(&expected, &b))
-        } else {
-            let expected: Value = serde_json::from_slice(&c.model.checked()).unwrap();
-            let parsed = match from {
-                Format::Np3 => np3::parse(&input),
-                Format::Xmp => xmp::parse(&input),
-            };
+        let expected: Value = serde_json::from_slice(&c.model.as_ref().unwrap().checked()).unwrap();
+        results.record(
+            &format!("{from:?} model"),
+            &c,
             parsed.and_then(|r| {
                 let actual = serde_json::to_value(r).unwrap();
                 if expected == actual {
@@ -92,42 +204,57 @@ fn run(from: Format, to: Option<Format>) {
                     .find(|k| expected.get(*k) != actual.get(*k))
                     .unwrap();
                 Err(format!("{key}, Go {}, Rust {}", expected[key], actual[key]))
-            })
-        };
-        if let Err(err) = result {
-            failures.push(format!("{}: {err}", c.input.path))
+            }),
+        );
+        for (to, file) in [(from, &c.roundtrip), (c.other(), &c.converted)] {
+            let expected = file.as_ref().unwrap().checked();
+            results.record(
+                &format!("{from:?} to {to:?}"),
+                &c,
+                convert(&data, from, to).and_then(|b| compare(&expected, &b)),
+            )
         }
     }
-    assert!(count > 0);
-    println!("{from:?} -> {to:?}: {}/{count}", count - failures.len());
-    if let Some(first) = failures.first() {
-        panic!(
-            "{} of {count} failed, first mismatch {first}",
-            failures.len()
-        )
+    results.verify()
+}
+
+#[test]
+fn variants() {
+    let mut results = Results::default();
+    for c in cases() {
+        let data = c.input.checked();
+        for (key, v) in &c.variants {
+            let result = c.variant(key, &data);
+            let check = match (&v.output, &v.error) {
+                (None, None) => result.and_then(|out| {
+                    let digest = format!("{:x}", Sha256::digest(out));
+                    if Some(&digest) == v.sha256.as_ref() {
+                        Ok(())
+                    } else {
+                        Err(format!("SHA-256 mismatch {digest}"))
+                    }
+                }),
+                (Some(f), None) => {
+                    let expected = f.checked();
+                    result.and_then(|b| compare(&expected, &b))
+                }
+                (None, Some(e)) => match result {
+                    Err(actual) if &actual == e => Ok(()),
+                    Err(actual) => Err(actual),
+                    Ok(_) => Err("unexpected success".into()),
+                },
+                _ => panic!("ambiguous variant"),
+            };
+            results.record(key, &c, check)
+        }
     }
+    results.verify()
 }
 #[test]
-fn np3_model() {
-    run(Format::Np3, None)
-}
-#[test]
-fn xmp_model() {
-    run(Format::Xmp, None)
-}
-#[test]
-fn np3_roundtrip() {
-    run(Format::Np3, Some(Format::Np3))
-}
-#[test]
-fn xmp_roundtrip() {
-    run(Format::Xmp, Some(Format::Xmp))
-}
-#[test]
-fn np3_to_xmp() {
-    run(Format::Np3, Some(Format::Xmp))
-}
-#[test]
-fn xmp_to_np3() {
-    run(Format::Xmp, Some(Format::Np3))
+fn filenames() {
+    let cases: std::collections::BTreeMap<String, String> =
+        serde_json::from_slice(&manifest().filenames.checked()).unwrap();
+    for (input, expected) in cases {
+        assert_eq!(recipe_core::utils::sanitize_preset_name(&input), expected)
+    }
 }

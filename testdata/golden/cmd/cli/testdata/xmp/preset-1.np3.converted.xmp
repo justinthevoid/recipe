@@ -11,11 +11,11 @@
      crs:HasSettings="True"
      crs:CameraProfile="Camera Flexible Color"
      crs:Exposure2012="0.00"
-     crs:Contrast2012="-18"
-     crs:Highlights2012="14"
-     crs:Shadows2012="-8"
-     crs:Whites2012="19"
-     crs:Blacks2012="7"
+     crs:Contrast2012="-14"
+     crs:Highlights2012="11"
+     crs:Shadows2012="-6"
+     crs:Whites2012="15"
+     crs:Blacks2012="6"
      crs:Saturation="4"
      crs:Vibrance="0"
      crs:Clarity2012="0"
@@ -69,16 +69,6 @@
      crs:ColorGradeShadowHue="250"
      crs:ColorGradeShadowSat="3"
      crs:ColorGradeShadowLum="0"
-     crs:ColorGradeBlending="50"
-     crs:ToneCurveName2012="Custom">
-      <crs:ToneCurvePV2012>
-        <rdf:Seq>
-          <rdf:li>112, 114</rdf:li>
-          <rdf:li>101, 116</rdf:li>
-          <rdf:li>46, 0</rdf:li>
-          <rdf:li>0, 0</rdf:li>
-        </rdf:Seq>
-      </crs:ToneCurvePV2012>
-    </rdf:Description>
+     crs:ColorGradeBlending="50"></rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>

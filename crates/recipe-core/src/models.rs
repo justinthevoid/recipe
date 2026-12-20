@@ -120,6 +120,10 @@ pub struct UniversalRecipe {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color_grading: Option<ColorGrading>,
     #[serde(skip_serializing_if = "is_zero")]
+    pub xmp_canonical_color_grading: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub xmp_point_curve_refine_saturation: Option<i32>,
+    #[serde(skip_serializing_if = "is_zero")]
     pub tone_curve_shadows: i32,
     #[serde(skip_serializing_if = "is_zero")]
     pub tone_curve_darks: i32,

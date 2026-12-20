@@ -2,10 +2,10 @@ use super::offsets::*;
 use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone, UniversalRecipe};
 use std::f64::consts::PI;
 
-fn signed(n: i32) -> u8 {
+pub(super) fn signed(n: i32) -> u8 {
     (n.clamp(-128, 127) + 128) as u8
 }
-fn scaled(n: f64) -> u8 {
+pub(super) fn scaled(n: f64) -> u8 {
     signed((n * 4.).round() as i32)
 }
 fn percent(n: i32) -> i32 {
@@ -36,7 +36,7 @@ fn apply_camera_calibration(r: &UniversalRecipe) -> [ColorAdjustment; 8] {
 fn color_grading(r: &UniversalRecipe) -> ColorGrading {
     let mut cg = r.color_grading.unwrap_or_default();
     for z in [&mut cg.shadows, &mut cg.midtone, &mut cg.highlights] {
-        if z.chroma == 0 {
+        if !r.xmp_canonical_color_grading && z.chroma == 0 {
             *z = ColorGradingZone::default()
         }
     }
@@ -52,7 +52,7 @@ fn color_grading(r: &UniversalRecipe) -> ColorGrading {
             r.split_highlight_saturation,
         ),
     ] {
-        if zone.chroma == 0 && sat > 0 {
+        if !r.xmp_canonical_color_grading && zone.chroma == 0 && sat > 0 {
             zone.hue = hue;
             zone.chroma = (f64::from(sat) * 0.32) as i32
         }
@@ -60,7 +60,10 @@ fn color_grading(r: &UniversalRecipe) -> ColorGrading {
     if cg.balance == 0 {
         cg.balance = r.split_balance
     }
-    if (r.split_shadow_saturation > 0 || r.split_highlight_saturation > 0) && cg.blending < 10 {
+    if !r.xmp_canonical_color_grading
+        && (r.split_shadow_saturation > 0 || r.split_highlight_saturation > 0)
+        && cg.blending < 10
+    {
         cg.blending = 50
     }
     apply_white_balance(&mut cg, r.incremental_temperature, r.incremental_tint);
@@ -158,6 +161,9 @@ fn write_description(data: &mut [u8], description: &str) {
 
 /// Encode a new 0310 preset or update fields in a copy of the original NP3.
 pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
+    if r.xmp_canonical_color_grading {
+        crate::xmp::check_split(r)?;
+    }
     let desc = &r.description[..r.description.floor_char_boundary(256)];
     let mut data = if let Some(raw) = r
         .format_specific_binary
@@ -166,6 +172,9 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     {
         if !(300..=1048576).contains(&raw.len()) || !raw.starts_with(b"NCP") {
             return Err("invalid raw NP3".into());
+        }
+        if let Some(doc) = super::native_tagged::Document::read(raw)? {
+            return doc.generate(r);
         }
         raw.clone()
     } else {

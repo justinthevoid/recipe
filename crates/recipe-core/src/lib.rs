@@ -1,24 +1,18 @@
 //! Local preset conversion. Go remains the reference implementation.
 #![forbid(unsafe_code)]
+mod converter;
 pub mod models;
 pub mod np3;
 pub mod xmp;
+pub use converter::{ConvertOptions, convert_with_options};
 pub use models::UniversalRecipe;
-
+pub mod utils;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     Np3,
     Xmp,
 }
-
-/// Apply the default Go conversion path. Equal formats perform a round-trip.
 pub fn convert(input: &[u8], from: Format, to: Format) -> Result<Vec<u8>, String> {
-    let recipe = match from {
-        Format::Np3 => np3::parse(input)?,
-        Format::Xmp => xmp::parse(input)?,
-    };
-    match to {
-        Format::Np3 => np3::generate(&recipe),
-        Format::Xmp => xmp::generate(&recipe),
-    }
+    convert_with_options(input, from, to, Default::default())
 }
+pub mod lut;

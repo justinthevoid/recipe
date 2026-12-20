@@ -43,13 +43,17 @@
     "saturation": 15
   },
   "midRangeSharpening": 7.5000000000000000e-01,
-  "name": "FLEMySCurveOR-05 ",
+  "name": "FLEMySCurveOR-05",
   "orange": {
     "hue": 0,
     "luminance": -15,
     "saturation": 40
   },
   "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
     {
       "input": 35,
       "output": 60

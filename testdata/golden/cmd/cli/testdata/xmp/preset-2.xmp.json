@@ -170,6 +170,7 @@
   "toneCurveShadowSplit": 27,
   "vibrance": 21,
   "whites": -6,
+  "xmpPointCurveRefineSaturation": 100,
   "yellow": {
     "hue": 4,
     "luminance": 0,

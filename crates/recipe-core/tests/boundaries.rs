@@ -77,3 +77,67 @@ fn xmp_escapes_attribute_text() {
         r.camera_profile_name
     );
 }
+
+const NATIVE: &[u8] = include_bytes!("../../../internal/formats/np3/testdata/bi0-curve-offset.np3");
+
+#[test]
+fn native_edits_preserve_gamma_and_reject_replacement_curves() {
+    let mut r = np3::parse(NATIVE).unwrap();
+    r.contrast = 17;
+    r.description = "Synthetic edit".into();
+    let edited = np3::generate(&r).unwrap();
+    assert_eq!(np3::parse(&edited).unwrap().contrast, 17);
+    let samples = |data| np3::inspect_native_curve(data).unwrap().unwrap().samples;
+    assert_eq!(samples(NATIVE), samples(&edited));
+
+    let mut changed = r.clone();
+    changed
+        .format_specific_binary
+        .get_mut(np3::GAMMA_KEY)
+        .unwrap()[0] ^= 1;
+    assert!(np3::generate(&changed).is_err());
+    r.point_curve.clear();
+    assert!(np3::generate(&r).is_err());
+}
+
+#[test]
+fn invalid_native_export_combinations_fail() {
+    use recipe_core::{ConvertOptions, Format, convert_with_options};
+    for options in [
+        ConvertOptions {
+            preserve_native_curve_points: true,
+            ..Default::default()
+        },
+        ConvertOptions {
+            disable_xmp_visual_calibration: true,
+            preserve_native_curve_points: true,
+            densify_curves: true,
+            ..Default::default()
+        },
+        ConvertOptions {
+            disable_xmp_visual_calibration: true,
+            xmp_visual_calibration_mode: "auto",
+            ..Default::default()
+        },
+        ConvertOptions {
+            xmp_canonical_grading_import: true,
+            ..Default::default()
+        },
+    ] {
+        assert!(convert_with_options(NATIVE, Format::Np3, Format::Xmp, options).is_err());
+    }
+}
+
+#[test]
+fn preset_identity_rejects_bad_uuids_and_existing_identity() {
+    let xml = xmp::generate(&UniversalRecipe::default()).unwrap();
+    let identity = |uuid| xmp::PresetIdentity {
+        name: "Test",
+        group: "Recipe",
+        uuid,
+    };
+    assert!(xmp::with_preset_identity(&xml, identity("bad")).is_err());
+    let uuid = "00112233445566778899AABBCCDDEEFF";
+    let once = xmp::with_preset_identity(&xml, identity(uuid)).unwrap();
+    assert!(xmp::with_preset_identity(&once, identity(uuid)).is_err());
+}
