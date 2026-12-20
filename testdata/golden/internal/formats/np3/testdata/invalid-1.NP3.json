@@ -1,0 +1,78 @@
+{
+  "aqua": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "blacks": 100,
+  "blue": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": 100,
+  "colorGrading": {
+    "balance": 100,
+    "blending": 100,
+    "highlights": {
+      "brightness": 100,
+      "chroma": 100,
+      "hue": 359
+    },
+    "midtone": {
+      "brightness": 100,
+      "chroma": 100,
+      "hue": 359
+    },
+    "shadows": {
+      "brightness": 100,
+      "chroma": 100,
+      "hue": 359
+    }
+  },
+  "contrast": 100,
+  "green": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "highlights": 100,
+  "magenta": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "midRangeSharpening": 5.0000000000000000e+00,
+  "name": "Junk ",
+  "orange": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "purple": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "red": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  },
+  "saturation": 100,
+  "shadows": 100,
+  "sharpness": 150,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "whites": 100,
+  "yellow": {
+    "hue": 100,
+    "luminance": 100,
+    "saturation": 100
+  }
+}

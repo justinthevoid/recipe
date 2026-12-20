@@ -1,0 +1,88 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": -11
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": -5,
+  "colorGrading": {
+    "highlights": {},
+    "midtone": {},
+    "shadows": {}
+  },
+  "contrast": -23,
+  "description": "Recipe synthetic fixture 24 for testing a variable-length description.     ",
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "highlights": 9,
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "name": "Recipe synthetic 24",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 48,
+      "output": 36
+    },
+    {
+      "input": 83,
+      "output": 73
+    },
+    {
+      "input": 140,
+      "output": 148
+    },
+    {
+      "input": 192,
+      "output": 218
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 6,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "saturation": -14,
+  "shadows": -7,
+  "sharpness": 50,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}

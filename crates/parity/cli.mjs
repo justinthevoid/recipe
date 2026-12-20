@@ -1,0 +1,139 @@
+import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { join, extname } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { fixtures, input, buildCli, temp } from "./common.mjs";
+
+const bins = buildCli();
+const dirs = ["go", "rust"].map(d => join(temp, d));
+for (const dir of dirs) mkdirSync(dir);
+const totals = new Map();
+const stats = key => {
+  if (!totals.has(key)) totals.set(key, {total:0, failures:0});
+  return totals.get(key);
+};
+
+// The clock is external to the converter. Match its format and omit only the
+// wall-clock readings. Do not parse/re-serialize or reorder the JSON.
+function stable(bytes, command) {
+  if (command === "inspect") return Buffer.from(bytes.toString().replace(
+    /("parsed_at": )"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"/, '$1"<UTC>"'));
+  if (command !== "convert" && command !== "batch") return bytes;
+  return Buffer.from(bytes.toString().replace(/("duration_ms": )\d+/g,"$1<ms>")
+    .replace(/(\d+ms|\d+\.\d{2}s)(?=( total)?\)\n$)/,"<duration>"));
+}
+
+function equal(a,b,where) {
+  if (a.equals(b)) return;
+  const i = a.findIndex((v,i) => v !== b[i]);
+  const start = Math.max(0, (i<0 ? a.length : i) - 30);
+  throw Error(where + " at byte " + (i<0 ? a.length : i) +
+    "\nGo   " + JSON.stringify(a.subarray(start,start+110).toString()) +
+    "\nRust " + JSON.stringify(b.subarray(start,start+110).toString()));
+}
+function check(label, args, {status = 0, outputDir, files = [], stdout = status === 0 && !outputDir} = {}) {
+  const group = stats(label);
+  group.total++;
+  const pair = bins.map((bin,i)=>{
+    const result = spawnSync(bin,args,{cwd:dirs[i],maxBuffer:16<<20});
+    if (result.error) throw result.error;
+    assert.equal(result.signal,null);
+    const files=new Map();
+    if (outputDir) {
+      const path = join(dirs[i],outputDir);
+      if (statSync(path,{throwIfNoEntry:false})) {
+        for (const name of readdirSync(path,{recursive:true}).sort()) {
+          const file = join(path,name);
+          if (statSync(file).isFile()) files.set(name,readFileSync(file));
+        }
+      }
+    }
+    return {...result,files};
+  });
+  const [a,b]=pair;
+  try {
+    for (const [i, result] of pair.entries()) {
+      const engine = i === 0 ? "Go" : "Rust";
+      assert.equal(result.status, status, engine + " exit status");
+      if (stdout) assert(result.stdout.length > 0, engine + " empty stdout");
+      assert.deepEqual([...result.files.keys()], files, engine + " expected output files");
+      for (const [name, bytes] of result.files) assert(bytes.length > 0, engine + " empty " + name);
+    }
+    const normalize = bytes => args.includes("--binary") ? bytes : stable(bytes,args[0]);
+    equal(normalize(a.stdout),normalize(b.stdout),"stdout");
+    for (const [file,bytes] of a.files) {
+      const observed=b.files.get(file);
+      if (args[0]==="inspect") equal(normalize(bytes),normalize(observed),file);
+      else equal(bytes,observed,file);
+    }
+    // Timestamped slog and usage text come from different command frameworks.
+    if (args[0]==="convert") {
+      const diagnostics = bytes => bytes.toString().split("\n").filter(s =>
+        /^(NP3 conversion warning|Source-curve reference only|XMP visual calibration skipped)/.test(s));
+      assert.deepEqual(diagnostics(b.stderr),diagnostics(a.stderr));
+    }
+  } catch(e) {
+    if (!group.failures++) console.error(args.join(" "),e.message.slice(0,500),b.stderr.toString().slice(0,180));
+    process.exitCode=1;
+  }
+}
+
+for (const cmd of [[],["help","convert"],["--version"],["--help"],...["convert","batch","inspect","diff","completion",
+  "completion bash","completion fish","completion zsh","completion powershell"].map(s=>[...s.split(" "),"--help"])]) check("usage",cmd);
+for (const shell of ["bash","fish","powershell","zsh"]) {
+  for (const bin of bins) {
+    const result=spawnSync(bin,["completion",shell,"--no-descriptions"],{cwd:temp});
+    assert.equal(result.status,0);
+    assert.match(result.stdout.toString(),/recipe/);
+  }
+}
+
+const names = fixtures.map((f,i)=>{
+  const name="input-"+String(i).padStart(3,"0")+extname(f.input.path).toLowerCase();
+  const bytes=input(f);
+  for (const dir of dirs) writeFileSync(join(dir,name),bytes);
+  return name;
+});
+for (const [i,file] of names.entries()) {
+  const from=extname(file).slice(1), to=from==="xmp"?"np3":"xmp";
+  const other=names.find(n=>n.endsWith("."+to) && !fixtures[names.indexOf(n)].error);
+  const status = fixtures[i].error ? 1 : 0;
+  const output = (outputDir, name) => ({status, outputDir, files: status ? [] : [name]});
+  check("convert",["convert",file,"--to",to,"--json","--output","out"+i+"/preset."+to],
+    output("out"+i, "preset."+to));
+  check("roundtrip",["convert",file,"-t",from,"-o","round"+i+"/preset."+from],
+    output("round"+i, "preset."+from));
+  check("inspect",["inspect",file], {status});
+  check("inspect file",["inspect",file,"--pretty=false","-o","json"+i+"/recipe.json"],
+    output("json"+i, "recipe.json"));
+  check("binary",["inspect",file,"--binary"], {status: from === "np3" ? 0 : 1});
+  check("diff JSON",["diff",file,other,"--format=json"], {status});
+  // A valid cross-format text diff exits 1 when differences were found.
+  check("diff text",["diff",file,other,"--no-color","--unified"], {status: 1, stdout: !status});
+}
+for (const [from,to] of [["np3","xmp"],["xmp","np3"]]) {
+  const inputs = names.filter(n => n.endsWith("." + from));
+  const files = inputs.filter(n => !fixtures[names.indexOf(n)].error).map(n => n.slice(0,-3) + to);
+  const status = files.length === inputs.length ? 0 : 1;
+  check("batch",["batch","input-*."+from,"-p","1","--to",to,"--json","--output-dir",from],
+    {status, outputDir: from, files});
+  const parallel = from + "-parallel";
+  check("batch",["batch","input-*."+from,"--parallel=2","-t",to,"--overwrite","--output-dir",parallel],
+    {status, outputDir: parallel, files});
+}
+const np3=names[fixtures.findIndex(f=>f.variants?.gamma)];
+const xmp=names.find(n=>n.endsWith(".xmp"));
+for(const [i,opts] of [["--flatten-curves"],["--overwrite=false","--flatten-curves=true","--densify-curves=false"],["--densify-curves"],["--xmp-raw-stat-transfer","--preserve-native-curve-points"],
+  ["--xmp-visual-calibration"],["--xmp-raw-stat-transfer","--xmp-visual-calibration"],
+  ...["auto","basic-soft","tone-hsl-soft","tone-soft","hsl-luma-soft","hsl-luma-strong","pointcurve-soft","hsl-color-restore",
+    "heavy-flexible-color","color-stage-soft","color-stage-balanced","unknown"].map(mode=>["--xmp-visual-calibration-mode",mode])].entries()){
+  const conflict = opts.includes("--xmp-raw-stat-transfer") && opts.includes("--xmp-visual-calibration");
+  check("options",["convert",np3,"-f","np3","-t","xmp","--json","-o","opt"+i+"/p.xmp",...opts],
+    {status: conflict ? 1 : 0, outputDir:"opt"+i, files: conflict ? [] : ["p.xmp"]});
+}
+for(const args of [["diff",xmp,xmp,"--format=json"],["diff",np3,np3],["diff",xmp,np3,"--tolerance=0.05","--format=json","--unified"]]) check("other",args);
+for(const args of [["convert",xmp,"--to","bad"],
+  ["convert",xmp,"--to","xmp","--json"],["convert",np3,"-t","xmp","-f","bad","--json"],
+  ["batch","none*.np3","-t","xmp"],["batch","input-*.np3","-p","1","--fail-fast","--json","--output-dir","np3","-t","xmp"],
+  ["convert"],["inspect","missing.xmp"]]) check("other",args, {status: 1});
+console.log(Object.fromEntries(totals));

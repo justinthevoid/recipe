@@ -1,0 +1,17 @@
+[package]
+name = "recipe-wasm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT AND BSD-3-Clause"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+recipe-core = { path = "../recipe-core" }
+serde_json = "1"
+wasm-bindgen = "=0.2.130"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+wasm-bindgen-cli-support = "=0.2.130"

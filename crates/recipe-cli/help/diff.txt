@@ -1,0 +1,24 @@
+Diff compares all parameters between two preset files across any format.
+
+Files can be different formats (e.g., NP3 vs XMP). Shows only changed parameters
+by default. Use --unified to see all fields including unchanged ones.
+
+Examples:
+  recipe diff original.np3 converted.xmp
+  recipe diff file1.xmp file2.xmp --unified
+  recipe diff original.np3 converted.xmp --format=json
+  recipe diff file1.xmp file2.xmp --tolerance=0.01 --no-color
+
+Usage:
+  recipe diff [file1] [file2] [flags]
+
+Flags:
+      --format string     Output format: text or json (default "text")
+  -h, --help              help for diff
+      --no-color          Disable colored output
+      --tolerance float   Float comparison tolerance (default: 0.001) (default 0.001)
+      --unified           Show all fields, not just changes
+
+Global Flags:
+      --json      Output in JSON format
+  -v, --verbose   Enable verbose logging

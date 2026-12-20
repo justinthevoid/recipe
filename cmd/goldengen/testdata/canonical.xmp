@@ -1,0 +1,15 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+      crs:SplitToningHighlightHue="42" crs:SplitToningHighlightSaturation="17"
+      crs:SplitToningShadowHue="220" crs:SplitToningShadowSaturation="0"
+      crs:ColorGradeShadowLum="8" crs:ColorGradeMidtoneHue="31"
+      crs:ColorGradeMidtoneSat="13" crs:ColorGradeBlending="7"
+      crs:CurveRefineSaturation="0" crs:Temperature="5050">
+      <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Synthetic &amp; canonical</rdf:li></rdf:Alt></crs:Name>
+      <crs:ToneCurvePV2012><rdf:Seq>
+        <rdf:li>0, 4</rdf:li><rdf:li>120, 130</rdf:li><rdf:li>255, 251</rdf:li>
+      </rdf:Seq></crs:ToneCurvePV2012>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>

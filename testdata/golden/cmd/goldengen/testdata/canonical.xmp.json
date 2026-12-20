@@ -1,0 +1,75 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {},
+  "colorGrading": {
+    "blending": 7,
+    "highlights": {},
+    "midtone": {
+      "chroma": 13,
+      "hue": 31
+    },
+    "shadows": {
+      "brightness": 8
+    }
+  },
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "name": "Synthetic \u0026 canonical",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 4
+    },
+    {
+      "input": 120,
+      "output": 130
+    },
+    {
+      "input": 255,
+      "output": 251
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sourceFormat": "xmp",
+  "splitHighlightHue": 42,
+  "splitHighlightSaturation": 17,
+  "splitShadowHue": 220,
+  "temperature": 5050,
+  "xmpPointCurveRefineSaturation": 0,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}

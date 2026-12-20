@@ -1,0 +1,10 @@
+[workspace]
+members = ["recipe-core", "recipe-wasm", "recipe-cli"]
+resolver = "3"
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

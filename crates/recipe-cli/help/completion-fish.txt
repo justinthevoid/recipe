@@ -1,0 +1,22 @@
+Generate the autocompletion script for the fish shell.
+
+To load completions in your current shell session:
+
+	recipe completion fish | source
+
+To load completions for every new session, execute once:
+
+	recipe completion fish > ~/.config/fish/completions/recipe.fish
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  recipe completion fish [flags]
+
+Flags:
+  -h, --help              help for fish
+      --no-descriptions   disable completion descriptions
+
+Global Flags:
+      --json      Output in JSON format
+  -v, --verbose   Enable verbose logging

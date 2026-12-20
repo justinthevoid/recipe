@@ -1,0 +1,6 @@
+# Compare exact Go output on every platform, including indentation on empty XML lines.
+*.xmp -text whitespace=-blank-at-eol
+*.json -text
+*.np3 binary
+*.rgba binary
+*.rgb binary

@@ -1,0 +1,26 @@
+Convert photo presets between NP3 and XMP formats.
+
+The CLI auto-detects the source format from the file extension.
+You must specify the target format with --to.
+
+Examples:
+  recipe convert portrait.xmp --to np3
+  recipe convert portrait.np3 --to xmp --output custom.xmp
+
+Usage:
+  recipe convert [input] [flags]
+
+Flags:
+      --densify-curves                 Sample a monotonic cubic spline at 16 points for NP3→XMP. Ignored when --flatten-curves is set.
+      --flatten-curves                 Convert tone curves to approximate basic parameters (Contrast, Highlights, Shadows, Whites, Blacks). Applies to NP3→XMP and XMP→NP3 conversions.
+  -f, --from string                    Source format (auto-detected if omitted)
+  -h, --help                           help for convert
+  -o, --output string                  Output file path (default: replace input extension)
+      --overwrite                      Overwrite existing output file
+      --preserve-native-curve-points   Diagnostic: emit every authored native NCP0310 graphical point without XMP simplification; requires --xmp-raw-stat-transfer; does not map Nikon gamma/header controls.
+  -t, --to string                      Target format (required): np3 or xmp
+      --xmp-raw-stat-transfer          Transfer NP3 parameters directly to XMP without visual calibration.
+
+Global Flags:
+      --json      Output in JSON format
+  -v, --verbose   Enable verbose logging

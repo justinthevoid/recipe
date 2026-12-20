@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import { buildWasm, descriptions, fixtures, input, temp } from "./common.mjs";
+
+const pkg = join(temp, "pkg");
+const {go, runtime} = buildWasm(pkg);
+const events = new EventTarget();
+globalThis.dispatchEvent = events.dispatchEvent.bind(events);
+let ready = 0;
+events.addEventListener("wasmReady", () => ready++);
+const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateLUT", "getVersion"];
+const snapshot = () => Object.fromEntries(methods.map(k => [k, globalThis[k]]));
+
+// The Go JS runtime writes its own timestamped logs via console.log.
+// Only console.warn is part of the JS conversion API.
+const log = console.log;
+console.log = () => {};
+await import(pathToFileURL(runtime));
+const vm = new Go();
+const { instance } = await WebAssembly.instantiate(readFileSync(go), vm.importObject);
+void vm.run(instance);
+assert.equal(ready, 1);
+const reference = snapshot();
+for (const key of methods) delete globalThis[key];
+const rustFile = join(pkg, "recipe_wasm_bg.wasm");
+const load = (await import(pathToFileURL(join(pkg, "recipe.mjs")))).default;
+await load({ module_or_path: readFileSync(rustFile) });
+assert.equal(ready, 2);
+const candidate = snapshot();
+
+const warnings = [];
+console.warn = (...args) => warnings.push(args);
+async function call(api, key, args) {
+  warnings.length = 0;
+  const result = api[key](...args);
+  assert.equal(result instanceof Promise, key !== "getVersion", key);
+  try {
+    const value = await result;
+    if (["generate", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
+    else assert.equal(typeof value, "string");
+    return { value, warnings: [...warnings] };
+  } catch (error) {
+    assert.equal(typeof error, "string", key);
+    return { error, warnings: [...warnings] };
+  }
+}
+const stats = new Map();
+async function compare(path, key, ...args) {
+  const a = await call(reference, key, args);
+  const b = await call(candidate, key, args);
+  const group = stats.get(key) ?? { total: 0, failures: 0, errors: 0, warnings: 0 };
+  stats.set(key, group);
+  group.total++;
+  if (a.error) group.errors++;
+  if (a.warnings.length) group.warnings++;
+  try {
+    if (a.value instanceof Uint8Array && b.value instanceof Uint8Array) {
+      const i = a.value.findIndex((v,i) => v !== b.value[i]);
+      if (i >= 0 || a.value.length !== b.value.length)
+        throw Error("byte " + i + " Go " + a.value[i] + " Rust " + b.value[i] + " lengths " + a.value.length + "/" + b.value.length);
+    }
+    assert.deepEqual(b, a);
+  } catch (err) {
+    if (!group.failures++) console.error(key, path, err.message.slice(0,700));
+    process.exitCode = 1;
+  }
+  return a.value;
+}
+
+for (const key of methods) await compare("arity", key);
+const sample = Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
+await compare("arity 1", "convert", sample);
+await compare("arity 2", "convert", sample, "np3");
+for (const key of ["extractParameters", "extractFullRecipe"]) await compare("arity 1", key, sample);
+await compare("arity 1", "generateLUT", "{}");
+
+for (const options of [["true", false], [false, 1], [null, "true"], [{}, []]]) {
+  const result = await compare("non-boolean options", "convert", sample, "np3", "xmp", ...options);
+  assert(result?.length > 0);
+}
+for (const [i, recipe] of JSON.parse(input(descriptions)).entries()) {
+  const result = await compare("description " + i, "generate", JSON.stringify(recipe));
+  assert.deepEqual(result, Uint8Array.from(input({ input: descriptions.outputs[i] })));
+}
+const work = [];
+for (const fixture of fixtures) {
+  const data = Uint8Array.from(input(fixture));
+  const path = fixture.input.path;
+  const from = await compare(path, "detectFormat", data);
+  const to = from === "np3" ? "xmp" : "np3";
+  for (const args of [[from,to], ["",to], [from,from], [from,to,true], [from,to,false,true]]) {
+    await compare(path, "convert", data, ...args);
+  }
+  await compare(path, "extractParameters", data, from);
+  const recipe = await compare(path, "extractFullRecipe", data, from);
+  if (recipe !== undefined) {
+    work.push([data,from,to]);
+    await compare(path, "generate", recipe);
+    for (const size of [9,32]) await compare(path, "generateLUT", recipe, size);
+  }
+}
+const empty = new Uint8Array();
+for (const from of ["", "unknown", "np3", "xmp"]) {
+  await compare("invalid", "convert", empty, from, "xmp");
+  await compare("invalid", "extractParameters", empty, from);
+  await compare("invalid", "extractFullRecipe", empty, from);
+}
+await compare("invalid", "detectFormat", empty);
+for (const attrs of ['Exposure2012="oops"', 'Contrast2012="101"', 'Temperature="1000"', 'HueAdjustmentRed="bad"', 'CurveRefineSaturation="-1"']) {
+  const xml = '<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:' + attrs + '/></rdf:RDF></x:xmpmeta>';
+  await compare(attrs, "extractFullRecipe", new TextEncoder().encode(xml), "xmp");
+}
+for (const bad of ["", "{", "{bad}", "not json", "[]", "42", '{"contrast":null,"pointCurve":null}', '{"contrast":"bad"}', '{"xmpCanonicalColorGrading":true}']) {
+  await compare("invalid", "generate", bad);
+  await compare("invalid", "generateLUT", bad, 9);
+}
+for (const size of [1,66]) await compare("invalid", "generateLUT", "{}", size);
+log(Object.fromEntries(stats));
+const gzip = file => gzipSync(readFileSync(file), {level:9}).length;
+const size = (wasm, ...js) => ({ wasm: gzip(wasm), total: gzip(wasm) + js.reduce((n,f)=>n+gzip(f),0) });
+log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs")) });
+if (!process.exitCode) {
+  assert(work.length > 0);
+  const times = [[],[]];
+  for (let round=0; round<12; ++round) {
+    for (const i of (round%2 ? [1,0] : [0,1])) {
+      const api = [reference, candidate][i];
+      const t = performance.now();
+      for (const args of work) await api.convert(...args);
+      if (round>=3) times[i].push((performance.now()-t)/work.length);
+    }
+  }
+  log("Median warm ms/conversion", work.length, "accepted inputs, 9 rounds",
+    {go: times[0].sort((a,b)=>a-b)[4], rust: times[1].sort((a,b)=>a-b)[4]});
+}

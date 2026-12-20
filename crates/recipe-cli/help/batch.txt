@@ -1,0 +1,26 @@
+Convert multiple preset files in parallel using glob patterns.
+
+The CLI auto-detects the source format from the file extension.
+You must specify the target format with --to.
+
+Examples:
+  recipe batch *.xmp --to np3
+  recipe batch presets/**/*.xmp --to np3 --output-dir converted
+  recipe batch *.xmp --to np3 --parallel 8 --overwrite
+  recipe batch testdata/xmp/*.xmp --to np3 --json
+
+Usage:
+  recipe batch [pattern] [flags]
+
+Flags:
+      --continue-on-error       Continue processing on errors (default true)
+      --fail-fast               Stop on first error
+  -f, --from string             Source format (auto-detected if omitted)
+  -h, --help                    help for batch
+      --json                    Output results as JSON
+      --output-dir string       Output directory for converted files
+      --overwrite               Overwrite existing output files
+  -p, --parallel int            Number of parallel workers (default: NumCPU)
+  -t, --to string               Target format (required): np3 or xmp
+      --verbose                 Enable verbose logging
+      --xmp-raw-stat-transfer   Transfer NP3 parameters directly to XMP without visual calibration.
