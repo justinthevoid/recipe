@@ -2,7 +2,7 @@ export const cards = {
 	default: {
 		title: "Lightroom\nto Nikon",
 		subtitle: "Convert presets both ways.",
-		photo: "A split view of sunset in the Dolomites.",
+		photo: "Sunset in the Dolomites before and after the Alpine Fade sample filter.",
 	},
 	"camera-support": {
 		title: "Camera\nsupport",

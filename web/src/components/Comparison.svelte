@@ -46,7 +46,7 @@
 <style>
   .frame { position:relative; display:flex; overflow:hidden; height:clamp(430px, 100svh - 314px, 780px); min-height:min(38vw,530px); background:#24231f; border-radius:2px }
   .frame img { width:100%; height:100%; object-fit:cover }
-  .frame img + img { filter:brightness(.98) contrast(1.09) sepia(.32) saturate(1.16) }
+  .frame img + img { filter:var(--alpine-fade) }
   .frame:not(.paired) img + img { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
   .paired img { width:50% }
   .divider { position:absolute; left:var(--split); inset-block:0; width:2px; transform:translateX(-50%); background:white }
