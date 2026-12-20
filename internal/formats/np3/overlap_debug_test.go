@@ -3,7 +3,7 @@ package np3
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestOverlapRegion examines bytes in the overlap region (150-235)

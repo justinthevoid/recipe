@@ -4,7 +4,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // densifyPointCurve replaces recipe.PointCurve with 16 evenly-spaced samples of a

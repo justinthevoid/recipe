@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/formats/xmp"
-	"github.com/justin/recipe/internal/inspect"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/inspect"
+	"github.com/justinthevoid/recipe/internal/models"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )

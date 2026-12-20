@@ -34,7 +34,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // Magic bytes that identify a valid NP3 file

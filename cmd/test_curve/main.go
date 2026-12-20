@@ -2,7 +2,7 @@ package main
 
 import (
     "fmt"
-    "github.com/justin/recipe/internal/formats/np3"
+    "github.com/justinthevoid/recipe/internal/formats/np3"
 )
 
 func main() {

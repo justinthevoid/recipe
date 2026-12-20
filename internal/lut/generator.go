@@ -14,7 +14,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 const (

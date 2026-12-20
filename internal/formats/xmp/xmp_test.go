@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestParse validates the XMP parser against all sample files following Pattern 7

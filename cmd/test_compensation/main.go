@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
 )
 
 func main() {

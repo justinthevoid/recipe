@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestToJSON verifies JSON serialization of UniversalRecipe

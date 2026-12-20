@@ -1,7 +1,7 @@
 // Package inspect provides JSON inspection and serialization for photo preset parameters.
 package inspect
 
-import "github.com/justin/recipe/internal/models"
+import "github.com/justinthevoid/recipe/internal/models"
 
 // InspectOutput represents the JSON output structure for the inspect command.
 // It wraps the UniversalRecipe with metadata about the inspection operation.

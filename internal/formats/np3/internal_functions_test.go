@@ -3,7 +3,7 @@ package np3
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestConvertToNP3ParametersDirectly tests parameter conversion with edge values

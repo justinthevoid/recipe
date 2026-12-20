@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"syscall/js"
 
-	"github.com/justin/recipe/internal/converter"
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/formats/xmp"
-	"github.com/justin/recipe/internal/lut"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/converter"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/lut"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // convert exposes the converter.Convert function to JavaScript.

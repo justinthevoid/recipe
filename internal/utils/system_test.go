@@ -3,7 +3,7 @@ package utils_test
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/utils"
+	"github.com/justinthevoid/recipe/internal/utils"
 )
 
 func TestOpenFolder(t *testing.T) {

@@ -31,7 +31,7 @@ Examples:
   recipe batch *.xmp --to np3
   recipe --help
 
-Documentation: https://github.com/justin/recipe`,
+Documentation: https://github.com/justinthevoid/recipe`,
 	Version: version,
 	Run: func(cmd *cobra.Command, args []string) {
 		// If no subcommand is specified, show help

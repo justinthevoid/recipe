@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // DiffResult represents a single field difference between two UniversalRecipe instances.

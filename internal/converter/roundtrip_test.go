@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/formats/xmp"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestRoundTrip_NP3_XMP_NP3 tests NP3 → XMP → NP3 conversion maintains fidelity

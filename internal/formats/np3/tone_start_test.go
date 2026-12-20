@@ -3,7 +3,7 @@ package np3
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestToneCurveStart verifies where tone curve data actually starts

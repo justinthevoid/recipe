@@ -25,8 +25,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/justin/recipe/internal/lut"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/lut"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // Generate creates a valid Adobe Lightroom CC XMP preset file from a UniversalRecipe.

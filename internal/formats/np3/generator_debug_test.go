@@ -3,7 +3,7 @@ package np3
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // TestGeneratorOutput examines what bytes the generator produces

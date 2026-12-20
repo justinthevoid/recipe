@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 const densifySampleCount = 16

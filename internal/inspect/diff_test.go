@@ -3,7 +3,7 @@ package inspect
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 func TestDiff_IdenticalRecipes(t *testing.T) {

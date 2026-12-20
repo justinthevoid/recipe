@@ -6,7 +6,7 @@ package np3
 import (
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // ARCHIVED: These tests are for curve generation functionality that is no longer used.

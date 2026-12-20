@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // BenchmarkConvert_NP3_to_XMP measures NP3→XMP conversion performance

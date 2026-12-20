@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 func TestGrainRoundTrip(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/justin/recipe/internal/converter"
+	"github.com/justinthevoid/recipe/internal/converter"
 )
 
 // Supported format identifiers (exported for use in other CLI modules)

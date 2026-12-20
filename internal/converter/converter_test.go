@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/formats/xmp"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // np3Parse is an alias used in tests to parse NP3 files into a UniversalRecipe.

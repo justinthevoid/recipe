@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/justin/recipe/internal/apperr"
+	"github.com/justinthevoid/recipe/internal/apperr"
 )
 
 func TestError_Unwrap(t *testing.T) {

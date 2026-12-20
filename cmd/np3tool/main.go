@@ -20,8 +20,8 @@ import (
 
 	"strings"
 
-	"github.com/justin/recipe/internal/formats/np3"
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // Message represents a JSONL IPC message between the extension host and np3tool.

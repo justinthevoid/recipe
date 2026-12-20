@@ -1,4 +1,4 @@
-module github.com/justin/recipe
+module github.com/justinthevoid/recipe
 
 go 1.25.1
 

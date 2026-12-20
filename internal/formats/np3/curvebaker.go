@@ -23,7 +23,7 @@ package np3
 import (
 	"math"
 
-	"github.com/justin/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // ControlPoint represents a single point on the tone curve

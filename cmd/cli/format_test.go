@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/justin/recipe/internal/converter"
+	"github.com/justinthevoid/recipe/internal/converter"
 )
 
 // TestDetectFormat tests extension-based format detection

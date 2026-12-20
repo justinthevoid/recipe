@@ -18,7 +18,7 @@ This is a **monorepo** managed with **bun workspaces** (see root `package.json`)
 
 | Workspace           | Purpose                                                                          |
 | ------------------- | -------------------------------------------------------------------------------- |
-| `cmd/`, `internal/` | Go module `github.com/justin/recipe` — conversion engine, CLI, WASM, debug tools |
+| `cmd/`, `internal/` | Go module `github.com/justinthevoid/recipe` — conversion engine, CLI, WASM, debug tools |
 | `web/`              | Public website + converter at recipe.shuttercoach.app (Astro + Svelte 5)         |
 | `extension/`        | VSCode extension `@recipe/extension` — custom editor for `.np3` files            |
 | `webview/`          | `@recipe/webview` — Svelte 5 UI bundled into the VSCode extension                |
@@ -28,7 +28,7 @@ This is a **monorepo** managed with **bun workspaces** (see root `package.json`)
 
 | Component        | Technology                          | Notes                                                   |
 | ---------------- | ----------------------------------- | ------------------------------------------------------- |
-| Core Engine      | Go 1.25.1                           | Module `github.com/justin/recipe`; uses `go:wasmexport` |
+| Core Engine      | Go 1.25.1                           | Module `github.com/justinthevoid/recipe`; uses `go:wasmexport` |
 | CLI Framework    | Cobra                               | `github.com/spf13/cobra`                                |
 | Web Frontend     | Astro 6 + Svelte 5 + Tailwind 4     | Islands architecture, SSG                               |
 | VSCode Extension | TypeScript + Svelte 5 webview       | Bundles WASM + `np3tool` binary                         |

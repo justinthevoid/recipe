@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/justin/recipe/internal/converter"
+	"github.com/justinthevoid/recipe/internal/converter"
 	"github.com/spf13/cobra"
 )
 
