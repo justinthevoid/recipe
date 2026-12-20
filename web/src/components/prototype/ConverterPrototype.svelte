@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Four throwaway directions for the existing / route. Switch with ?variant=A|B|C|H.
+  // All homepage studies share / and the same conversion engine.
   import { tick, onDestroy } from 'svelte';
   import { ArrowRight, ArrowLeft, ArrowUpRight, FolderOpen, LockKeyhole, ChevronRight, Download, X, Menu, ChevronsLeftRight, Camera, Image, Check, CircleAlert } from '@lucide/svelte';
   import { run, inspect, convertPreset, type Preset } from './convert';
@@ -8,8 +8,11 @@
   import PrototypeSwitcher from './PrototypeSwitcher.svelte';
   import './prototype.css';
   import './hybrid.css';
+  import './homepage-studies.css';
+  import { withType, withInk, withPhoto, type Variant } from './directions';
 
-  let variant = $state<'A'|'B'|'C'|'H'>('A');
+  let variant = $state<Variant>('A');
+  const hybrid = $derived(variant.startsWith('H'));
   const scenes = [
     {image:'dusk', title:'Evening light', alt:'Pink clouds catching the light above the Dolomites', note:'In low sun, ease back on saturation to keep the pink in the clouds.'},
     {image:'street', title:'Overcast streets', alt:'Colorful hillside buildings in San Francisco', note:'Flat light leaves room for contrast. Use the white facades to judge the warmth of the shadows.'},
@@ -46,7 +49,7 @@
     if(input) clear();
     error=''; busy=true;
     try {
-      if(input && variant==='H') {
+      if(input && hybrid) {
         pending=await inspect(input);
         filename=pending.filename.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]/g,'-').slice(0,100);
         await tick();
@@ -85,7 +88,7 @@
       <button onclick={()=>show('Camera support')}>Camera support</button>
       <button onclick={()=>show('Guides')}>Guides</button>
       <a href="https://github.com/justinthevoid/recipe">Open source<ArrowUpRight/></a>
-      <a href={studio+'?variant='+variant}>Studio<ArrowUpRight/></a>
+      <a href={studio+'?variant='+(hybrid?'H':variant)}>Studio<ArrowUpRight/></a>
     </nav>
   </header>
 {/snippet}
@@ -214,11 +217,12 @@
   </main>
 {/snippet}
 
-<div class={'converter '+variant} class:review={(result || variant==='H') && import.meta.env.DEV}>
+<div class={'converter '+variant} class:H={hybrid} class:review={(result || hybrid) && import.meta.env.DEV}
+  class:typeset={withType(variant)} class:ink={withInk(variant)} class:photographic={withPhoto(variant)}>
   <input hidden type="file" bind:this={file} accept=".np3,.xmp" onchange={()=>{void convert(file.files?.[0]);file.value=''}}/>
   {@render header()}
-  {#if variant==='H'}
-    <HybridConverter {scenes} bind:index bind:split {busy} {error} {result} {pending} bind:filename
+  {#if hybrid}
+    <HybridConverter {scenes} photographic={withPhoto(variant)} bind:index bind:split {busy} {error} {result} {pending} bind:filename
       choose={()=>file.click()} sample={convert} finish={()=>convert()} {reset} bind:title bind:picker/>
   {:else if result}{@render output(result)}
   {:else if variant==='A'}{@render VariantA()}

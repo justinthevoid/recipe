@@ -1,0 +1,266 @@
+/* H1/H4 change only type. Each treatment can be combined independently. */
+@font-face {
+  font-family: Bricolage;
+  src: url('./bricolage-grotesque.woff2') format('woff2');
+  font-stretch: 75% 100%;
+  font-weight: 200 800;
+  font-display: swap;
+}
+.converter.H.typeset {
+  --display: Hanken, sans-serif;
+  --title: Bricolage, Hanken, sans-serif;
+  font-size: 16px;
+  letter-spacing: -.005em;
+}
+.typeset header .brand {
+  font: 740 26px/1 var(--title);
+  letter-spacing: -.026em;
+}
+.typeset nav { font-size: 15px; font-weight: 580 }
+.typeset h1 {
+  font: 690 clamp(36px, 3.45vw, 50px)/1.04 var(--title);
+  letter-spacing: -.021em;
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+.typeset .hy-head p { font-size: 18px; line-height: 1.42; letter-spacing: -.014em }
+.typeset .hy-pick b,.typeset .hy-source b { font-size: 17px; font-weight: 680 }
+.typeset .hy-demos button { font-size: 15px; font-weight: 640 }
+.typeset .primary { font-size: 16px; font-weight: 660; letter-spacing: -.008em }
+.typeset .hy-demos span,.typeset .hy-caption span { font: 460 14px/1.4 var(--display); letter-spacing: 0 }
+.typeset .hy-caption,.typeset .hy-report h2 {
+  font: 690 22px/1.15 var(--title);
+  letter-spacing: -.018em;
+}
+.typeset .hy-settings>div,.typeset .hy-report .guide ol { font-size: 16px }
+.typeset .hy-scenes button { font-size: 15px }
+/* Keep the scene choices visible when the type gets larger. */
+@media(min-width: 1000px) {
+  .typeset .hy-files:has(.hy-pick)+.hy-viewer .hy-frame { height: clamp(284px, calc(100svh - 498px), 560px) }
+}
+@media(max-width: 1110px) {
+  .typeset h1 { font-size: 38px }
+  .typeset .hy-head p { font-size: 16px }
+  .typeset .hy-demos button { font-size: 14px }
+}
+@media(max-width: 780px) {
+  .typeset h1 { font-size: clamp(30px, 8.9vw, 38px); line-height: 1.04 }
+  .typeset .hy-head p { font-size: 16px; line-height: 1.35 }
+  .typeset .hy-pick b { font-size: 14px; font-weight: 500 }
+  .typeset .primary { font-size: 15px }
+  .typeset .hy-scenes button { font-size: 13px }
+  .typeset .hy-files:has(.hy-pick)+.hy-viewer .hy-frame { height: clamp(194px, calc(29svh - 17px), 320px) }
+  .typeset .hy-caption { font-size: 19px }
+  .typeset .hy-caption span { font-size: 13px }
+}
+
+/* Keep the color comparison immediate when switching in place. */
+.H .primary:not(:hover) { transition: none }
+
+/* H2/H4 trade the blue and cool gray surfaces for ink on warm white. */
+.converter.H.ink {
+  --paper: #faf9f6;
+  --wash: #fff;
+  --ink: #1c1c19;
+  --quiet: #625f57;
+  --action: #191916;
+  --rule: #deddd6;
+  accent-color: var(--action);
+}
+body:has(.converter.H.ink.review) { background: #faf9f6 }
+.ink header { background: var(--paper) }
+.ink nav a:last-child { border-color: #c6c5be; border-radius: 24px }
+.ink .hy-files,.ink .hy-report .guide { border-radius: 5px; border-color: #d7d5cd }
+.ink .hy-demos,.ink .hy-options { background-color: #f3f2ed; border-color: var(--rule) }
+.ink .hy-demos button+button::before,.ink .hy-caption span { border-color: #cccac1 }
+.ink .hy-input { border-radius: 5px; border-color: #b2b0a8 }
+.ink .primary { border-radius: 999px; background: var(--action); color: #fff }
+.ink .primary:disabled { cursor: default; opacity: .55 }
+.ink .primary:hover:not(:disabled) { background: #363530; color: #fff }
+.ink .primary:active:not(:disabled) { background: #080807; box-shadow: inset 0 0 0 2px #45443e }
+.ink .hy-demos button:hover,.ink nav button:hover,.ink .hy-back:hover {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  text-decoration-thickness: 1px;
+}
+.ink nav [aria-current]:hover { text-decoration: none }
+.ink nav a:last-child:hover { background: #edede7; border-color: #88867d }
+.ink .hy-frame,.ink .hy-scenes img { border-radius: 2px }
+.ink .hy-tag { border-radius: 3px; background: #181812db }
+.ink .hy-switch { background: #ebeae5; border-radius: 24px }
+.ink .hy-switch button { color: #625f57; border-radius: 22px }
+.ink .hy-switch button:hover { color: var(--ink); background: #f6f5f0 }
+.ink .hy-switch button[aria-pressed=true] { background: white; color: var(--ink); box-shadow: 0 1px 3px #28262124 }
+.ink .hy-scenes [aria-pressed=true] img { outline-offset: 3px }
+.ink .hy-scenes button:hover img { outline: 1px solid var(--quiet); outline-offset: 3px }
+.ink .hy-scenes button[aria-pressed=true]:hover img { outline: 2px solid var(--action) }
+.ink .hy-scenes button:focus-visible { outline-offset: 5px }
+.ink .hy-switch button:focus-visible { outline-offset: 1px }
+.ink .hy-frame:has(:focus-visible) { outline-color: var(--ink) }
+.ink .hy-frame:has(:focus-visible) .hy-handle span { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px white }
+@media(min-width: 1000px) {
+  .ink .hy-demos { background: none }
+}
+
+/* H3/H4 open with the live comparison. The file area shares the page
+   background instead of sitting inside a second full-width panel. */
+.photographic { --edge: max(4.5vw, (100vw - 1376px) / 2) }
+.photographic header { padding-inline: var(--edge) }
+.photographic main.spread:not(.catalogue),.photographic:has(.spread) footer {
+  width: auto;
+  margin-inline: var(--edge);
+}
+.photographic .spread { padding: clamp(30px, 5svh, 64px) 0 clamp(18px, 2.4svh, 42px) }
+.photographic .hy-spread {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) clamp(356px, 28vw, 410px);
+  gap: clamp(36px, 5vw, 92px);
+}
+.photographic .hy-viewer {
+  order: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: "image image image" "caption scenes layout";
+  align-items: center;
+  gap: 16px 28px;
+}
+.photographic .hy-frame {
+  grid-area: image;
+  height: clamp(430px, calc(100svh - 314px), 780px);
+  min-height: min(38vw, 530px);
+}
+.photographic .hy-frame img { object-position: 50% center }
+.photographic .hy-viewer figcaption { display: contents }
+.photographic .hy-caption { grid-area: caption }
+.photographic .hy-switch { grid-area: layout }
+.photographic .hy-scenes { grid-area: scenes; margin: 0; gap: 13px }
+.photographic .hy-scenes img { width: 54px; height: 36px }
+.photographic .hy-scenes button { gap: 0 }
+.photographic .hy-scene-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.photographic .hy-intake {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 42px;
+}
+.photographic .hy-head,.photographic .hy-files:has(.hy-pick) { display: contents }
+.photographic .hy-head>div { order: 0 }
+.photographic .hy-head p { text-wrap: balance; margin-top: 15px; max-width: 38ch }
+.photographic .hy-pick {
+  order: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 15px;
+  margin-top: 30px;
+  padding: 0;
+}
+.photographic .hy-pick .primary,.photographic .hy-options .primary { justify-self: stretch; width: 100%; min-height: 50px }
+.photographic .hy-pick b { font-size: 15px; font-weight: 530 }
+.photographic.typeset .hy-pick b { font-size: 16px; font-weight: 640 }
+.photographic .hy-pick small { margin-top: 3px }
+.photographic .hy-head>span { order: 3; align-self: flex-start; margin-top: 7px }
+.photographic .hy-demos {
+  order: 4;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 30px;
+  padding: 18px 0 0;
+  gap: 3px 10px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--rule);
+}
+.photographic .hy-demos span { grid-column: span 2; font-size: 14px; margin: 0 }
+.photographic .hy-demos button+button::before { content: none }
+.photographic .hy-files:has(form) {
+  order: 1;
+  border: 0;
+  overflow: visible;
+  background: none;
+  margin-top: 20px;
+}
+.photographic .hy-source { gap: 11px; padding: 18px 0; border-block: 1px solid var(--rule) }
+.photographic .hy-source b { font-size: 15px }
+.photographic .hy-source small { font-size: 13px; line-height: 1.38 }
+.photographic .hy-source>button { flex: none; width: 32px }
+.photographic .hy-source>svg:first-child { display: none }
+.photographic .hy-source>svg:nth-of-type(2) { margin: 0 }
+.photographic .hy-options {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  background: transparent;
+  border: 0;
+  padding: 20px 0 8px;
+}
+.photographic .hy-input { width: 100%; min-width: 0; font-size: 16px }
+.photographic .hy-options button { grid-column: 1/-1 }
+.photographic .hy-alert { order: 2; padding: 12px 0 4px; font-size: 14px }
+@media(max-width:1220px) {
+  .photographic .hy-caption { display: block }
+  .photographic .hy-caption span { border: 0; padding: 0; margin-top: 2px }
+  .photographic .hy-viewer { column-gap: 18px }
+  .photographic .hy-scenes img { width: 46px; height: 30px }
+}
+@media(min-width: 921px) and (max-width: 1050px) {
+  .photographic .hy-spread { gap: 32px; grid-template-columns: minmax(0, 1fr) 330px }
+  .photographic .hy-demos button { gap: 4px; font-size: 14px }
+}
+@media(max-width: 920px) {
+  .photographic .spread { padding: 18px 0 24px }
+  .photographic .hy-spread { display: flex; flex-direction: column; align-items: stretch; gap: 22px }
+  .photographic .hy-frame { min-height: 0; height: clamp(230px, 48vw, 390px) }
+  .photographic .hy-viewer { row-gap: 11px }
+  .photographic .hy-intake { padding: 0; max-width: 570px; width: 100%; margin: auto }
+  .photographic .hy-head p { margin-top: 8px; max-width: none }
+  .photographic .hy-pick { display: flex; margin-top: 18px; gap: 16px }
+  .photographic .hy-pick .primary { width: auto }
+  .photographic .hy-pick b { display: block }
+  .photographic .hy-demos { margin-top: 16px; padding-top: 12px; grid-template-columns: auto auto auto }
+  .photographic .hy-demos span { grid-column: auto }
+  .photographic .hy-files:has(form) { margin-top: 16px }
+}
+@media(max-width: 540px) {
+  .photographic .spread { padding-top: 0 }
+  .photographic .hy-viewer { gap: 10px }
+  .photographic .hy-frame {
+    margin-inline: calc(-1 * var(--edge));
+    height: clamp(212px, 33svh, 350px);
+    border-radius: 0;
+  }
+  .photographic .hy-frame:has(:focus-visible) { outline-offset: -3px }
+  .photographic .hy-scenes { gap: 9px }
+  .photographic .hy-scenes img { width: 37px; height: 29px }
+  .photographic .hy-switch button { width: 35px }
+  .photographic .hy-switch svg { width: 17px }
+  .photographic .hy-spread { gap: 20px }
+  .photographic .hy-pick .primary { min-height: 46px; flex: 1 }
+  .photographic.H .hy-pick b { font-weight: 450; color: var(--quiet); font-size: 14px }
+  .photographic .hy-demos { grid-template-columns: auto auto; gap: 0 8px }
+  .photographic .hy-demos span { grid-column: span 2; font-size: 13px }
+  .photographic .hy-head>span { margin-top: 11px }
+  .photographic .hy-source { padding: 13px 0 }
+  .photographic .hy-options { padding: 14px 0 2px; gap: 12px }
+  .photographic .hy-options button { min-height: 44px }
+}
+@media(max-width: 375px) {
+  .photographic .hy-viewer { column-gap: 8px }
+  .photographic .hy-scenes { gap: 8px }
+  .photographic .hy-scenes img { width: 30px; height: 26px }
+  .photographic .hy-switch button { width: 31px }
+  .photographic .hy-pick { flex-direction: row }
+  .photographic .hy-demos button { gap: 3px; font-size: 13px }
+}
