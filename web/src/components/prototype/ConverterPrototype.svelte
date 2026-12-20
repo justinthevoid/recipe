@@ -41,6 +41,7 @@
       result=await run(input);
       await tick();
       window.scrollTo(0,0);
+      document.querySelector('.converter')?.scrollTo(0,0);
       title?.focus({preventScroll:true});
     } catch(e) {
       error = e instanceof Error && /^(This looks|Choose a single|The converter couldn’t)/.test(e.message) ? e.message :
