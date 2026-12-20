@@ -62,7 +62,13 @@ fn compare(expected: &[u8], actual: &[u8]) -> Result<(), String> {
 }
 
 #[derive(Deserialize)]
+struct Descriptions {
+    input: File,
+    outputs: Vec<File>,
+}
+#[derive(Deserialize)]
 struct Manifest {
+    descriptions: Descriptions,
     fixtures: Vec<Case>,
     filenames: File,
 }
@@ -256,5 +262,22 @@ fn filenames() {
         serde_json::from_slice(&manifest().filenames.checked()).unwrap();
     for (input, expected) in cases {
         assert_eq!(recipe_core::utils::sanitize_preset_name(&input), expected)
+    }
+}
+
+#[test]
+fn descriptions() {
+    let d = manifest().descriptions;
+    let recipes: Vec<recipe_core::UniversalRecipe> =
+        serde_json::from_slice(&d.input.checked()).unwrap();
+    let lengths = recipes
+        .iter()
+        .map(|r| r.description.len())
+        .collect::<Vec<_>>();
+    assert_eq!(lengths, [82, 83, 84, 87, 255, 256, 83, 259]);
+    assert_eq!(recipes.len(), d.outputs.len());
+    for (recipe, file) in recipes.iter().zip(d.outputs) {
+        let actual = np3::generate(recipe).unwrap();
+        compare(&file.checked(), &actual).unwrap_or_else(|err| panic!("{}: {err}", file.path));
     }
 }

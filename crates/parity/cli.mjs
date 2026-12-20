@@ -31,7 +31,7 @@ function equal(a,b,where) {
     "\nGo   " + JSON.stringify(a.subarray(start,start+110).toString()) +
     "\nRust " + JSON.stringify(b.subarray(start,start+110).toString()));
 }
-function check(label,args,outputDir) {
+function check(label, args, {status = 0, outputDir, files = [], stdout = status === 0 && !outputDir} = {}) {
   const group = stats(label);
   group.total++;
   const pair = bins.map((bin,i)=>{
@@ -52,10 +52,15 @@ function check(label,args,outputDir) {
   });
   const [a,b]=pair;
   try {
-    assert.equal(b.status,a.status);
+    for (const [i, result] of pair.entries()) {
+      const engine = i === 0 ? "Go" : "Rust";
+      assert.equal(result.status, status, engine + " exit status");
+      if (stdout) assert(result.stdout.length > 0, engine + " empty stdout");
+      assert.deepEqual([...result.files.keys()], files, engine + " expected output files");
+      for (const [name, bytes] of result.files) assert(bytes.length > 0, engine + " empty " + name);
+    }
     const normalize = bytes => args.includes("--binary") ? bytes : stable(bytes,args[0]);
     equal(normalize(a.stdout),normalize(b.stdout),"stdout");
-    assert.deepEqual([...a.files.keys()],[...b.files.keys()]);
     for (const [file,bytes] of a.files) {
       const observed=b.files.get(file);
       if (args[0]==="inspect") equal(normalize(bytes),normalize(observed),file);
@@ -92,17 +97,29 @@ const names = fixtures.map((f,i)=>{
 for (const [i,file] of names.entries()) {
   const from=extname(file).slice(1), to=from==="xmp"?"np3":"xmp";
   const other=names.find(n=>n.endsWith("."+to) && !fixtures[names.indexOf(n)].error);
-  check("convert",["convert",file,"--to",to,"--json","--output","out"+i+"/preset."+to],"out"+i);
-  check("roundtrip",["convert",file,"-t",from,"-o","round"+i+"/preset."+from],"round"+i);
-  check("inspect",["inspect",file]);
-  check("inspect file",["inspect",file,"--pretty=false","-o","json"+i+"/recipe.json"],"json"+i);
-  check("binary",["inspect",file,"--binary"]);
-  check("diff JSON",["diff",file,other,"--format=json"]);
-  check("diff text",["diff",file,other,"--no-color","--unified"]);
+  const status = fixtures[i].error ? 1 : 0;
+  const output = (outputDir, name) => ({status, outputDir, files: status ? [] : [name]});
+  check("convert",["convert",file,"--to",to,"--json","--output","out"+i+"/preset."+to],
+    output("out"+i, "preset."+to));
+  check("roundtrip",["convert",file,"-t",from,"-o","round"+i+"/preset."+from],
+    output("round"+i, "preset."+from));
+  check("inspect",["inspect",file], {status});
+  check("inspect file",["inspect",file,"--pretty=false","-o","json"+i+"/recipe.json"],
+    output("json"+i, "recipe.json"));
+  check("binary",["inspect",file,"--binary"], {status: from === "np3" ? 0 : 1});
+  check("diff JSON",["diff",file,other,"--format=json"], {status});
+  // A valid cross-format text diff exits 1 when differences were found.
+  check("diff text",["diff",file,other,"--no-color","--unified"], {status: 1, stdout: !status});
 }
 for (const [from,to] of [["np3","xmp"],["xmp","np3"]]) {
-  check("batch",["batch","input-*."+from,"-p","1","--to",to,"--json","--output-dir",from],from);
-  check("batch",["batch","input-*."+from,"--parallel=2","-t",to,"--overwrite","--output-dir",from],from);
+  const inputs = names.filter(n => n.endsWith("." + from));
+  const files = inputs.filter(n => !fixtures[names.indexOf(n)].error).map(n => n.slice(0,-3) + to);
+  const status = files.length === inputs.length ? 0 : 1;
+  check("batch",["batch","input-*."+from,"-p","1","--to",to,"--json","--output-dir",from],
+    {status, outputDir: from, files});
+  const parallel = from + "-parallel";
+  check("batch",["batch","input-*."+from,"--parallel=2","-t",to,"--overwrite","--output-dir",parallel],
+    {status, outputDir: parallel, files});
 }
 const np3=names[fixtures.findIndex(f=>f.variants?.gamma)];
 const xmp=names.find(n=>n.endsWith(".xmp"));
@@ -110,10 +127,13 @@ for(const [i,opts] of [["--flatten-curves"],["--overwrite=false","--flatten-curv
   ["--xmp-visual-calibration"],["--xmp-raw-stat-transfer","--xmp-visual-calibration"],
   ...["auto","basic-soft","tone-hsl-soft","tone-soft","hsl-luma-soft","hsl-luma-strong","pointcurve-soft","hsl-color-restore",
     "heavy-flexible-color","color-stage-soft","color-stage-balanced","unknown"].map(mode=>["--xmp-visual-calibration-mode",mode])].entries()){
-  check("options",["convert",np3,"-f","np3","-t","xmp","--json","-o","opt"+i+"/p.xmp",...opts],"opt"+i);
+  const conflict = opts.includes("--xmp-raw-stat-transfer") && opts.includes("--xmp-visual-calibration");
+  check("options",["convert",np3,"-f","np3","-t","xmp","--json","-o","opt"+i+"/p.xmp",...opts],
+    {status: conflict ? 1 : 0, outputDir:"opt"+i, files: conflict ? [] : ["p.xmp"]});
 }
-for(const args of [["diff",xmp,xmp,"--format=json"],["diff",np3,np3],["diff",xmp,np3,"--tolerance=0.05","--format=json","--unified"],["convert",xmp,"--to","bad"],
+for(const args of [["diff",xmp,xmp,"--format=json"],["diff",np3,np3],["diff",xmp,np3,"--tolerance=0.05","--format=json","--unified"]]) check("other",args);
+for(const args of [["convert",xmp,"--to","bad"],
   ["convert",xmp,"--to","xmp","--json"],["convert",np3,"-t","xmp","-f","bad","--json"],
   ["batch","none*.np3","-t","xmp"],["batch","input-*.np3","-p","1","--fail-fast","--json","--output-dir","np3","-t","xmp"],
-  ["convert"],["inspect","missing.xmp"]]) check("other",args);
+  ["convert"],["inspect","missing.xmp"]]) check("other",args, {status: 1});
 console.log(Object.fromEntries(totals));

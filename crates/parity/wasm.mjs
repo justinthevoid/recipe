@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildWasm, fixtures, input, temp } from "./common.mjs";
+import { buildWasm, descriptions, fixtures, input, temp } from "./common.mjs";
 
 const pkg = join(temp, "pkg");
 const {go, runtime} = buildWasm(pkg);
@@ -71,6 +71,20 @@ async function compare(path, key, ...args) {
 }
 
 for (const key of methods) await compare("arity", key);
+const sample = Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
+await compare("arity 1", "convert", sample);
+await compare("arity 2", "convert", sample, "np3");
+for (const key of ["extractParameters", "extractFullRecipe"]) await compare("arity 1", key, sample);
+await compare("arity 1", "generateLUT", "{}");
+
+for (const options of [["true", false], [false, 1], [null, "true"], [{}, []]]) {
+  const result = await compare("non-boolean options", "convert", sample, "np3", "xmp", ...options);
+  assert(result?.length > 0);
+}
+for (const [i, recipe] of JSON.parse(input(descriptions)).entries()) {
+  const result = await compare("description " + i, "generate", JSON.stringify(recipe));
+  assert.deepEqual(result, Uint8Array.from(input({ input: descriptions.outputs[i] })));
+}
 const work = [];
 for (const fixture of fixtures) {
   const data = Uint8Array.from(input(fixture));

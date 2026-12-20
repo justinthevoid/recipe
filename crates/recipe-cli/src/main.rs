@@ -6,6 +6,7 @@ use std::{fs, path::Path, process::ExitCode, time::SystemTime};
 mod convert;
 mod diff;
 mod inspect;
+mod timestamp;
 
 const VERSION: &str = "Recipe CLI v0.1.0";
 #[derive(Parser)]
@@ -171,7 +172,7 @@ fn debug(enabled: bool, msg: &str) {
     if enabled {
         eprintln!(
             "time={} level=DEBUG msg={msg:?}",
-            humantime::format_rfc3339_millis(SystemTime::now())
+            timestamp::rfc3339(SystemTime::now(), true)
         )
     }
 }

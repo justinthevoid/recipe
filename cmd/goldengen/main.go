@@ -197,6 +197,29 @@ func generate(name, format string) fixture {
 	return f
 }
 
+// Exercise new NP3 allocation directly. Parsed NP3s preserve their raw buffer,
+// and XMP conversion does not populate the description field.
+func descriptions() any {
+	const name = "cmd/goldengen/testdata/descriptions.json"
+	data, err := os.ReadFile(name)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var inputs []models.UniversalRecipe
+	if err := json.Unmarshal(data, &inputs); err != nil {
+		log.Fatal(err)
+	}
+	var outputs []*file
+	for i := range inputs {
+		out, err := np3.Generate(&inputs[i])
+		if err != nil {
+			log.Fatal(err)
+		}
+		outputs = append(outputs, write(fmt.Sprintf("descriptions/%02d.np3", i), out))
+	}
+	return map[string]any{"input": record(name, data), "outputs": outputs}
+}
+
 func main() {
 	// The parser logs a nonfatal checksum warning on each synthetic NP3 read.
 	slog.SetLogLoggerLevel(slog.LevelError)
@@ -222,6 +245,8 @@ func main() {
 	if len(fixtures) == 0 {
 		log.Fatal("no fixtures found, run from repo root")
 	}
-	write("manifest.json", pretty(map[string]any{"filenames": filenames, "fixtures": fixtures}))
+	write("manifest.json", pretty(map[string]any{
+		"filenames": filenames, "fixtures": fixtures, "descriptions": descriptions(),
+	}))
 	fmt.Printf("Recorded %d fixtures\n", len(fixtures))
 }

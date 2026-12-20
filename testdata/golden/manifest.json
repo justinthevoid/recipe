@@ -1,4 +1,44 @@
 {
+  "descriptions": {
+    "input": {
+      "path": "cmd/goldengen/testdata/descriptions.json",
+      "sha256": "6e31dd8e18785d6b65a547ca99a11d59e124dfe53064adac4bf249761cf0cf28"
+    },
+    "outputs": [
+      {
+        "path": "testdata/golden/descriptions/00.np3",
+        "sha256": "7644873e68aa7c57b631772a84e88dfb6e1082a6ac3e7c126ab895c6a0151f78"
+      },
+      {
+        "path": "testdata/golden/descriptions/01.np3",
+        "sha256": "44337b0f0649ac4e652891a58f1ab4bdcbb5bbbd138938ba973fc685c043d324"
+      },
+      {
+        "path": "testdata/golden/descriptions/02.np3",
+        "sha256": "79bcdf074056ac0be98ca518b81b2c964ba0c59b85f15f14f06de675930f7be9"
+      },
+      {
+        "path": "testdata/golden/descriptions/03.np3",
+        "sha256": "487feccad623280341ed0484e4b9a7ad48355afc01d89b641d563f9450c64843"
+      },
+      {
+        "path": "testdata/golden/descriptions/04.np3",
+        "sha256": "b38ee1c5e3fd3b4b908654c6e49ffc451115561a859588c904a6a6a32a1672b3"
+      },
+      {
+        "path": "testdata/golden/descriptions/05.np3",
+        "sha256": "c8210487f69dee44270fc77f0c6f6df78841e9d64e1de03ed46fea632e6bcbb6"
+      },
+      {
+        "path": "testdata/golden/descriptions/06.np3",
+        "sha256": "d65b9a8b6b5e512e52b56ff18a4d732e3e265dea5d8e02615ff768e8da3a7489"
+      },
+      {
+        "path": "testdata/golden/descriptions/07.np3",
+        "sha256": "f6c1af11c3d88a2d256f497c6fadf04b154056554428c0da701701b15744e578"
+      }
+    ]
+  },
   "filenames": {
     "path": "testdata/golden/filenames.json",
     "sha256": "ae6ace404531c9d643a7e2223b816ec64879a5aa48c06f7fbee879f7423674f4"
@@ -1520,15 +1560,15 @@
     {
       "input": {
         "path": "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3",
-        "sha256": "7e844aecdfab4f6225423416133054ac49375849d2bf145c69f4e1ed9f1ac43c"
+        "sha256": "125c9b930f0be2facea84a2aa4cc835509c20e13bc0d36aad6658d9e4562bbbe"
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.json",
-        "sha256": "b5348f82cda898297f352dfad33aea4384047994d21d0f1afa48a1c0c6753689"
+        "sha256": "9c0478e9de92b5a489bab528943ce5bde9a4cb1d3626928ea4e6c71eb5c7c202"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.roundtrip.np3",
-        "sha256": "7e844aecdfab4f6225423416133054ac49375849d2bf145c69f4e1ed9f1ac43c"
+        "sha256": "125c9b930f0be2facea84a2aa4cc835509c20e13bc0d36aad6658d9e4562bbbe"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.converted.xmp",
@@ -4338,15 +4378,15 @@
     {
       "input": {
         "path": "internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3",
-        "sha256": "157a027db48c822771c58a1765c3422a4530bc17d475211a99c99b87869c441d"
+        "sha256": "eb5c154acfdb0599e7e200cbc6e9dc81f07cd956d279979172f2ada4efcc795b"
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.json",
-        "sha256": "0b075a06dd6fef4757cfe33f1af0812b305e5d16bc0a30b14e959e98b8b94396"
+        "sha256": "af2b4f4fa1a105585051b9acb045f6d84b45d2055b576d57433f6a79949321ed"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.roundtrip.np3",
-        "sha256": "157a027db48c822771c58a1765c3422a4530bc17d475211a99c99b87869c441d"
+        "sha256": "eb5c154acfdb0599e7e200cbc6e9dc81f07cd956d279979172f2ada4efcc795b"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.converted.xmp",

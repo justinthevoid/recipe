@@ -138,10 +138,8 @@ fn write_chunks(data: &mut [u8], name: &str) {
     data[387] = 1;
 }
 
-fn write_description(data: &mut [u8], description: &str) {
-    if let Some(flags) = data.get_mut(0x184..DESCRIPTION_LENGTH) {
-        flags.copy_from_slice(&[0, 1, 1, 0]);
-    }
+fn padded_description(description: &str) -> String {
+    let description = &description[..description.floor_char_boundary(256)];
     let mut text = if description.is_empty() {
         "Imported preset.".to_owned()
     } else {
@@ -149,6 +147,13 @@ fn write_description(data: &mut [u8], description: &str) {
     };
     if text.len() % 2 == 1 {
         text.push(' ')
+    }
+    text
+}
+
+fn write_description(data: &mut [u8], text: &str) {
+    if let Some(flags) = data.get_mut(0x184..DESCRIPTION_LENGTH) {
+        flags.copy_from_slice(&[0, 1, 1, 0]);
     }
     let end = DESCRIPTION_TEXT + text.len();
     if end < data.len() {
@@ -164,7 +169,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if r.xmp_canonical_color_grading {
         crate::xmp::check_split(r).map_err(|e| format!("generate NP3: {e}"))?;
     }
-    let desc = &r.description[..r.description.floor_char_boundary(256)];
+    let desc = padded_description(&r.description);
     let mut data = if let Some(raw) = r
         .format_specific_binary
         .get("np3_raw")
@@ -178,7 +183,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         }
         raw.clone()
     } else {
-        let size = (DESCRIPTION_TEXT + desc.len().max(1) + 1)
+        let size = (DESCRIPTION_TEXT + desc.len() + 1)
             .next_multiple_of(4)
             .max(480);
         let mut bytes = vec![0; size];
@@ -224,6 +229,6 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         *b = signed(cg.balance)
     }
     // Go's default writer does not synthesize grain or curve data.
-    write_description(&mut data, desc);
+    write_description(&mut data, &desc);
     Ok(data)
 }

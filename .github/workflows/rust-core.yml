@@ -25,6 +25,12 @@ jobs:
           git diff --exit-code -- testdata/golden
           # Root testdata is ignored. Catch newly generated files too.
           test -z "$(git ls-files --others -- testdata/golden)"
+          node crates/parity/check-goldens.mjs
+      - name: Audit Rust dependencies
+        working-directory: crates
+        run: |
+          cargo +stable install cargo-audit --locked --version 0.22.2
+          cargo +stable audit --deny warnings
       - name: Check Rust formatting and lints
         working-directory: crates
         run: |

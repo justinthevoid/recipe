@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = fileURLToPath(new URL("../../", import.meta.url));
-export const fixtures = JSON.parse(readFileSync(join(root, "testdata/golden/manifest.json"))).fixtures;
+export const { fixtures, descriptions } = JSON.parse(readFileSync(join(root, "testdata/golden/manifest.json")));
 export function input({ input: { path, sha256 } }) {
   const data = readFileSync(join(root, path));
   if (createHash("sha256").update(data).digest("hex") !== sha256) throw Error("stale " + path);

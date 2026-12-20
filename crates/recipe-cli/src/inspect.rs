@@ -36,7 +36,7 @@ pub fn run(file: &str, output: Option<String>, binary: bool, verbose: bool) -> R
                 .and_then(|f| f.to_str())
                 .unwrap_or(file),
             source_format: format.name(),
-            parsed_at: humantime::format_rfc3339_seconds(SystemTime::now()).to_string(),
+            parsed_at: super::timestamp::rfc3339(SystemTime::now(), false),
             recipe_version: VERSION,
         };
         wire::json(

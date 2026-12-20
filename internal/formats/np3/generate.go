@@ -806,7 +806,7 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 	writeAdvancedAdjustments(data, params)
 	writeColorBlender(data, params)
 	writeColorGrading(data, params)
-	writeDescription(data, params)
+	descriptionEnd := writeDescription(data, params)
 	writeToneCurve(data, params)
 
 	// Trim trailing padding when no tone curve LUT was written. Real Nikon files with
@@ -817,13 +817,9 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 		len(params.toneCurvePoints) > 0 ||
 		len(params.toneCurveRaw) > 0
 	if !hasToneCurve && len(params.rawData) == 0 {
-		descLen := len(params.description)
-		if descLen == 0 {
-			descLen = 1 // placeholder space written by writeDescription
-		}
-		// 0x18C (description text start) + length + null terminator, rounded up to a
-		// 4-byte boundary. Clamp to at least 480 to match preset-1's canonical size.
-		end := OffsetDescriptionText + descLen + 1
+		// Keep the even-byte padding and terminator actually written, then
+		// align to four bytes with a minimum file size of 480.
+		end := descriptionEnd
 		if end%4 != 0 {
 			end += 4 - (end % 4)
 		}
@@ -1172,7 +1168,8 @@ func writeColorGrading(data []byte, params *np3Parameters) {
 	}
 }
 
-// writeDescription writes the variable-length description field.
+// writeDescription returns the first byte after the padded field and its
+// terminator, or zero if a preserved buffer cannot hold the field.
 // Structure:
 //   - Offset 392 (0x188): 4-byte big-endian length
 //   - Offset 396 (0x18C): null-terminated description text (max 256 chars)
@@ -1180,7 +1177,7 @@ func writeColorGrading(data []byte, params *np3Parameters) {
 // Note: When description is present, it shifts subsequent data (BI0 marker, etc.)
 // For now, we only write description if the file buffer is large enough and
 // we're not using rawData preservation (which already has correct layout).
-func writeDescription(data []byte, params *np3Parameters) {
+func writeDescription(data []byte, params *np3Parameters) int {
 	// Nikon Imaging Cloud's backend parser rejects NP3 files whose description field
 	// has an ODD byte length (verified empirically: lengths 1/3/5/9/13/15 fail, while
 	// 2/4/6/8/10/14/16/20/54/80 all pass; every real fixture in testdata/ uses an
@@ -1212,7 +1209,7 @@ func writeDescription(data []byte, params *np3Parameters) {
 	// Check if buffer is large enough for description
 	endOffset := OffsetDescriptionText + descLen + 1 // +1 for null terminator
 	if len(data) < endOffset {
-		return
+		return 0
 	}
 
 	// Write 4-byte big-endian length at offset 392
@@ -1226,6 +1223,7 @@ func writeDescription(data []byte, params *np3Parameters) {
 
 	// Add null terminator
 	data[OffsetDescriptionText+descLen] = 0
+	return endOffset
 }
 
 // writeToneCurve writes tone curve control points using the BI0 marker structure.

@@ -2,7 +2,7 @@
 name = "recipe-cli"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "MIT AND BSD-3-Clause"
 publish = false
 
 [[bin]]
@@ -14,7 +14,6 @@ recipe-core = { path = "../recipe-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 glob = "0.3"
-humantime = "2"
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 base64 = "0.22"

@@ -141,3 +141,22 @@ fn preset_identity_rejects_bad_uuids_and_existing_identity() {
     let once = xmp::with_preset_identity(&xml, identity(uuid)).unwrap();
     assert!(xmp::with_preset_identity(&once, identity(uuid)).is_err());
 }
+
+#[test]
+fn new_np3_preserves_padded_description_and_terminator() {
+    for n in 1..=256 {
+        let r = UniversalRecipe {
+            description: "x".repeat(n),
+            ..Default::default()
+        };
+        let bytes = np3::generate(&r).unwrap();
+        let padded = n.next_multiple_of(2);
+        let len = u32::from_be_bytes(bytes[392..396].try_into().unwrap()) as usize;
+        assert_eq!(len, padded, "description of {n} bytes");
+        assert_eq!(&bytes[396..396 + n], r.description.as_bytes());
+        if n % 2 == 1 {
+            assert_eq!(bytes[396 + n], b' ');
+        }
+        assert_eq!(bytes.get(396 + padded), Some(&0));
+    }
+}

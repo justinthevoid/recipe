@@ -1,6 +1,7 @@
 package np3
 
 import (
+	"encoding/binary"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -438,5 +439,28 @@ func TestBuildRecipeNullNameBytes(t *testing.T) {
 	// Name should be "Test" (stops at null byte)
 	if recipe.Name != "Test" {
 		t.Errorf("Name parsing incorrect: got %q, want %q", recipe.Name, "Test")
+	}
+}
+
+func TestGenerateDescriptionPadding(t *testing.T) {
+	for n := 1; n <= MaxDescriptionLength; n++ {
+		desc := strings.Repeat("a", n)
+		data, err := Generate(&models.UniversalRecipe{Description: desc})
+		if err != nil {
+			t.Fatal(err)
+		}
+		padded := desc
+		if n%2 == 1 {
+			padded += " "
+		}
+		end := OffsetDescriptionText + len(padded)
+		if len(data) <= end {
+			t.Errorf("%d bytes: file length %d leaves no terminator at offset %d", n, len(data), end)
+			continue
+		}
+		if int(binary.BigEndian.Uint32(data[OffsetDescriptionLength:])) != len(padded) ||
+			string(data[OffsetDescriptionText:end]) != padded || data[end] != 0 {
+			t.Errorf("%d bytes: incorrect description length, text or terminator", n)
+		}
 	}
 }
