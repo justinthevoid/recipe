@@ -928,6 +928,45 @@ func TestCameraCalibrationMapping(t *testing.T) {
 	t.Logf("Blue.Hue: %d (expected %d)", parsed.Blue.Hue, expectedBlueHue)
 }
 
+// Keep coverage for each location where a variable-length description can
+// place the BI0 marker. Counts exclude the trailing zero pair.
+func TestSyntheticCurveLayouts(t *testing.T) {
+	for _, tc := range []struct {
+		path   string
+		offset int
+		points int
+	}{
+		{"testdata/preset-3.np3", 395, 7},
+		{"testdata/bi0-curve-offset.np3", 429, 7},
+		{"testdata/preset-2.np3", 467, 7},
+		{"testdata/densify-curves-input.np3", 479, 5},
+		{"testdata/preset-4.NP3", 557, 5},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			data, err := os.ReadFile(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := bytes.Index(data, []byte("BI0")); got != tc.offset {
+				t.Fatalf("BI0 offset = %d, want %d", got, tc.offset)
+			}
+			recipe, err := Parse(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := len(recipe.PointCurve); got != tc.points {
+				t.Fatalf("parsed %d curve points, want %d", got, tc.points)
+			}
+			for i, pt := range recipe.PointCurve {
+				at := tc.offset + 12 + 2*i
+				if pt.Input != int(data[at]) || pt.Output != int(data[at+1]) {
+					t.Errorf("point %d = %+v, want (%d, %d)", i, pt, data[at], data[at+1])
+				}
+			}
+		})
+	}
+}
+
 // TestParseBI0CurveOffset pins the BI0 control-point offset convention.
 // The BI0 header reserves BI0+10..11 for padding and stores control points
 // starting at BI0+12 (see offsets.go:211). A previous bug read points from
