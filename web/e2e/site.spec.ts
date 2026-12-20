@@ -124,6 +124,67 @@ for (const [source, target, input] of [
 	});
 }
 
+// Include spaced and compact Nikon model names, even when the brand is omitted.
+const cameraModel = /\b(?:Z[\s-]*(?:fc?|r|\d{1,2}(?:[\s-]*i{1,3}c?)?)|D\d{1,4}s?)\b/i;
+
+test("Share images contain only 1200 × 630 RGB pixels", async ({ request }) => {
+	for (const name of ["default", "camera-support", "guides", "open-source", "studio"]) {
+		const response = await request.get(`/og/${name}.png`);
+		expect(response.status()).toBe(200);
+		expect(response.headers()["content-type"]).toContain("image/png");
+		const png = await response.body();
+		expect(png.readUInt32BE(16)).toBe(1200);
+		expect(png.readUInt32BE(20)).toBe(630);
+		expect(png[25]).toBe(2); // Truecolor without alpha
+		const chunks = new Set<string>();
+		for (let offset = 8; offset < png.length; offset += 12 + png.readUInt32BE(offset)) {
+			chunks.add(png.toString("ascii", offset + 4, offset + 8));
+		}
+		expect([...chunks]).toEqual(["IHDR", "IDAT", "IEND"]);
+	}
+});
+
+const pageCards: Record<string, string> = {
+	"/camera-support/": "camera-support",
+	"/studio/": "studio",
+	"/open-source/": "open-source",
+};
+
+async function checkShareCopy(page: Page, route: string) {
+	const card = route.startsWith("/guides/") ? "guides" : (pageCards[route] ?? "default");
+	const url = `${site}/og/${card}.png`;
+	const meta = (key: string) =>
+		page.locator(`meta[${key.startsWith("og:") ? "property" : "name"}="${key}"]`);
+	for (const key of ["og:image", "twitter:image"])
+		await expect(meta(key)).toHaveAttribute("content", url);
+	await expect(meta("og:image:width")).toHaveAttribute("content", "1200");
+	await expect(meta("og:image:height")).toHaveAttribute("content", "630");
+	await expect(meta("og:image:type")).toHaveAttribute("content", "image/png");
+	const alt = await meta("og:image:alt").getAttribute("content");
+	expect(alt).toContain("Recipe");
+	await expect(meta("twitter:image:alt")).toHaveAttribute("content", alt ?? "");
+
+	const copy = await page
+		.locator(
+			'title, meta[content], script[type="application/ld+json"], h1, .lead, img[alt], figcaption, .samples',
+		)
+		.evaluateAll((elements) =>
+			elements.map(
+				(el) => el.getAttribute("content") ?? el.getAttribute("alt") ?? el.textContent ?? "",
+			),
+		);
+	for (const text of copy) expect.soft(text, route).not.toMatch(cameraModel);
+	if (route === "/") {
+		await expect(
+			page.getByRole("link", { name: "Nikon cameras with Flexible Color" }),
+		).toHaveAttribute("href", "/camera-support/");
+		await expect(meta("description")).toHaveAttribute(
+			"content",
+			/Nikon cameras with Flexible Color/,
+		);
+	}
+}
+
 test("Check the static routes, links and narrow layouts", async ({ page, request }) => {
 	expect((await request.get("/demo-preset.np3")).status()).toBe(404);
 	const index = await (await request.get("/sitemap-index.xml")).text();
@@ -145,11 +206,10 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		const canonical = site + (route === "/404.html" ? "/404/" : route);
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
 		await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
-		const image = await page.locator('meta[property="og:image"]').getAttribute("content");
-		expect(new URL(image ?? "").origin).toBe(site);
+		await checkShareCopy(page, route);
 		await expect(page.locator('link[rel="sitemap"]')).toHaveAttribute(
 			"href",
-			site + "/sitemap-index.xml",
+			`${site}/sitemap-index.xml`,
 		);
 		await expect(
 			page.locator("footer").getByRole("link", { name: "ShutterCoach" }),
@@ -198,7 +258,7 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		links.push(
 			...(await page
 				.locator('a[href^="/"]')
-				.evaluateAll((elements) => elements.map((el) => el.getAttribute("href")!))),
+				.evaluateAll((elements) => elements.map((el) => el.getAttribute("href") ?? ""))),
 		);
 		await audit(page);
 		for (const width of [320, 768, 921, 1440]) {
@@ -248,7 +308,7 @@ test("Recover from wrong files and convert a sample at 320px", async ({ page }) 
 		await expect(page.getByRole("alert")).toContainText(tip);
 	}
 	await audit(page);
-	await page.getByRole("button", { name: /Nikon Zf.*Lightroom/ }).click();
+	await page.getByRole("button", { name: /Nikon.*Lightroom/ }).click();
 	await page.getByRole("textbox").fill("Sunrise");
 	await page.getByRole("button", { name: "Convert to XMP" }).click();
 	await expect(page.getByRole("link", { name: "Download Sunrise.xmp" })).toBeVisible();

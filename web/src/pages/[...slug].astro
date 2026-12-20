@@ -7,7 +7,7 @@ export function getStaticPaths() {
 const article = articles.find(item=>item.slug===Astro.params.slug)!;
 const html = await articleHtml(article);
 const wide = article.slug==="camera-support";
-const description = wide ? "Check Nikon camera models, Picture Control file types, firmware and memory card slots." : article.title+" — instructions and references for converting Lightroom and Nikon presets with Recipe.";
+const description = wide ? "Find Nikon cameras with Flexible Color. Check firmware, memory card slots and Nikon Imaging Cloud support for your model." : article.title+" — instructions and references for converting Lightroom and Nikon presets with Recipe.";
 ---
 <Layout title={article.title} description={description}>
   <article class:list={["article",{wide}]}>

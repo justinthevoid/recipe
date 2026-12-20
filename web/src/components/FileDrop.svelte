@@ -27,8 +27,8 @@
   <p class="privacy"><LockKeyhole size={15}/>Files stay on this device</p>
   <div class="samples">
     <p>Try a sample</p>
-    <button type="button" disabled={busy} onclick={()=>choose("xmp")}>Lightroom <ArrowRight size={15}/> Nikon Zf</button>
-    <button type="button" disabled={busy} onclick={()=>choose("np3")}>Nikon Zf <ArrowRight size={15}/> Lightroom</button>
+    <button type="button" disabled={busy} onclick={()=>choose("xmp")}>Lightroom <ArrowRight size={15}/> Nikon</button>
+    <button type="button" disabled={busy} onclick={()=>choose("np3")}>Nikon <ArrowRight size={15}/> Lightroom</button>
   </div>
 </div>
 <style>

@@ -42,6 +42,12 @@ When importing reviewed Markdown, set `GUIDES_SOURCE_DIR` to the source director
 
 The comparison uses a sample filter and three CC0 images. Credits and source links are on [Open source](src/pages/open-source.astro). The Latin variable fonts Bricolage Grotesque and Hanken Grotesk ship with their SIL Open Font Licenses in `static/fonts`. The Go license for code adapted in Rust is included in `static/GO-LICENSE.txt`.
 
+## Link previews
+
+The five 1200 × 630 PNGs in `static/og/` are committed assets. Individual guides share the Guides image. To regenerate the set after changing the copy in `src/lib/social.ts` or the layout in `scripts/social-images.mjs`, run `bun run og` from `web` with Node 24, Playwright Chromium and ExifTool available. The generator uses local photos and fonts, then strips metadata. The production build needs neither Chromium nor ExifTool.
+
+## Deployment
+
 The website workflow builds and tests pull requests. Only a push to main can run its deployment step.
 
 ## Cloudflare Pages

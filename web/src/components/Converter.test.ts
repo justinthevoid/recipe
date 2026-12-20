@@ -33,7 +33,7 @@ function mount() {
 			{ name: "Dusk", thumb: "thumb.webp", small: "s.webp", large: "l.webp", alt: "Clouds" },
 		],
 	});
-	return screen.getByRole("button", { name: /Lightroom.*Nikon Zf/ });
+	return screen.getByRole("button", { name: /Lightroom.*Nikon/ });
 }
 
 it("detects the destination, validates the filename, reports losses and releases downloads", async () => {

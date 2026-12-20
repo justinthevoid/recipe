@@ -10,6 +10,7 @@
 		"dev": "node scripts/build-wasm.mjs && astro dev",
 		"build": "node scripts/build-wasm.mjs && astro build",
 		"preview": "astro preview",
+		"og": "node scripts/social-images.mjs",
 		"check": "astro check && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",
 		"e2e": "playwright test"

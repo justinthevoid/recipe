@@ -1,11 +1,10 @@
 ---
 import "../styles/app.css";
 
-import { getImage } from "astro:assets";
 import MakerCredit from "../components/MakerCredit.svelte";
 import SupportLink from "../components/SupportLink.astro";
 import { guideGroups } from "../lib/articles";
-import dusk from "../photos/dusk.webp";
+import { socialImage } from "../lib/social";
 
 interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex } = Astro.props;
@@ -15,7 +14,8 @@ const links = [
   ["/camera-support/", "Camera support"], ["/guides/", "Guides"],
   ["/open-source/", "Open source"], ["/studio/", "Studio"]
 ];
-const og = await getImage({src: dusk, width:1200, height:630, format:"jpg"});
+const og = socialImage(path);
+const image = new URL(og.path, Astro.site);
 const canonical = new URL(path, Astro.site);
 ---
 <!doctype html>
@@ -31,9 +31,16 @@ const canonical = new URL(path, Astro.site);
     <meta property="og:description" content={description}/>
     <meta property="og:type" content="website"/>
     <meta property="og:url" content={canonical}/>
-    <meta property="og:image" content={new URL(og.src, Astro.site)}/>
-    <meta property="og:image:alt" content="Evening light in the Dolomites by David Marcu"/>
+    <meta property="og:image" content={image}/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content={og.alt}/>
     <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:title" content={title + " · Recipe"}/>
+    <meta name="twitter:description" content={description}/>
+    <meta name="twitter:image" content={image}/>
+    <meta name="twitter:image:alt" content={og.alt}/>
     <link rel="icon" href="/favicon.svg"/>
     <link rel="sitemap" href={new URL("/sitemap-index.xml", Astro.site)}/>
     {["bricolage-grotesque","hanken-grotesk"].map(font =>

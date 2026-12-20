@@ -93,8 +93,8 @@
   <div class="spread">
     <Comparison {scenes}/>
     <section aria-label="Preset converter" aria-busy={flow.step==="reading" || flow.step==="converting"}>
-      <h1 tabindex="-1" bind:this={title}>Your Lightroom look on your Zf</h1>
-      <p class="lead">Convert a Lightroom preset to a Nikon Picture Control, or go the other way.</p>
+      <h1 tabindex="-1" bind:this={title}>Your Lightroom look on your Nikon</h1>
+      <p class="lead">Convert presets both ways between Lightroom and <a class="link" href="/camera-support/">Nikon cameras with Flexible Color</a>.</p>
       {#if flow.step==="pick" || flow.step==="reading"}
         <FileDrop busy={flow.step==="reading"} {choose} reject={()=>reset("Choose one preset at a time.")}/>
         {#if flow.step==="pick" && flow.error}<Notice message={flow.error}/>{/if}
@@ -128,6 +128,9 @@
   .result { max-width:1020px; margin:0 auto 3rem; overflow-wrap:anywhere }
   .report { align-items:start; grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
   .report :global(aside) { margin-top:1.6rem }
+  @media(min-width:921px) {
+    .spread h1 { font-size:clamp(2.3rem,3.1vw,2.8125rem) }
+  }
   @media(min-width:921px) and (max-width:1050px) {
     .spread { grid-template-columns:minmax(0,1fr) 330px; gap:32px }
   }

@@ -16,7 +16,7 @@ const scenes = await Promise.all([
   return {name, alt, thumb, small, large};
 }));
 ---
-<Layout title="Lightroom XMP and Nikon NP3 preset converter" description="Convert Lightroom presets to Nikon Picture Controls or take a Nikon look into Lightroom. Free, private and entirely in your browser.">
+<Layout title="Lightroom XMP and Nikon NP3 preset converter" description="Convert presets between Lightroom and Nikon cameras with Flexible Color. Turn XMP into NP3 or go the other way, free and entirely in your browser.">
   <Converter client:load {scenes}/>
   <noscript>Enable JavaScript to convert a preset on this device, or <a class="link" href="/open-source/">use the CLI</a>.</noscript>
 </Layout>
