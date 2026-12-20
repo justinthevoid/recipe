@@ -140,11 +140,18 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		await expect(
 			page.locator("footer").getByRole("link", { name: "ShutterCoach" }),
 		).toHaveAttribute("href", mentor);
-		const donation = process.env.DONATE_URL?.trim();
-		const support = page.getByRole("link", { name: "Support Recipe" });
+		const donation = process.env.DONATE_URL?.trim() ?? "https://ko-fi.com/joltik";
+		const support = page.getByRole("link", { name: "Support on Ko-fi", exact: true });
 		await expect(support).toHaveCount(donation ? (route === "/open-source/" ? 2 : 1) : 0);
 		if (donation) {
-			for (const link of await support.all()) await expect(link).toHaveAttribute("href", donation);
+			await expect(
+				page.locator("footer").getByRole("link", { name: "Support on Ko-fi" }),
+			).toHaveAttribute("href", donation);
+			if (route === "/open-source/") {
+				await expect(
+					page.locator("article").getByRole("link", { name: "Support on Ko-fi" }),
+				).toHaveAttribute("href", donation);
+			}
 		}
 		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
 		await expect(page.locator("body")).not.toContainText("[IMAGE:");

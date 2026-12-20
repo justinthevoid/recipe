@@ -32,7 +32,7 @@ Playwright serves the production build on loopback, compares both synthetic down
 
 ## Support link
 
-Leave `DONATE_URL` unset to hide the donation link. Set it to the full HTTPS donation URL in the build environment to show “Support Recipe” in the footer and on the Open source page.
+The footer and Open source page link to [Support on Ko-fi](https://ko-fi.com/joltik). Set `DONATE_URL` in the build environment to override the destination or set it to an empty string to hide both links.
 
 ## Content and assets
 
