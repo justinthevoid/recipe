@@ -4,7 +4,7 @@ The public-facing website and interactive preset converter at [recipe.shuttercoa
 
 ## Tech Stack
 
-- **Framework:** Astro 6 (static site generation)
+- **Framework:** Astro 7 (static site generation)
 - **Interactive components:** Svelte 5 (embedded in Astro pages)
 - **Styling:** Tailwind CSS 4
 - **State management:** nanostores
