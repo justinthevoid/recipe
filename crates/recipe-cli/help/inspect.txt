@@ -1,0 +1,35 @@
+Inspect parses a preset file and outputs all parameters as JSON or binary hex dump.
+
+The inspect command provides a way to analyze preset parameters programmatically,
+validate conversions, and learn how presets work internally.
+
+Supports NP3 and XMP formats with automatic format detection.
+
+JSON Output (default):
+  - Metadata (source file, format, timestamp, version)
+  - All parameters from the UniversalRecipe model (50+ fields)
+
+Binary Mode (NP3 only):
+  - Annotated hex dump with byte offsets
+  - Field labels and human-readable values
+  - Useful for format analysis and parser validation
+
+Examples:
+  recipe inspect portrait.np3
+  recipe inspect portrait.np3 --output portrait.json
+  recipe inspect portrait.xmp | jq '.parameters.contrast'
+  recipe inspect portrait.np3 --binary
+  recipe inspect portrait.np3 --binary --output hex_dump.txt
+
+Usage:
+  recipe inspect [file] [flags]
+
+Flags:
+      --binary          Show hex dump with field annotations (NP3 only)
+  -h, --help            help for inspect
+  -o, --output string   Write output to file instead of stdout
+      --pretty          Pretty-print JSON (default: true) (default true)
+
+Global Flags:
+      --json      Output in JSON format
+  -v, --verbose   Enable verbose logging

@@ -44,7 +44,7 @@ fn points(r: &mut UniversalRecipe, k: f64, simplify: bool) {
 }
 
 // Return whether the master curve needs explicit zero saturation refinement.
-pub(super) fn apply(r: &mut UniversalRecipe, requested: &str) -> bool {
+pub(super) fn apply(r: &mut UniversalRecipe, requested: &str, notices: &mut Vec<String>) -> bool {
     let t = tone(r);
     let lum: i32 = r.colors().iter().map(|c| c.luminance.abs()).sum();
     let sat: i32 = r.colors().iter().map(|c| c.saturation.abs()).sum();
@@ -123,7 +123,12 @@ pub(super) fn apply(r: &mut UniversalRecipe, requested: &str) -> bool {
                 }
             }
         }
-        _ => {}
+        "hsl-color-restore" | "heavy-flexible-color" => notices.push(format!(
+            "XMP visual calibration skipped: {mode} selector did not match recipe traits"
+        )),
+        _ => notices.push(format!(
+            "XMP visual calibration skipped: unknown mode {mode:?}"
+        )),
     }
     if !stage
         || r.parametric() != [0; 4]

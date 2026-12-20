@@ -35,6 +35,32 @@ fn log(x: f64) -> f64 {
     k * f64::from_bits(0x3fe62e42fee00000)
         - ((half - (s * (half + r) + k * f64::from_bits(0x3dea39ef35793c76))) - f)
 }
+// Go uses the portable math/exp.go polynomial on wasm. The amd64
+// implementation below relies on FMA and rounds some hue weights differently.
+// Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn exp(x: f64) -> f64 {
+    let k = (x * std::f64::consts::LOG2_E).round();
+    let hi = x - k * f64::from_bits(0x3fe62e42fee00000);
+    let lo = k * f64::from_bits(0x3dea39ef35793c76);
+    let [a, b, c, d, e] = [
+        0x3fc5555555555555,
+        0xbf66c16c16bebd93,
+        0x3f11566aaf25de2c,
+        0xbebbbd41c5d26bf1,
+        0x3e66376972bea4d0,
+    ]
+    .map(f64::from_bits);
+    let r = hi - lo;
+    let t = r * r;
+    let p = r - t * (a + t * (b + t * (c + t * (d + t * e))));
+    (1. - ((lo - r * p / (2. - p)) - hi)) * 2f64.powi(k as i32)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn exp(x: f64) -> f64 {
     let k = (x * std::f64::consts::LOG2_E).round_ties_even();
     let u = (-k).mul_add(0.693147180559663, x);
@@ -53,7 +79,13 @@ pub(super) fn pow(x: f64, y: f64) -> f64 {
     if x == 0. || x == 1. {
         return x;
     }
-    let n = y.abs().round();
+    if y == 0.5 {
+        return x.sqrt();
+    }
+    if y == -0.5 {
+        return 1. / x.sqrt();
+    }
+    let n = y.abs().trunc() + if y.abs().fract() > 0.5 { 1. } else { 0. };
     let a = exp((y.abs() - n) * log(x)) * x.powi(n as i32);
     if y < 0. { 1. / a } else { a }
 }

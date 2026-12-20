@@ -10,8 +10,14 @@ fn percentage(n: i32) -> i32 {
 /// Decode a Nikon preset, retaining the input bytes for later in-place field updates.
 /// Like the Go parser, accept legacy lengths and nonmatching checksums.
 pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
-    if !(300..=1048576).contains(&data.len()) || !data.starts_with(b"NCP") {
-        return Err("invalid NP3 length or magic".into());
+    if data.len() > 1 << 20 {
+        return Err("parse NP3: np3: file exceeds 1MB capacity limit".into());
+    }
+    if data.len() < 300 {
+        return Err("parse NP3: np3: file too small or truncated".into());
+    }
+    if !data.starts_with(b"NCP") {
+        return Err("parse NP3: np3: invalid magic bytes or corrupted header".into());
     }
     let mut r = match super::native_tagged::Document::read(data)? {
         Some(doc) => doc.parameters()?,

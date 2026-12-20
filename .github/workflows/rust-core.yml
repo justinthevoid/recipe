@@ -14,6 +14,11 @@ jobs:
         with:
           # Go changed the default DEFLATE encoder. Encoded profile bytes are golden.
           go-version: '1.27.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Add the WebAssembly target
+        run: rustup target add --toolchain stable wasm32-unknown-unknown
       - name: Check Go goldens
         run: |
           go run ./cmd/goldengen
@@ -24,6 +29,11 @@ jobs:
         working-directory: crates
         run: |
           cargo +stable fmt --check
-          cargo +stable clippy --locked --all-targets -- -D warnings
+          cargo +stable clippy --locked --workspace --all-targets -- -D warnings
+          cargo +stable clippy --locked -p recipe-wasm --target wasm32-unknown-unknown -- -D warnings
       - name: Compare Rust with Go
         run: cargo +stable test --locked --manifest-path crates/Cargo.toml -- --nocapture
+      - name: Compare the Go and Rust WASM APIs
+        run: node crates/parity/wasm.mjs
+      - name: Compare the Go and Rust CLIs
+        run: node crates/parity/cli.mjs

@@ -18,11 +18,11 @@ Go ships. **Every Go converter fix lands with a golden update.** Add a tracked s
 
 The 65 input paths yield 169 default checks, 1,072 option and generation checks, and 11 filename checks. Expected errors must match exactly. These include 13 rejected NP3s, 10 unsupported native point requests and 12 rejected canonical imports. The synthetic packet in `cmd/goldengen/testdata` covers a successful canonical import.
 
-The public Go revision exposes a camera profile override and a base profile for LUTs. It has no separate `target-camera` option. CLI, WASM, general warning text and native rendering remain outside this comparison. Synthetic file parity does not establish camera compatibility or visual parity.
+The public Go revision exposes a camera profile override and a base profile for LUTs. It has no separate `target-camera` option. Synthetic file parity does not establish camera compatibility or visual parity.
 
 ## Reproduce
 
-Run from the repository root with Go 1.27.4 on amd64 and stable Rust. Use LF checkouts and stage new inputs before generation.
+Run from the repository root with Go 1.27.4 on amd64 and stable Rust. Use Node 22 or newer and install the stable Rust `wasm32-unknown-unknown` target for the API tests. Use LF checkouts and stage new inputs before generation.
 
 ```sh
 go run ./cmd/goldengen
@@ -30,6 +30,8 @@ git diff --exit-code -- testdata/golden
 cargo fmt --manifest-path crates/Cargo.toml --check
 cargo clippy --manifest-path crates/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --locked --manifest-path crates/Cargo.toml -- --nocapture
+node crates/parity/wasm.mjs
+node crates/parity/cli.mjs
 ```
 
 The generator reads tracked synthetic presets under `cmd/**/testdata` and `internal/**/testdata`, plus the web demo. Keep private presets and photos out. Root testdata is ignored, so stage new outputs with `git add -f testdata/golden`. Remove obsolete generated files when retiring fixtures.
@@ -37,3 +39,25 @@ The generator reads tracked synthetic presets under `cmd/**/testdata` and `inter
 The manifest hashes every input and output. Models use sorted keys and 17 significant digits for floats. Tests compare JSON values exactly and serialized files byte for byte against Go output. Identical variants share files. Six representative inputs retain full LUT and profile files. The other large outputs are checked by SHA-256 over all bytes.
 
 CI pins Go because changes to its DEFLATE encoder can change compressed XML. The bounded encoder in `lut/deflate` follows Go for Recipe's 32³ tables. `lut/go_math.rs` follows Go's amd64 evaluation order at hue boundaries. See `GO-LICENSE` and the source notices for the Go-derived code.
+
+## Entry points
+
+- `cmd/wasm` maps to `recipe-wasm` plus `recipe.mjs`. The Node test builds and loads both WASM modules, snapshots their globals, and checks readiness, sync vs Promise behavior, JS types, bytes, JSON strings, rejection strings and conversion warnings. It passed 721/721 calls including all 65 inputs, both preview sizes (9³ and 32³), and malformed arguments. Go uses a portable exponential on WASM, so the Rust WASM target matches that version separately.
+- `cmd/cli` and `internal/inspect` map to `recipe-cli`. Build with `cargo build --release --locked --manifest-path crates/Cargo.toml -p recipe-cli`. The binary is named `recipe`. The two CLIs passed 500/500 comparisons covering convert, round-trip, batch, inspect, binary dumps, diff, flags, help and errors. The test compares exit codes, stdout, output files and conversion notices. It masks only clock readings in human output and JSON. Single-worker batch JSON keeps result order stable. A second run checks parallel file output.
+- Go still owns the golden generator, shipping CLI, website loader and release pipeline. Its Cobra completion scripts and timestamped logging are implementation-specific. Rust generates completions for the same four shells with clap. The suite smoke-tests those scripts separately. Framework usage errors on stderr, checksum logs and arbitrary malformed inputs have no byte-parity guarantee.
+
+## Studio switch checklist
+
+Keep Go active until Justin approves a switch. From `crates/`, build the web bindings in a fresh output directory. The commands below assume Cargo's default target directory.
+
+```sh
+cargo build --locked --profile wasm --target wasm32-unknown-unknown -p recipe-wasm
+cargo run --locked -p recipe-wasm --example bind -- target/wasm32-unknown-unknown/wasm/recipe_wasm.wasm target/studio
+cp recipe-wasm/recipe.mjs target/studio/
+```
+
+Serve `recipe.mjs`, `recipe_wasm.js` and `recipe_wasm_bg.wasm` together as versioned assets with the WASM MIME type. Replace the Go runtime bootstrap with an ES module import of the default loader from `recipe.mjs` and await it once. It registers the globals, dispatches `wasmReady` and returns the API. Register any event listener before loading. Keep the existing status and failure handling. Avoid initializing both runtimes in the same page because they write the same globals.
+
+Only `getVersion()` is synchronous. Correct the consumer type for `detectFormat` to `Promise<string>` and await it. Keep the existing argument order for `convert`, JSON strings for `extractParameters`, `extractFullRecipe` and `generate`, and the Float32Array view over the bytes from `generateLUT`. Test Studio import, editing, preview and export in a browser before switching.
+
+The WASM test reports gzip level 9 sizes for the binaries and complete runtime assets. It times default cross-format calls over the 52 accepted paths after three warm-up passes, alternating engine order and reporting the median of nine passes. Module loading and file I/O are excluded. Node timing is a local measurement, not a browser performance guarantee.

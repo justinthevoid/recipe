@@ -162,7 +162,7 @@ fn write_description(data: &mut [u8], description: &str) {
 /// Encode a new 0310 preset or update fields in a copy of the original NP3.
 pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if r.xmp_canonical_color_grading {
-        crate::xmp::check_split(r)?;
+        crate::xmp::check_split(r).map_err(|e| format!("generate NP3: {e}"))?;
     }
     let desc = &r.description[..r.description.floor_char_boundary(256)];
     let mut data = if let Some(raw) = r

@@ -14,21 +14,20 @@ fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> 
     };
     seq.children()
         .filter(|n| n.has_tag_name("li"))
-        .map(|li| {
-            let (x, y) = li
-                .text()
-                .unwrap_or_default()
-                .split_once(',')
-                .ok_or_else(|| format!("invalid {name} point"))?;
-            let parse = |s: &str| {
-                s.trim()
-                    .parse::<u8>()
-                    .map(i32::from)
-                    .map_err(|_| format!("invalid {name} coordinate {s}"))
+        .enumerate()
+        .map(|(i,li)| {
+            let text=li.text().unwrap_or_default();
+            let prefix=format!("parse xmp ({name}): ");
+            let (x,y)=text.split_once(',').filter(|(_,y)|!y.contains(',')).ok_or_else(||format!("{prefix}invalid tone curve point format at index {i}: expected 'input, output', got '{text}'"))?;
+            let parse=|s:&str,kind:&str|{
+                let s=s.trim();
+                let n=s.parse::<i32>().map_err(|_|format!("{prefix}invalid tone curve {kind} value at index {i}: strconv.Atoi: parsing {s:?}: invalid syntax"))?;
+                if !(0..=255).contains(&n){return Err(format!("{prefix}tone curve {kind} out of range at index {i}: {n} (must be 0-255)"))}
+                Ok(n)
             };
             Ok(ToneCurvePoint {
-                input: parse(x)?,
-                output: parse(y)?,
+                input: parse(x,"input")?,
+                output: parse(y,"output")?,
             })
         })
         .collect()
@@ -40,8 +39,20 @@ pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
 }
 pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
-    if ![META, RDF, CRS].into_iter().all(|ns| xml.contains(ns)) {
-        return Err("missing XMP namespace".into());
+    if !xml.contains('<') || !xml.contains('>') {
+        return Err("parse xmp: invalid XML: no XML tags found".into());
+    }
+    for (ns, label) in [
+        (META, META),
+        (
+            CRS,
+            "camera-raw-settings (Adobe Lightroom CC namespace required)",
+        ),
+        (RDF, "rdf:RDF"),
+    ] {
+        if !xml.contains(ns) {
+            return Err(format!("parse xmp: missing required namespace: {label}"));
+        }
     }
     let doc = Document::parse(xml).map_err(|e| e.to_string())?;
     let root = doc.root_element();
@@ -57,13 +68,18 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             .find(|a| a.name() == key)
             .map_or("", |a| a.value())
     };
-    let int = |key: &str| match attr(key) {
+    let integer = |key: &str, value: &str| {
+        match value {
         "" => Ok(0),
-        s => s.parse::<i32>().map_err(|_| format!("invalid {key}")),
+        s => s.parse::<i32>().map_err(|_| format!("parse xmp ({key}): invalid value {s:?}: strconv.Atoi: parsing {s:?}: invalid syntax")),
+    }
     };
-    let float = |key: &str| match attr(key) {
+    let int = |key: &str| integer(key, attr(key));
+    let float = |key: &str| {
+        match attr(key) {
         "" => Ok(0.),
-        s => s.parse::<f64>().map_err(|_| format!("invalid {key}")),
+        s => s.parse::<f64>().map_err(|_| format!("parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax")),
+    }
     };
     let name = child(desc, "Name")
         .and_then(|n| child(n, "Alt"))
@@ -137,11 +153,12 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     for (name, c) in COLORS.into_iter().zip(r.colors_mut()) {
         let value = |kind: &str| {
             let key = format!("{kind}Adjustment{name}");
-            if attr(&key).is_empty() {
-                int(&format!("{kind}{name}"))
+            let source = if attr(&key).is_empty() {
+                format!("{kind}{name}")
             } else {
-                int(&key)
-            }
+                key
+            };
+            integer(&format!("{name}{kind}"), attr(&source))
         };
         *c = ColorAdjustment {
             hue: value("Hue")?,
@@ -185,7 +202,9 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     if !attr("CurveRefineSaturation").is_empty() {
         let value = int("CurveRefineSaturation")?;
         if !(0..=100).contains(&value) {
-            return Err("invalid curve refinement".into());
+            return Err(format!(
+                "validate xmp (CurveRefineSaturation): value {value} out of range [0, 100]"
+            ));
         }
         r.xmp_point_curve_refine_saturation = Some(value)
     }
@@ -199,7 +218,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                 .count()
                 != 1
         {
-            return Err("parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
+            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
         }
         for (field, alias) in [
             ("SplitToningShadowHue", "ColorGradeShadowHue"),

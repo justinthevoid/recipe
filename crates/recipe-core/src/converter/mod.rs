@@ -22,6 +22,16 @@ pub fn convert_with_options(
     to: Format,
     o: ConvertOptions<'_>,
 ) -> Result<Vec<u8>, String> {
+    convert_with_options_report(input, from, to, o).map(|(bytes, _)| bytes)
+}
+/// Go's ConvertWithOptionsReport returns one newline-separated diagnostic.
+pub fn convert_with_options_report(
+    input: &[u8],
+    from: Format,
+    to: Format,
+    o: ConvertOptions<'_>,
+) -> Result<(Vec<u8>, String), String> {
+    let mut notices = Vec::<String>::new();
     let export = from == Format::Np3 && to == Format::Xmp;
     if !export
         && (o.xmp_auto_lateral_ca.is_some()
@@ -36,24 +46,37 @@ pub fn convert_with_options(
     if o.disable_xmp_visual_calibration
         && (o.apply_xmp_visual_calibration || !o.xmp_visual_calibration_mode.is_empty())
     {
-        return Err("raw transfer conflicts with calibration".into());
+        return Err(format!(
+            "validate {}: raw parameter transfer cannot be combined with explicit visual calibration",
+            to.name()
+        ));
     }
     if o.preserve_native_curve_points
         && (!export || !o.disable_xmp_visual_calibration || o.flatten_curves || o.densify_curves)
     {
-        return Err("reference export requires raw NP3 to XMP without curve transforms".into());
+        return Err("validate np3: source-curve reference export requires native NP3→XMP, raw-stat-transfer, and no other calibration or curve transform".into());
     }
     let mut r = match from {
-        Format::Np3 => np3::parse(input)?,
-        Format::Xmp => xmp::parse_with_options(input, o.xmp_canonical_grading_import)?,
-    };
+        Format::Np3 => np3::parse(input),
+        Format::Xmp => xmp::parse_with_options(input, o.xmp_canonical_grading_import),
+    }
+    .map_err(|e| format!("parse {}: {e}", from.name()))?;
     if o.preserve_native_curve_points {
-        if !np3::inspect_native_curve(input)?.is_some_and(|c| {
+        let native = np3::inspect_native_curve(input)?;
+        if !native.as_ref().is_some_and(|c| {
             (2..=16).contains(&c.point_count) && usize::from(c.point_count) == r.point_curve.len()
         }) || r.parametric() != [0; 4]
         {
             return Err("validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve".into());
         }
+        let extended = native
+            .is_some_and(|c| c.input != [0, 255] || c.output != [0, 255] || c.scalar != [1, 0]);
+        let unmapped = if extended {
+            "Nikon's native curve range/scalar controls and separate 257-sample gamma remain unmapped"
+        } else {
+            "Nikon's separate 257-sample gamma remains unmapped"
+        };
+        notices.push(format!("Source-curve reference only: original points preserved; {unmapped}; rendered parity is unverified."));
         r.skip_curve_simplification = true;
     }
     if o.flatten_curves && from != to {
@@ -62,12 +85,22 @@ pub fn convert_with_options(
         curves::densify(&mut r);
         r.skip_curve_simplification = true
     }
+    if !export && (o.apply_xmp_visual_calibration || !o.xmp_visual_calibration_mode.is_empty()) {
+        notices.push("XMP visual calibration skipped: requires NP3→XMP".into());
+    }
     if to == Format::Np3 {
-        return np3::generate(&r);
+        let out = np3::generate(&r).map_err(|e| format!("generate np3: {e}"))?;
+        if !r.format_specific_binary.contains_key(np3::GAMMA_KEY) {
+            warnings(&r, &mut notices)
+        }
+        if o.xmp_canonical_grading_import {
+            notices.push("Experimental canonical Adobe color-grading import; rendered Nikon/Adobe parity is not established.".into());
+        }
+        return Ok((out, notices.join("\n")));
     }
     let refine = export
         && !o.disable_xmp_visual_calibration
-        && calibration::apply(&mut r, o.xmp_visual_calibration_mode);
+        && calibration::apply(&mut r, o.xmp_visual_calibration_mode, &mut notices);
     let result = xmp::generate_with_options(
         &r,
         xmp::GenerateOptions {
@@ -77,9 +110,74 @@ pub fn convert_with_options(
             curve_refine_saturation: refine.then_some(0),
             ..Default::default()
         },
-    )?;
+    )
+    .map_err(|e| format!("generate xmp: {e}"))?;
     if o.preserve_native_curve_points && xmp::parse(&result)?.point_curve != r.point_curve {
         return Err("reference point verification failed".into());
     }
-    Ok(result)
+    if o.xmp_canonical_grading_export {
+        let mut note="Experimental canonical Adobe color-grading export; rendered Nikon/Adobe parity is not established.".to_string();
+        let balance = r.color_grading.unwrap_or_default().balance;
+        if balance != 0 {
+            note.push_str(&format!(" Existing NP3 color-grading Balance ({balance}) has no mapped XMP output and is not preserved."))
+        }
+        if o.disable_xmp_visual_calibration {
+            note.push_str(" XMP visual calibration is disabled for this export.")
+        } else {
+            let mode = if o.xmp_visual_calibration_mode.is_empty() {
+                "auto"
+            } else {
+                o.xmp_visual_calibration_mode
+            };
+            note.push_str(&format!(
+                " Existing XMP visual calibration selection {mode:?} is unchanged."
+            ))
+        }
+        notices.push(note);
+    }
+    Ok((result, notices.join("\n")))
+}
+
+fn warnings(r: &UniversalRecipe, out: &mut Vec<String>) {
+    for (name, n, msg) in [
+        (
+            "Clarity",
+            r.clarity,
+            "Clarity affects mid-tone contrast via frequency separation",
+        ),
+        (
+            "Texture",
+            r.texture,
+            "Texture affects fine detail enhancement",
+        ),
+        ("Dehaze", r.dehaze, "Dehaze removes atmospheric haze"),
+    ] {
+        if n != 0 {
+            out.push(format!(
+                "NP3 conversion warning [Advisory] {name} ({n}): {msg}"
+            ))
+        }
+    }
+    let rgb = "NP3 only supports master tone curve, not per-channel curves";
+    for (name, p, msg) in [
+        ("PointCurveRed", &r.point_curve_red, rgb),
+        ("PointCurveGreen", &r.point_curve_green, rgb),
+        ("PointCurveBlue", &r.point_curve_blue, rgb),
+        (
+            "Custom Point Curves",
+            &r.point_curve,
+            "NP3 cannot use tone curve AND basic parameters simultaneously",
+        ),
+    ] {
+        if !p.is_empty() {
+            out.push(format!(
+                "NP3 conversion warning [Critical] {name} ({} points): {msg}",
+                p.len()
+            ))
+        }
+    }
+    let [s, d, l, h] = r.parametric();
+    if [s, d, l, h] != [0; 4] {
+        out.push(format!("NP3 conversion warning [Advisory] Parametric Curve Sliders (Shadows:{s} Darks:{d} Lights:{l} Highlights:{h}): XMP parametric curve zone sliders are not supported in NP3"))
+    }
 }
