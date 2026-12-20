@@ -8,8 +8,6 @@ package lut
 
 import (
 	"bytes"
-	"compress/zlib"
-	"crypto/md5"
 	"encoding/binary"
 	"fmt"
 	"math"
@@ -382,63 +380,6 @@ func Generate3DLUTForPreview(recipe *models.UniversalRecipe, size int) ([]byte, 
 	}
 
 	return buf.Bytes(), nil
-}
-
-// CompressAndEncodeLUT compresses the raw LUT data and encodes it for XMP embedding.
-// Uses zlib compression followed by Z85-like encoding suitable for XML.
-func CompressAndEncodeLUT(lutData []byte) (string, string, error) {
-	// Compress with zlib
-	var compressed bytes.Buffer
-
-	// Write uncompressed size header (4 bytes, little-endian)
-	sizeHeader := make([]byte, 4)
-	binary.LittleEndian.PutUint32(sizeHeader, uint32(len(lutData)))
-	compressed.Write(sizeHeader)
-
-	// Compress the LUT data
-	w := zlib.NewWriter(&compressed)
-	if _, err := w.Write(lutData); err != nil {
-		return "", "", fmt.Errorf("zlib compression failed: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return "", "", fmt.Errorf("zlib close failed: %w", err)
-	}
-
-	// Encode with modified Z85 for XML safety
-	encoded := encodeZ85ForXML(compressed.Bytes())
-
-	// Generate MD5 hash for table ID
-	hash := md5.Sum(lutData)
-	tableID := fmt.Sprintf("%X", hash)
-
-	return tableID, encoded, nil
-}
-
-// encodeZ85ForXML encodes binary data using a Z85-like algorithm modified for XML safety.
-// This matches Adobe's encoding used in crs:Table_* attributes.
-func encodeZ85ForXML(data []byte) string {
-	// Adobe's Z85 variant uses XML-safe characters
-	const charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-./:;<=>?@[]^_{|}~"
-
-	var result bytes.Buffer
-
-	// Process in 4-byte chunks
-	for i := 0; i < len(data); i += 4 {
-		// Pad last chunk if needed
-		chunk := make([]byte, 4)
-		copy(chunk, data[i:])
-
-		// Convert 4 bytes to 32-bit value (big-endian for Z85)
-		value := uint32(chunk[0])<<24 | uint32(chunk[1])<<16 | uint32(chunk[2])<<8 | uint32(chunk[3])
-
-		// Encode as 5 base-85 characters
-		for j := 4; j >= 0; j-- {
-			result.WriteByte(charset[value%85])
-			value /= 85
-		}
-	}
-
-	return result.String()
 }
 
 // --- Math helpers ---

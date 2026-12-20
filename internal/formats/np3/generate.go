@@ -57,6 +57,26 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 	if recipe == nil {
 		return nil, result, fmt.Errorf("generate NP3: recipe cannot be nil")
 	}
+	if err := validateCanonicalColorGradingInput(recipe); err != nil {
+		return nil, result, fmt.Errorf("generate NP3: %w", err)
+	}
+
+	// A tagged native source is edited as records, never overwritten with
+	// fixed-layout defaults. Unsupported edits return an error even through
+	// Generate(), whose legacy wrapper otherwise discards warning details.
+	if raw := recipe.FormatSpecificBinary["np3_raw"]; len(raw) != 0 {
+		doc, native, err := readNativeDocument(raw)
+		if err != nil {
+			return nil, result, fmt.Errorf("generate NP3: %w", err)
+		}
+		if native {
+			data, err := generateNative(doc, recipe, result)
+			if err != nil {
+				return nil, result, fmt.Errorf("generate NP3: %w", err)
+			}
+			return data, result, nil
+		}
+	}
 
 	// Check for unsupported parameters and collect warnings
 	collectConversionWarnings(recipe, result)
@@ -82,6 +102,29 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 	}
 
 	return data, result, nil
+}
+
+func validateCanonicalColorGradingInput(recipe *models.UniversalRecipe) error {
+	if !recipe.XMPCanonicalColorGrading {
+		return nil
+	}
+	if recipe.ColorGrading == nil {
+		return fmt.Errorf("canonical XMP color grading requires ColorGrading")
+	}
+	// Explicit imports consume the legacy lane. Direct callers may also carry
+	// the identical whole tuple, but a partial or conflicting lane is ambiguous.
+	split := [4]int{recipe.SplitHighlightHue, recipe.SplitHighlightSaturation,
+		recipe.SplitShadowHue, recipe.SplitShadowSaturation}
+	if split == [4]int{} {
+		return nil
+	}
+	cg := recipe.ColorGrading
+	canonical := [4]int{cg.Highlights.Hue, cg.Highlights.Chroma,
+		cg.Shadows.Hue, cg.Shadows.Chroma}
+	if split != canonical {
+		return fmt.Errorf("canonical XMP color grading conflicts with Split Toning hue/saturation")
+	}
+	return nil
 }
 
 // collectConversionWarnings checks for unsupported parameters and adds warnings
@@ -407,15 +450,16 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	// Direct mapping from UniversalRecipe ColorGrading
 
 	// Map Color Grading if present
-	// Only assign zones that have actual data (non-zero chroma) to avoid overwriting Split Toning fallback
+	// Explicit canonical imports retain hue/luminance even at zero chroma.
+	// Unmarked recipes keep the legacy non-zero-chroma/fallback policy.
 	if recipe.ColorGrading != nil {
-		if recipe.ColorGrading.Highlights.Chroma != 0 {
+		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Highlights.Chroma != 0 {
 			params.highlightsZone = recipe.ColorGrading.Highlights
 		}
-		if recipe.ColorGrading.Midtone.Chroma != 0 {
+		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Midtone.Chroma != 0 {
 			params.midtoneZone = recipe.ColorGrading.Midtone
 		}
-		if recipe.ColorGrading.Shadows.Chroma != 0 {
+		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Shadows.Chroma != 0 {
 			params.shadowsZone = recipe.ColorGrading.Shadows
 		}
 		params.blending = recipe.ColorGrading.Blending
@@ -428,11 +472,11 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	// A scaling factor of ~0.3 produces comparable visual results.
 	// XMP Sat=31 → NP3 Chroma≈10 (visually similar intensity)
 	const splitToningChromaScale = 0.32
-	if params.shadowsZone.Chroma == 0 && recipe.SplitShadowSaturation > 0 {
+	if !recipe.XMPCanonicalColorGrading && params.shadowsZone.Chroma == 0 && recipe.SplitShadowSaturation > 0 {
 		params.shadowsZone.Hue = recipe.SplitShadowHue
 		params.shadowsZone.Chroma = int(float64(recipe.SplitShadowSaturation) * splitToningChromaScale)
 	}
-	if params.highlightsZone.Chroma == 0 && recipe.SplitHighlightSaturation > 0 {
+	if !recipe.XMPCanonicalColorGrading && params.highlightsZone.Chroma == 0 && recipe.SplitHighlightSaturation > 0 {
 		params.highlightsZone.Hue = recipe.SplitHighlightHue
 		params.highlightsZone.Chroma = int(float64(recipe.SplitHighlightSaturation) * splitToningChromaScale)
 	}
@@ -442,7 +486,8 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	}
 
 	// If Split Toning is used (and blending is low/unset), ensure Blending is set to default (50)
-	if (recipe.SplitShadowSaturation > 0 || recipe.SplitHighlightSaturation > 0) && params.blending < 10 {
+	if !recipe.XMPCanonicalColorGrading &&
+		(recipe.SplitShadowSaturation > 0 || recipe.SplitHighlightSaturation > 0) && params.blending < 10 {
 		params.blending = 50
 	}
 
@@ -1423,169 +1468,4 @@ func applyDehaze(recipe *models.UniversalRecipe, params *np3Parameters) {
 			params.blackLevel = -100
 		}
 	}
-}
-
-// ApplyFlexibleColorBaselineCompensation applies a compensation curve to match
-// Adobe vs Nikon baseline differences for the Flexible Color profile.
-//
-// It constructs a compensation curve C such that: C(NikonBase(x)) ≈ XMPCurve(AdobeBase(x))
-// This ensures that when Nikon applies its base, followed by our curve, the result matches
-// what Lightroom produces (XMP curve on top of Adobe base).
-func ApplyFlexibleColorBaselineCompensation(lut []int) []int {
-	// 1. Adobe DCP Flexible Color Baseline (32 sample points from 128-point curve)
-	// Extracted from: testdata/dcp/Nikon Z f Camera Flexible Color.dcp
-	adobeBaseline := []struct{ x, y float64 }{
-		{x: 0.000000, y: 0.000000}, {x: 0.002438, y: 0.001959}, {x: 0.005208, y: 0.005911}, {x: 0.009189, y: 0.013544},
-		{x: 0.014539, y: 0.024477}, {x: 0.021368, y: 0.038992}, {x: 0.029773, y: 0.057326}, {x: 0.039846, y: 0.079311},
-		{x: 0.051668, y: 0.105307}, {x: 0.065317, y: 0.135484}, {x: 0.080866, y: 0.169726}, {x: 0.098385, y: 0.208347},
-		{x: 0.117937, y: 0.251100}, {x: 0.139587, y: 0.298750}, {x: 0.163393, y: 0.349381}, {x: 0.189414, y: 0.400751},
-		{x: 0.217703, y: 0.449423}, {x: 0.248315, y: 0.496630}, {x: 0.281302, y: 0.543200}, {x: 0.316712, y: 0.590829},
-		{x: 0.354594, y: 0.639572}, {x: 0.394996, y: 0.686798}, {x: 0.437963, y: 0.730482}, {x: 0.483539, y: 0.771481},
-		{x: 0.531769, y: 0.809248}, {x: 0.582693, y: 0.844011}, {x: 0.636355, y: 0.875652}, {x: 0.692794, y: 0.903849},
-		{x: 0.752050, y: 0.928407}, {x: 0.814161, y: 0.953279}, {x: 0.879166, y: 0.974905}, {x: 1.000000, y: 1.000000},
-	}
-
-	// 2. Generate Adobe Base LUT (Input -> AdobeOutput)
-	adobeLUT := make([]int, 256)
-	for i := 0; i < 256; i++ {
-		inputNorm := float64(i) / 255.0
-		var outputNorm float64
-		// Basic linear interpolation
-		if inputNorm <= adobeBaseline[0].x {
-			outputNorm = adobeBaseline[0].y
-		} else if inputNorm >= adobeBaseline[len(adobeBaseline)-1].x {
-			outputNorm = adobeBaseline[len(adobeBaseline)-1].y
-		} else {
-			for j := 0; j < len(adobeBaseline)-1; j++ {
-				if inputNorm >= adobeBaseline[j].x && inputNorm <= adobeBaseline[j+1].x {
-					t := (inputNorm - adobeBaseline[j].x) / (adobeBaseline[j+1].x - adobeBaseline[j].x)
-					outputNorm = adobeBaseline[j].y + t*(adobeBaseline[j+1].y-adobeBaseline[j].y)
-					break
-				}
-			}
-		}
-		adobeLUT[i] = int(outputNorm * 255.0)
-		if adobeLUT[i] > 255 {
-			adobeLUT[i] = 255
-		} // Safety clamp
-	}
-
-	// 3. Generate Estimated Nikon Base LUT (Input -> NikonOutput)
-	// Modeled as Adobe + Non-Linear Offset based on visual regression data
-	// INCREASED VALUES: Previous 75/60/25/10 was not aggressive enough.
-	// Shadows: +120->100 | Mids: 100->50 | Highs: 50->20
-	nikonLUT := make([]int, 256)
-	for i := 0; i < 256; i++ {
-		var offset float64
-		inputVal := float64(i)
-
-		if inputVal < 64 {
-			// Shadows (0-63): Fade 120 -> 100
-			ratio := inputVal / 64.0
-			offset = 120.0 - (20.0 * ratio)
-		} else if inputVal < 192 {
-			// Midtones (64-191): Fade 100 -> 50
-			ratio := (inputVal - 64.0) / 128.0
-			offset = 100.0 - (50.0 * ratio)
-		} else {
-			// Highlights (192-255): Fade 50 -> 20
-			ratio := (inputVal - 192.0) / 63.0
-			offset = 50.0 - (30.0 * ratio)
-		}
-
-		val := adobeLUT[i] + int(offset)
-		if val > 255 {
-			val = 255
-		}
-		nikonLUT[i] = val
-	}
-
-	// 4. Construct Compensation LUT mapping: NikonOutput -> TargetOutput
-	// We gather points (x, y) where x = NikonLUT[i], y = lut[AdobeLUT[i]]
-	// This creates the mapping C(x) = y
-	compensatedLUT := make([]int, 256)
-	for i := range compensatedLUT {
-		compensatedLUT[i] = -1 // Mark as uninitialized
-	}
-
-	// Gather points
-	for i := 0; i < 256; i++ {
-		inputToCurve := nikonLUT[i] // This is what the curve receives from Nikon Base
-
-		adobeOut := adobeLUT[i] // This is what Adobe Base produces for same input
-		target := lut[adobeOut] // This is our desired final output (XMP applied to Adobe Base)
-
-		// Map inputToCurve -> target
-		// Since multiple inputs i might map to same inputToCurve, we take the last one (safe assumption for monotonic)
-		// or simpler: just write it.
-		compensatedLUT[inputToCurve] = target
-	}
-
-	// 5. Fill gaps using interpolation and handle edges
-	// Forward pass to fill gaps
-	lastVal := 0
-	// Find first valid value
-	firstValidIdx := -1
-	for i := 0; i < 256; i++ {
-		if compensatedLUT[i] != -1 {
-			firstValidIdx = i
-			lastVal = compensatedLUT[i]
-			break
-		}
-	}
-
-	if firstValidIdx == -1 {
-		// Degenerate case, shouldn't happen
-		return lut
-	}
-
-	// Fill valid range
-	for i := firstValidIdx; i < 256; i++ {
-		if compensatedLUT[i] != -1 {
-			lastVal = compensatedLUT[i]
-		} else {
-			// Look ahead for next valid
-			nextValidIdx := -1
-			nextVal := lastVal
-			for j := i + 1; j < 256; j++ {
-				if compensatedLUT[j] != -1 {
-					nextValidIdx = j
-					nextVal = compensatedLUT[j]
-					break
-				}
-			}
-
-			if nextValidIdx != -1 {
-				// Interpolate
-				dist := float64(nextValidIdx - (i - 1)) // distance from prev valid
-				currDist := float64(i - (i - 1))
-				t := currDist / dist
-
-				// Simpler fill: Just connect last valid to next valid
-				// We need the index of point BEFORE the gap.
-				// The loop structure: we are at `i` which is -1.
-				// Previous index `i-1` MUST be valid (or we are before firstValidIdx).
-				// We handled before firstValidIdx separately.
-				prevValidIdx := i - 1
-				prevVal := compensatedLUT[prevValidIdx]
-
-				compensatedLUT[i] = int(float64(prevVal) + t*float64(nextVal-prevVal))
-			} else {
-				// No more valid points, clamp to last value
-				compensatedLUT[i] = lastVal
-			}
-		}
-	}
-
-	// Fill beginning (0 to firstValidIdx)
-	// Extrapolate slope? Or clamp to 0?
-	// Nikon adds brightness, so input 0 -> Nikon 75.
-	// Curve inputs 0-74 are impossible inputs from Base.
-	// But mathematically we should probably clamp to 0 or extend slope.
-	// Clamping 0 is safest for "Black remains Black".
-	for i := 0; i < firstValidIdx; i++ {
-		compensatedLUT[i] = 0 // Assume anything darker than black is black
-	}
-
-	return compensatedLUT
 }

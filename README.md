@@ -52,9 +52,13 @@ NP3 and Lightroom render tone curves differently. Two opt-in flags help bridge t
 
 Both flags are off by default, apply only to NP3→XMP, and are mutually exclusive (flatten wins when both are set). The same toggles are available in the web UI.
 
+NP3→XMP uses Camera Flexible Color and adjusts tone and color automatically. For the previous direct parameter mapping, use `--xmp-raw-stat-transfer` with `convert` or `batch`. With `convert`, add `--preserve-native-curve-points` to keep all 2–16 authored points from a tagged NCP0310 curve. The separate gamma samples and range controls have no XMP mapping.
+
+Preset conversion does not guarantee matching rendered photos.
+
 ## Building from Source
 
-Requires Go 1.25.1+ and Node.js 18+.
+The CLI requires Go 1.25.1+. The website also needs Bun and Node.js 22+.
 
 ```bash
 # CLI
@@ -64,7 +68,8 @@ make cli
 make wasm
 
 # Web dev server (hot reload)
-cd web && npm install && npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
 ## How It Works
@@ -93,25 +98,9 @@ NP3 is a compact binary format with fewer parameters than XMP. Some XMP features
 
 See [docs/known-conversion-limitations.md](docs/known-conversion-limitations.md) for the full list.
 
-## VSCode Extension
+## Archived VS Code extension
 
-A custom editor for NP3 preset files directly in VSCode. Open any `.np3` file to get a visual parameter editor with live photo preview.
-
-**Features:**
-- Visual sliders for all NP3 parameters (exposure, contrast, HSL color, color grading, sharpening, etc.)
-- Live photo preview with real-time filter updates via WebAssembly
-- Tone curve visualization
-- Undo/redo with full edit history
-- Copy/paste parameters between open presets
-- Multi-tab editing with dirty-state tracking
-- Automatic backup file creation on open
-- Crash recovery with auto-restart
-
-**Architecture:** The extension runs a local Go binary (`np3tool`) for file parsing and a Svelte 5 webview for the UI, communicating over JSONL IPC.
-
-**Status:** Fully functional for editing and saving NP3 presets. The photo preview applies filters in real-time but is not yet color-accurate compared to Nikon NX Studio's rendering. Not yet published to the VSCode Marketplace.
-
-See [extension/](extension/) for build instructions.
+The final extension source is available at [vscode-extension-final](https://github.com/justinthevoid/recipe/tree/vscode-extension-final/extension).
 
 ## Contributing
 

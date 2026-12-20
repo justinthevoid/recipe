@@ -1439,3 +1439,26 @@ func abs(x int) int {
 	}
 	return x
 }
+
+func TestGenerateOmitsInvalidToneCurve(t *testing.T) {
+	recipe := &models.UniversalRecipe{
+		Name: "Invalid Curve",
+		PointCurve: []models.ToneCurvePoint{
+			{Input: 58, Output: 32},
+			{Input: 107, Output: 111},
+			{Input: 73, Output: 109},
+		},
+	}
+
+	data, err := Generate(recipe)
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	xmpStr := string(data)
+	if containsString(xmpStr, "ToneCurvePV2012") {
+		t.Fatalf("invalid non-monotonic point curve should be omitted, got:\n%s", xmpStr)
+	}
+	if containsString(xmpStr, `ToneCurveName2012="Custom"`) {
+		t.Fatalf("invalid point curve should not mark ToneCurveName2012 as Custom")
+	}
+}

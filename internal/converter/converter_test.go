@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
 	"testing"
 
 	"github.com/justinthevoid/recipe/internal/formats/np3"
@@ -626,6 +627,382 @@ func TestFlattenCurves(t *testing.T) {
 	})
 }
 
+func TestApplyXMPVisualCalibrationModes(t *testing.T) {
+	tests := []struct {
+		mode              string
+		wantExposure      float64
+		wantContrast      int
+		wantRedLuminance  int
+		wantBlueLuminance int
+		wantBlueHue       int
+		wantCGHue         int
+		wantCGBlending    int
+		wantPointInput    int
+		wantPointMid      int
+	}{
+		{XMPVisualCalibrationBasicSoft, 0, 20, -30, 25, -7, 10, 25, 128, 122},
+		{XMPVisualCalibrationToneHSLSoft, 0, 20, -24, 20, -7, 10, 25, 128, 122},
+		{XMPVisualCalibrationToneSoft, 0, 20, -30, 25, -7, 10, 25, 128, 122},
+		{XMPVisualCalibrationHSLLumaSoft, 0, 25, -26, 21, -7, 10, 25, 128, 122},
+		{XMPVisualCalibrationHSLLumaStrong, 0, 25, -23, 19, -7, 10, 25, 128, 122},
+		{XMPVisualCalibrationPointCurveSoft, 0, 25, -30, 25, -7, 10, 25, 192, 201},
+		{XMPVisualCalibrationHeavyFlexible, -0.24, 11, -27, 23, -17, 65, 100, 128, 122},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.mode, func(t *testing.T) {
+			recipe := &models.UniversalRecipe{
+				Contrast:   25,
+				Highlights: -30,
+				Shadows:    40,
+				Whites:     10,
+				Blacks:     -15,
+				Red:        models.ColorAdjustment{Hue: 5, Saturation: 12, Luminance: -30},
+				Blue:       models.ColorAdjustment{Hue: -7, Saturation: -10, Luminance: 25},
+				Yellow:     models.ColorAdjustment{Saturation: 95, Luminance: -40},
+				Green:      models.ColorAdjustment{Saturation: 85, Luminance: 20},
+				Aqua:       models.ColorAdjustment{Saturation: 75, Luminance: -15},
+				PointCurve: []models.ToneCurvePoint{
+					{Input: 0, Output: 0},
+					{Input: 16, Output: 4},
+					{Input: 32, Output: 12},
+					{Input: 48, Output: 24},
+					{Input: 64, Output: 46},
+					{Input: 80, Output: 65},
+					{Input: 96, Output: 83},
+					{Input: 112, Output: 101},
+					{Input: 128, Output: 122},
+					{Input: 160, Output: 166},
+					{Input: 192, Output: 210},
+					{Input: 224, Output: 242},
+					{Input: 255, Output: 255},
+				},
+				ColorGrading: &models.ColorGrading{
+					Highlights: models.ColorGradingZone{Hue: 10, Chroma: 8, Brightness: -20},
+					Blending:   25,
+				},
+			}
+
+			applied, reason := applyXMPVisualCalibration(recipe, tt.mode)
+			if !applied || reason != "" {
+				t.Fatalf("apply mode %q: applied=%v reason=%q", tt.mode, applied, reason)
+			}
+
+			if recipe.Contrast != tt.wantContrast {
+				t.Fatalf("contrast = %d, want %d", recipe.Contrast, tt.wantContrast)
+			}
+			if recipe.Exposure != tt.wantExposure {
+				t.Fatalf("exposure = %.2f, want %.2f", recipe.Exposure, tt.wantExposure)
+			}
+			if recipe.Red.Hue != 5 || recipe.Red.Saturation != 12 || recipe.Red.Luminance != tt.wantRedLuminance {
+				t.Fatalf("red adjustment mismatch: %+v", recipe.Red)
+			}
+			if recipe.Blue.Hue != tt.wantBlueHue || recipe.Blue.Saturation != -10 || recipe.Blue.Luminance != tt.wantBlueLuminance {
+				t.Fatalf("blue adjustment mismatch: %+v", recipe.Blue)
+			}
+			if recipe.ColorGrading.Highlights.Hue != tt.wantCGHue || recipe.ColorGrading.Blending != tt.wantCGBlending {
+				t.Fatalf("color grading mismatch: %+v", recipe.ColorGrading)
+			}
+			gotPointMid, ok := curveOutputAt(recipe.PointCurve, tt.wantPointInput)
+			if !ok {
+				t.Fatalf("point curve missing input %d after %s: %+v", tt.wantPointInput, tt.mode, recipe.PointCurve)
+			}
+			if gotPointMid != tt.wantPointMid {
+				t.Fatalf("point curve output at %d = %d, want %d", tt.wantPointInput, gotPointMid, tt.wantPointMid)
+			}
+		})
+	}
+}
+
+func curveOutputAt(points []models.ToneCurvePoint, input int) (int, bool) {
+	for _, pt := range points {
+		if pt.Input == input {
+			return pt.Output, true
+		}
+	}
+	return 0, false
+}
+
+func TestApplyXMPVisualCalibrationHeavyFlexibleSelectorMiss(t *testing.T) {
+	recipe := &models.UniversalRecipe{
+		Contrast:     25,
+		ColorGrading: &models.ColorGrading{Highlights: models.ColorGradingZone{Hue: 10, Chroma: 8}},
+	}
+	applied, reason := applyXMPVisualCalibration(recipe, XMPVisualCalibrationHeavyFlexible)
+	if applied || !contains(reason, "selector did not match") {
+		t.Fatalf("selector miss: applied=%v reason=%q", applied, reason)
+	}
+}
+
+func TestApplyXMPVisualCalibrationHSLColorRestoreSelector(t *testing.T) {
+	recipe := &models.UniversalRecipe{
+		Orange: models.ColorAdjustment{Saturation: 34},
+		Yellow: models.ColorAdjustment{Hue: -68, Saturation: 35, Luminance: 2},
+		Green:  models.ColorAdjustment{Hue: -94, Saturation: 25},
+		Blue:   models.ColorAdjustment{Saturation: 9},
+		ColorGrading: &models.ColorGrading{
+			Blending: 50,
+		},
+	}
+	applied, reason := applyXMPVisualCalibration(recipe, XMPVisualCalibrationHSLColorRestore)
+	if !applied || reason != "" {
+		t.Fatalf("selector match: applied=%v reason=%q", applied, reason)
+	}
+	if recipe.Exposure != -0.18 {
+		t.Fatalf("exposure = %.2f, want -0.18", recipe.Exposure)
+	}
+	if recipe.Saturation != 12 {
+		t.Fatalf("global saturation = %d, want 12", recipe.Saturation)
+	}
+	if recipe.Orange.Saturation != 39 || recipe.Yellow.Saturation != 40 || recipe.Green.Saturation != 29 {
+		t.Fatalf("saturation scale mismatch: orange=%d yellow=%d green=%d",
+			recipe.Orange.Saturation, recipe.Yellow.Saturation, recipe.Green.Saturation)
+	}
+}
+
+func TestApplyXMPVisualCalibrationHSLColorRestoreSelectorMiss(t *testing.T) {
+	recipe := &models.UniversalRecipe{
+		Orange: models.ColorAdjustment{Saturation: 34, Luminance: 40},
+	}
+	applied, reason := applyXMPVisualCalibration(recipe, XMPVisualCalibrationHSLColorRestore)
+	if applied || !contains(reason, "selector did not match") {
+		t.Fatalf("selector miss: applied=%v reason=%q", applied, reason)
+	}
+}
+
+func TestXMPVisualCalibrationAutoUsesBasicSoftForHeavyFlexibleRecipes(t *testing.T) {
+	input := syntheticGradedNP3(t, true)
+	recipe, err := np3Parse(input)
+	if err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+	effectiveMode, ok, reason := ResolveXMPVisualCalibrationMode(recipe, XMPVisualCalibrationAuto)
+	if !ok || reason != "" || effectiveMode != XMPVisualCalibrationBasicSoft {
+		t.Fatalf("effective auto mode = %q ok=%v reason=%q, want basic-soft", effectiveMode, ok, reason)
+	}
+	auto, autoSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		ApplyXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	basicSoft, basicSoftSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationBasicSoft,
+	})
+	if err != nil {
+		t.Fatalf("basic-soft conversion: %v", err)
+	}
+	toneHSLSoft, _, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationToneHSLSoft,
+	})
+	if err != nil {
+		t.Fatalf("tone-hsl-soft conversion: %v", err)
+	}
+	if autoSkip != "" || basicSoftSkip != "" {
+		t.Fatalf("unexpected skip: auto=%q basic-soft=%q", autoSkip, basicSoftSkip)
+	}
+	if string(auto) != string(basicSoft) {
+		t.Fatal("auto visual calibration should select basic-soft for heavy flexible recipes")
+	}
+	if string(auto) == string(toneHSLSoft) {
+		t.Fatal("auto visual calibration should not use tone-hsl-soft for the measured heavy flexible recipe")
+	}
+}
+
+func TestConvertDefaultsToAutoXMPVisualCalibration(t *testing.T) {
+	input := syntheticGradedNP3(t, true)
+	defaultOut, err := Convert(input, FormatNP3, FormatXMP)
+	if err != nil {
+		t.Fatalf("default conversion: %v", err)
+	}
+	autoOut, err := ConvertWithOptions(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationAuto,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	rawOut, err := ConvertWithOptions(input, FormatNP3, FormatXMP, ConvertOptions{
+		DisableXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("raw conversion: %v", err)
+	}
+	if string(defaultOut) != string(autoOut) {
+		t.Fatal("default NP3->XMP conversion should use auto visual calibration")
+	}
+	if string(defaultOut) == string(rawOut) {
+		t.Fatal("raw stat-transfer escape hatch should differ from calibrated default for heavy input")
+	}
+}
+
+// Include the first authored point when choosing calibration by curve length.
+func TestXMPVisualCalibrationAutoUsesToneHSLSoftForCorrectedCompactHSLRecipes(t *testing.T) {
+	input := pinnedNativeSource(t, nativeCurveSourceFixtures[0])
+	recipe, err := np3Parse(input)
+	if err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+	if len(recipe.PointCurve) != 6 || recipe.PointCurve[0].Input != 1 || recipe.PointCurve[0].Output != 8 {
+		t.Fatalf("original native graphical source points changed: %+v", recipe.PointCurve)
+	}
+	effectiveMode, ok, reason := ResolveXMPVisualCalibrationMode(recipe, XMPVisualCalibrationAuto)
+	if !ok || reason != "" || effectiveMode != XMPVisualCalibrationToneHSLSoft {
+		t.Fatalf("effective auto mode = %q ok=%v reason=%q, want corrected tone-hsl-soft", effectiveMode, ok, reason)
+	}
+	auto, autoSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		ApplyXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	pointCurveSoft, _, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationPointCurveSoft,
+	})
+	if err != nil {
+		t.Fatalf("pointcurve-soft diagnostic: %v", err)
+	}
+	toneHSLSoft, toneHSLSoftSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationToneHSLSoft,
+	})
+	if err != nil {
+		t.Fatalf("tone-hsl-soft conversion: %v", err)
+	}
+	if autoSkip != "" || toneHSLSoftSkip != "" {
+		t.Fatalf("unexpected skip: auto=%q tone-hsl-soft=%q", autoSkip, toneHSLSoftSkip)
+	}
+	if string(auto) != string(toneHSLSoft) {
+		t.Fatal("auto must follow current source-corrected tone-hsl-soft selector")
+	}
+	if string(auto) == string(pointCurveSoft) {
+		t.Fatal("auto must not silently reproduce the outdated five-point selector outcome")
+	}
+}
+
+// The old eight-point selector predates the NCP0310
+// first-point repair. The source now carries nine authored graphical points,
+// which falls outside the old high-deviation pointcurve-soft classifier.
+func TestXMPVisualCalibrationAutoUsesToneHSLSoftForCorrectedNinePointRecipes(t *testing.T) {
+	input := pinnedNativeSource(t, nativeCurveSourceFixtures[4])
+	recipe, err := np3Parse(input)
+	if err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+	if len(recipe.PointCurve) != 9 || recipe.PointCurve[0].Input != 0 || recipe.PointCurve[0].Output != 5 {
+		t.Fatalf("corrected native source points changed: %+v", recipe.PointCurve)
+	}
+	if isHighDeviationPointCurveSoftRecipe(recipe) {
+		t.Fatal("historical pointcurve-soft selector should not match a nine-point curve")
+	}
+	effectiveMode, ok, reason := ResolveXMPVisualCalibrationMode(recipe, XMPVisualCalibrationAuto)
+	if !ok || reason != "" || effectiveMode != XMPVisualCalibrationToneHSLSoft {
+		t.Fatalf("effective auto mode = %q ok=%v reason=%q, want corrected tone-hsl-soft", effectiveMode, ok, reason)
+	}
+	auto, autoSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		ApplyXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	pointCurveSoft, _, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationPointCurveSoft,
+	})
+	if err != nil {
+		t.Fatalf("pointcurve-soft diagnostic: %v", err)
+	}
+	toneHSLSoft, toneHSLSoftSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationToneHSLSoft,
+	})
+	if err != nil {
+		t.Fatalf("tone-hsl-soft conversion: %v", err)
+	}
+	if autoSkip != "" || toneHSLSoftSkip != "" {
+		t.Fatalf("unexpected skip: auto=%q tone-hsl-soft=%q", autoSkip, toneHSLSoftSkip)
+	}
+	if string(auto) != string(toneHSLSoft) {
+		t.Fatal("auto must follow current source-corrected tone-hsl-soft selector")
+	}
+	if string(auto) == string(pointCurveSoft) {
+		t.Fatal("auto must not silently reproduce the outdated eight-point selector outcome")
+	}
+}
+
+func TestXMPVisualCalibrationAutoFallsBackToToneHSLSoft(t *testing.T) {
+	input := syntheticGradedNP3(t, false)
+	auto, autoSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		ApplyXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	soft, softSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationToneHSLSoft,
+	})
+	if err != nil {
+		t.Fatalf("soft conversion: %v", err)
+	}
+	if autoSkip != "" || softSkip != "" {
+		t.Fatalf("unexpected skip: auto=%q soft=%q", autoSkip, softSkip)
+	}
+	if string(auto) != string(soft) {
+		t.Fatal("auto visual calibration should fall back to tone-hsl-soft when the heavy selector misses")
+	}
+}
+
+func TestXMPVisualCalibrationAutoKeepsSyntheticCurveOnToneHSLSoft(t *testing.T) {
+	input := pinnedNativeSource(t, nativeCurveSourceFixtures[1])
+	recipe, err := np3Parse(input)
+	if err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+	effectiveMode, ok, reason := ResolveXMPVisualCalibrationMode(recipe, XMPVisualCalibrationAuto)
+	if !ok || reason != "" || effectiveMode != XMPVisualCalibrationToneHSLSoft {
+		t.Fatalf("effective auto mode = %q ok=%v reason=%q, want tone-hsl-soft", effectiveMode, ok, reason)
+	}
+	auto, autoSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		ApplyXMPVisualCalibration: true,
+	})
+	if err != nil {
+		t.Fatalf("auto conversion: %v", err)
+	}
+	soft, softSkip, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, ConvertOptions{
+		XMPVisualCalibrationMode: XMPVisualCalibrationToneHSLSoft,
+	})
+	if err != nil {
+		t.Fatalf("tone-hsl-soft conversion: %v", err)
+	}
+	if autoSkip != "" || softSkip != "" {
+		t.Fatalf("unexpected skip: auto=%q soft=%q", autoSkip, softSkip)
+	}
+	if string(auto) != string(soft) {
+		t.Fatal("synthetic curve auto calibration should stay on tone-hsl-soft")
+	}
+}
+
+func TestSyntheticCalibrationSelectors(t *testing.T) {
+	for _, fixture := range nativeCurveSourceFixtures {
+		r, err := np3.Parse(pinnedNativeSource(t, fixture))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isPointCurveSoftRecipe(r) || MatchesXMPVisualCalibrationHeavyFlexible(r) {
+			t.Errorf("unexpected calibration match for %s", fixture.path)
+		}
+	}
+	for _, heavy := range []bool{false, true} {
+		r, err := np3.Parse(syntheticGradedNP3(t, heavy))
+		if err != nil || MatchesXMPVisualCalibrationHeavyFlexible(r) != heavy {
+			t.Errorf("heavy=%t: %v", heavy, err)
+		}
+	}
+}
+
+func TestApplyXMPVisualCalibrationRejectsUnknownMode(t *testing.T) {
+	applied, reason := applyXMPVisualCalibration(&models.UniversalRecipe{}, "mystery")
+	if applied || !contains(reason, "unknown mode") {
+		t.Fatalf("unknown mode: applied=%v reason=%q", applied, reason)
+	}
+}
+
 func contains(s, substr string) bool {
 	return len(s) >= len(substr) && (s == substr || len(substr) == 0 ||
 		func() bool {
@@ -678,4 +1055,18 @@ func TestConvert_ThreadSafety(t *testing.T) {
 	}
 
 	t.Logf("✓ %d concurrent conversions completed successfully", numGoroutines)
+}
+
+func TestRawTransferRejectsExplicitVisualCalibration(t *testing.T) {
+	input := syntheticGradedNP3(t, false)
+	for _, opts := range []ConvertOptions{
+		{DisableXMPVisualCalibration: true, ApplyXMPVisualCalibration: true},
+		{DisableXMPVisualCalibration: true, XMPVisualCalibrationMode: XMPVisualCalibrationToneSoft},
+	} {
+		out, report, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, opts)
+		var convErr *ConversionError
+		if !errors.As(err, &convErr) || convErr.Operation != "validate" || out != nil || report != "" {
+			t.Fatalf("conflicting options produced %d bytes, report %q, error %v", len(out), report, err)
+		}
+	}
 }

@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:  # Allow manual triggering
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   benchmark:
     runs-on: ubuntu-latest
@@ -18,7 +22,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
           cache: true
 
       - name: Run Benchmarks
@@ -55,13 +59,13 @@ jobs:
           echo "=== WASM Binary Size Check ==="
 
           # Build WASM with size optimization
-          GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/recipe.wasm cmd/wasm/main.go
+          make wasm
 
           # Get file size (works on both Linux and macOS)
           if [[ "$OSTYPE" == "darwin"* ]]; then
-            size=$(stat -f%z web/recipe.wasm)
+            size=$(stat -f%z web/public/recipe.wasm)
           else
-            size=$(stat -c%s web/recipe.wasm)
+            size=$(stat -c%s web/public/recipe.wasm)
           fi
 
           size_mb=$((size / 1024 / 1024))
@@ -78,7 +82,7 @@ jobs:
           fi
 
           # Measure gzipped size
-          gzip_size=$(gzip -c web/recipe.wasm | wc -c)
+          gzip_size=$(gzip -c web/public/recipe.wasm | wc -c)
           gzip_mb=$((gzip_size / 1024))
           echo "Gzipped size: ${gzip_mb} KB (${gzip_size} bytes)"
 

@@ -105,6 +105,9 @@ type UniversalRecipe struct {
 	// Color Grading (NP3-specific)
 	// Advanced color control system with independent adjustments for Highlights, Midtones, and Shadows
 	ColorGrading *ColorGrading `json:"colorGrading,omitempty" xml:"colorGrading,omitempty"` // Nikon Flexible Color Picture Control color grading
+	// XMPCanonicalColorGrading records an explicit canonical XMP import. It
+	// preserves declared zones, including zero chroma, during NP3 generation.
+	XMPCanonicalColorGrading bool `json:"xmpCanonicalColorGrading,omitempty" xml:"-"`
 
 	// Tone Curve (Parametric)
 	ToneCurveShadows        int `json:"toneCurveShadows,omitempty" xml:"toneCurveShadows,omitempty"`               // Tone curve shadows: -100 to +100
@@ -120,6 +123,9 @@ type UniversalRecipe struct {
 	PointCurveRed   []ToneCurvePoint `json:"pointCurveRed,omitempty" xml:"pointCurveRed,omitempty"`     // Red channel curve points
 	PointCurveGreen []ToneCurvePoint `json:"pointCurveGreen,omitempty" xml:"pointCurveGreen,omitempty"` // Green channel curve points
 	PointCurveBlue  []ToneCurvePoint `json:"pointCurveBlue,omitempty" xml:"pointCurveBlue,omitempty"`   // Blue channel curve points
+	// Adobe-only point-curve saturation refinement. Nil preserves the renderer
+	// default; explicit zero must survive XMP/JSON round trips. No Nikon mapping.
+	XMPPointCurveRefineSaturation *int `json:"xmpPointCurveRefineSaturation,omitempty" xml:"-"`
 
 	// Split Toning / Color Grading
 	SplitShadowHue           int `json:"splitShadowHue,omitempty" xml:"splitShadowHue,omitempty"`                     // Shadow hue: 0-360

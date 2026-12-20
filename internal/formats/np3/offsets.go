@@ -202,9 +202,11 @@ const (
 	OffsetToneCurveEnabled1 = 0x185 // 389 decimal - must be 0x01
 	OffsetToneCurveEnabled2 = 0x186 // 390 decimal - must be 0x01
 
-	// OffsetBI0Marker is the start of the BI0 structure that contains tone curve control points.
-	// NX Studio searches for the 'BI0' magic bytes (0x42 0x49 0x30) to locate control points.
-	// Structure:
+	// OffsetBI0Marker belongs to the retained fixed-layout legacy writer.
+	// It is NOT a native tagged-record signature: in native0310/tag2 the B
+	// is the low byte of length 578 and the first pair is BI0+10, not +12.
+	// native_tagged.go parses those files by record boundaries instead.
+	// Historical fixed-layout convention (not native tagged layout):
 	//   BI0+0..2:  Magic "BI0" (0x42, 0x49, 0x30)
 	//   BI0+3..8:  Fixed bytes (0x00, 0xFF, 0x00, 0xFF, 0x01, 0x00)
 	//   BI0+9:     Point count (1-255)

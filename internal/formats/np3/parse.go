@@ -32,7 +32,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -97,6 +96,13 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 		return nil, fmt.Errorf("parse NP3: %w", err)
 	}
 
+	// Recognized extended tagged files must validate structurally before any
+	// heuristic fallback. Compact/other legacy layouts retain their old path.
+	nativeDoc, _, err := readNativeDocument(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse NP3: %w", err)
+	}
+
 	// Validate Checksum (Phase 2 Enhancement)
 	// NOTE: The checksum algorithm is not yet fully understood.
 	// Many valid NP3 files fail this check, so we log a warning instead of
@@ -105,8 +111,14 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 		slog.Warn("NP3 checksum validation failed", "error", err)
 	}
 
-	// Extract parameters from binary data
-	params, err := extractParameters(data)
+	// Native records are located by tag; legacy files retain their existing
+	// fixed-offset/heuristic extraction path.
+	var params *np3Parameters
+	if nativeDoc != nil {
+		params, err = nativeDoc.parameters()
+	} else {
+		params, err = extractParameters(data)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("parse NP3: %w", err)
 	}
@@ -122,6 +134,10 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 		return nil, fmt.Errorf("parse NP3: %w", err)
 	}
 
+	if nativeDoc != nil {
+		gamma := nativeDoc.byTag[nativeGammaTag]
+		recipe.FormatSpecificBinary[nativeGammaKey] = append([]byte(nil), data[gamma.start+64:gamma.end]...)
+	}
 	return recipe, nil
 }
 
@@ -401,7 +417,6 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 
 	// NEW: Exact offset-based extraction (Phase 2 enhancement)
 	// Try exact extraction first for all parameters with known offsets
-	extractBasicAdjustments(data, params)
 	extractBasicAdjustments(data, params)
 	extractEffects(data, params)
 	extractAdvancedAdjustments(data, params)
@@ -1150,7 +1165,10 @@ func extractToneCurve(data []byte, params *np3Parameters) {
 		}
 	}
 
-	// Read control points if we have a count
+	// Read control points if we have a count. Some extended files without a
+	// BI0 marker have human-readable metadata at the legacy fixed offsets; in
+	// those cases OffsetToneCurvePointCount can look non-zero and produce ASCII
+	// garbage points. Validate the complete point list before accepting it.
 	if params.toneCurvePointCount > 0 && params.toneCurvePointCount <= 127 {
 		pointsEnd := pointsOffset + (params.toneCurvePointCount * 2)
 
@@ -1181,6 +1199,10 @@ func extractToneCurve(data []byte, params *np3Parameters) {
 			}
 			params.toneCurvePointCount = len(params.toneCurvePoints)
 		}
+	}
+	if !validToneCurvePoints(params.toneCurvePoints) {
+		params.toneCurvePoints = nil
+		params.toneCurvePointCount = 0
 	}
 
 	// Raw curve data (257 × 16-bit big-endian values)
@@ -1265,6 +1287,24 @@ func extractToneCurve(data []byte, params *np3Parameters) {
 	}
 }
 
+func validToneCurvePoints(points []toneCurvePoint) bool {
+	if len(points) < 2 {
+		return false
+	}
+	prev := points[0]
+	if prev.value1 > 255 || prev.value2 > 255 {
+		return false
+	}
+	for i := 1; i < len(points); i++ {
+		cur := points[i]
+		if cur.value1 <= prev.value1 {
+			return false
+		}
+		prev = cur
+	}
+	return true
+}
+
 // validateParameters validates all extracted parameter values using
 // the validation functions from internal/models/validation.go (Pattern 3).
 func validateParameters(params *np3Parameters) error {
@@ -1340,30 +1380,11 @@ func buildRecipe(params *np3Parameters) (*models.UniversalRecipe, error) {
 		builder.WithDescription(params.description)
 	}
 
-	// Heuristic: Determine Camera Profile from preset name
-	// Since NP3 doesn't store the Base Picture Control ID in a standard location,
-	// we use the preset name to guess the intended starting point.
-	// Default to "Camera Flexible Color" (better match for Nikon's color rendering)
-	cameraProfile := "Camera Flexible Color"
-	nameLower := strings.ToLower(params.name)
-
-	if strings.Contains(nameLower, "neutral") {
-		cameraProfile = "Camera Neutral"
-	} else if strings.Contains(nameLower, "flat") {
-		cameraProfile = "Camera Flat"
-	} else if strings.Contains(nameLower, "monochrome") || strings.Contains(nameLower, "mono") {
-		cameraProfile = "Camera Monochrome"
-	} else if strings.Contains(nameLower, "portrait") {
-		cameraProfile = "Camera Portrait"
-	} else if strings.Contains(nameLower, "landscape") {
-		cameraProfile = "Camera Landscape"
-	} else if strings.Contains(nameLower, "vivid") {
-		cameraProfile = "Camera Vivid"
-	}
-
-	builder.WithCameraProfileName(cameraProfile)
-
-	builder.WithCameraProfileName(cameraProfile)
+	// Custom Picture Controls distributed via Nikon Imaging Cloud are built
+	// exclusively on the Flexible Color Picture Control — no other base PC
+	// can carry the 3-zone color grading, custom HSL, and tone-curve payload
+	// that NP3 files contain. Always emit Adobe's matching base profile.
+	builder.WithCameraProfileName("Camera Flexible Color")
 
 	// Set extracted parameters using builder's fluent API
 	// Map NP3 proprietary ranges to UniversalRecipe normalized ranges

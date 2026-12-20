@@ -4,42 +4,36 @@ import (
 	"testing"
 )
 
-func TestCameraProfileHeuristic(t *testing.T) {
-	tests := []struct {
-		name            string
-		presetName      string
-		expectedProfile string
-	}{
-		{"Standard", "My Preset", "Camera Flexible Color"},
-		{"Neutral", "Nikon Neutral 01", "Camera Neutral"},
-		{"Flat", "Flat Profile", "Camera Flat"},
-		{"Monochrome", "BW Mono", "Camera Monochrome"},
-		{"Portrait", "Portrait Soft", "Camera Portrait"},
-		{"Landscape", "Landscape Vivid", "Camera Landscape"},
-		{"Vivid", "Super Vivid", "Camera Vivid"},
-		{"Case Insensitive", "nEuTrAl", "Camera Neutral"},
+// Custom Picture Controls distributed via Nikon Imaging Cloud are always
+// built on the Flexible Color PC — the preset name is not authoritative and
+// must never drive Adobe profile selection. Every NP3 we parse should emit
+// "Camera Flexible Color" in the resulting XMP, regardless of name.
+func TestCameraProfileAlwaysFlexibleColor(t *testing.T) {
+	names := []string{
+		"My Preset",
+		"Nikon Neutral 01",
+		"Flat Profile",
+		"BW Mono",
+		"Portrait Soft",
+		"Landscape Vivid",
+		"Super Vivid",
+		"nEuTrAl",
+		"Day's End",
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Create a minimal valid NP3 file structure
-			// Magic bytes (3) + Version (4) + Padding (13) + Name Header (4) + Name (40) + Padding (2) + Chunks...
-			// Total size must be >= 300
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
 			data := make([]byte, 480)
-			copy(data[0:], []byte{'N', 'C', 'P'}) // Magic
+			copy(data[0:], []byte{'N', 'C', 'P'})
+			copy(data[20:], []byte(name))
 
-			// Set name
-			nameBytes := []byte(tt.presetName)
-			copy(data[20:], nameBytes)
-
-			// Parse
 			recipe, err := Parse(data)
 			if err != nil {
 				t.Fatalf("Parse failed: %v", err)
 			}
 
-			if recipe.CameraProfileName != tt.expectedProfile {
-				t.Errorf("expected profile %q, got %q", tt.expectedProfile, recipe.CameraProfileName)
+			if got, want := recipe.CameraProfileName, "Camera Flexible Color"; got != want {
+				t.Errorf("CameraProfileName = %q, want %q", got, want)
 			}
 		})
 	}

@@ -221,3 +221,25 @@ func firstN(s string, n int) string {
 	}
 	return s[:n]
 }
+
+func TestDensifyPreservesLiftedNativeBlack(t *testing.T) {
+	data := pinnedNativeSource(t, nativeCurveSourceFixtures[0])
+	gamma := data[len(data)-4-578:]
+	gamma[9], gamma[10] = 0, 6
+	carrier, recognized, err := np3.InspectNativeCurveCarrier(data)
+	if err != nil || !recognized || carrier.PointCount != 6 || carrier.SampledWordCount != 257 {
+		t.Fatalf("unexpected carrier %+v: %v", carrier, err)
+	}
+	r, err := np3.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := models.ToneCurvePoint{Input: 0, Output: 6}
+	if r.PointCurve[0] != first {
+		t.Fatalf("lost native black endpoint: %v", r.PointCurve)
+	}
+	densifyPointCurve(r)
+	if r.PointCurve[0] != first {
+		t.Fatalf("densification changed black endpoint: %v", r.PointCurve)
+	}
+}

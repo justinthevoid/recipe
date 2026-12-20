@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -15,15 +16,16 @@ import (
 
 // BatchFlags holds all flags for batch processing mode
 type BatchFlags struct {
-	To              string
-	From            string
-	OutputDir       string
-	Parallel        int
-	Verbose         bool
-	JSON            bool
-	ContinueOnError bool
-	FailFast        bool
-	Overwrite       bool
+	To                 string
+	From               string
+	OutputDir          string
+	Parallel           int
+	Verbose            bool
+	JSON               bool
+	ContinueOnError    bool
+	FailFast           bool
+	Overwrite          bool
+	XMPRawStatTransfer bool
 }
 
 var batchCmd = &cobra.Command{
@@ -59,6 +61,7 @@ func init() {
 	batchCmd.Flags().Bool("continue-on-error", true, "Continue processing on errors")
 	batchCmd.Flags().Bool("fail-fast", false, "Stop on first error")
 	batchCmd.Flags().Bool("overwrite", false, "Overwrite existing output files")
+	batchCmd.Flags().Bool("xmp-raw-stat-transfer", false, "Transfer NP3 parameters directly to XMP without visual calibration.")
 }
 
 func runBatch(cmd *cobra.Command, args []string) error {
@@ -66,15 +69,16 @@ func runBatch(cmd *cobra.Command, args []string) error {
 
 	// Parse flags
 	flags := BatchFlags{
-		To:              mustGetString(cmd, "to"),
-		From:            mustGetString(cmd, "from"),
-		OutputDir:       mustGetString(cmd, "output-dir"),
-		Parallel:        mustGetInt(cmd, "parallel"),
-		Verbose:         mustGetBool(cmd, "verbose"),
-		JSON:            isJSONMode(cmd), // Use unified helper
-		ContinueOnError: mustGetBool(cmd, "continue-on-error"),
-		FailFast:        mustGetBool(cmd, "fail-fast"),
-		Overwrite:       mustGetBool(cmd, "overwrite"),
+		To:                 mustGetString(cmd, "to"),
+		From:               mustGetString(cmd, "from"),
+		OutputDir:          mustGetString(cmd, "output-dir"),
+		Parallel:           mustGetInt(cmd, "parallel"),
+		Verbose:            mustGetBool(cmd, "verbose"),
+		JSON:               isJSONMode(cmd), // Use unified helper
+		ContinueOnError:    mustGetBool(cmd, "continue-on-error"),
+		FailFast:           mustGetBool(cmd, "fail-fast"),
+		Overwrite:          mustGetBool(cmd, "overwrite"),
+		XMPRawStatTransfer: mustGetBool(cmd, "xmp-raw-stat-transfer"),
 	}
 
 	// Validate target format
@@ -266,7 +270,12 @@ func convertSingleFileForBatch(inputPath string, flags BatchFlags) ConversionRes
 	}
 
 	// Convert via single API call
-	outputBytes, err := converter.Convert(inputBytes, sourceFormat, flags.To)
+	outputBytes, report, err := converter.ConvertWithOptionsReport(inputBytes, sourceFormat, flags.To, converter.ConvertOptions{
+		DisableXMPVisualCalibration: flags.XMPRawStatTransfer,
+	})
+	if report != "" {
+		result.Warnings = strings.Split(report, "\n")
+	}
 	if err != nil {
 		result.Error = fmt.Sprintf("conversion failed: %v", err)
 		result.DurationMs = time.Since(start).Milliseconds()

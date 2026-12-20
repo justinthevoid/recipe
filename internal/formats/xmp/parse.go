@@ -85,12 +85,13 @@ type Description struct {
 	Blacks2012     string `xml:"Blacks2012,attr"`
 
 	// Color Parameters
-	Saturation  string `xml:"Saturation,attr"`
-	Vibrance    string `xml:"Vibrance,attr"`
-	Clarity2012 string `xml:"Clarity2012,attr"`
-	Sharpness   string `xml:"Sharpness,attr"`
-	Temperature string `xml:"Temperature,attr"`
-	Tint        string `xml:"Tint,attr"`
+	Saturation            string `xml:"Saturation,attr"`
+	Vibrance              string `xml:"Vibrance,attr"`
+	Clarity2012           string `xml:"Clarity2012,attr"`
+	Sharpness             string `xml:"Sharpness,attr"`
+	Temperature           string `xml:"Temperature,attr"`
+	Tint                  string `xml:"Tint,attr"`
+	CurveRefineSaturation string `xml:"CurveRefineSaturation,attr"`
 	// Incremental white balance (relative adjustments used in professional presets)
 	IncrementalTemperature string `xml:"IncrementalTemperature,attr"`
 	IncrementalTint        string `xml:"IncrementalTint,attr"`
@@ -268,12 +269,34 @@ type AltElement struct {
 //   - Parameter out of range: Invalid parameter value
 //   - Builder validation: UniversalRecipe construction failed
 func Parse(data []byte) (*models.UniversalRecipe, error) {
+	return ParseWithOptions(data, ParseOptions{})
+}
+
+// ParseOptions controls explicit interpretation of otherwise ambiguous XMP.
+// The zero value preserves the independent legacy SplitToning and alias lanes.
+type ParseOptions struct {
+	// CanonicalColorGrading treats the four canonical highlight/shadow hue and
+	// saturation attributes as ColorGrading. One correctly namespaced RDF
+	// Description must contain all four; aliases must agree, including zeros.
+	// NP3 retains this ownership.
+	CanonicalColorGrading bool
+}
+
+// ParseWithOptions parses XMP with an explicit, experimental grading choice.
+// Modern luminance fields or zero values alone never select that choice.
+func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecipe, error) {
 	// Validate XML structure and namespaces (fail-fast per Pattern 6)
 	if err := validateXMLStructure(data); err != nil {
 		return nil, &ConversionError{
 			Operation: "parse",
 			Format:    "xmp",
 			Cause:     err,
+		}
+	}
+
+	if options.CanonicalColorGrading {
+		if err := validateCanonicalGradingAttributes(data); err != nil {
+			return nil, err
 		}
 	}
 
@@ -299,6 +322,12 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 		return nil, err // Already wrapped by validateParameters
 	}
 
+	if options.CanonicalColorGrading {
+		if err := importCanonicalColorGrading(&doc.RDF.Description, params); err != nil {
+			return nil, err
+		}
+	}
+
 	// Build UniversalRecipe using builder pattern (Pattern 4)
 	recipe, err := buildRecipe(params)
 	if err != nil {
@@ -309,6 +338,7 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 		}
 	}
 
+	recipe.XMPCanonicalColorGrading = options.CanonicalColorGrading
 	return recipe, nil
 }
 
@@ -381,6 +411,7 @@ func parseToneCurveSequence(seq ToneCurveSeq) ([]models.ToneCurvePoint, error) {
 
 // xmpParameters holds extracted parameter values before validation
 type xmpParameters struct {
+	curveRefineSaturation *int
 	// Basic Adjustments
 	exposure   float64
 	contrast   int
@@ -474,6 +505,16 @@ func extractParameters(desc *Description) (*xmpParameters, error) {
 	// Extract Metadata
 	params.name = desc.Name.Alt.Li
 	params.cameraProfileName = desc.CameraProfile
+	if desc.CurveRefineSaturation != "" {
+		value, parseErr := parseInt(desc.CurveRefineSaturation, "CurveRefineSaturation")
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		if value < 0 || value > 100 {
+			return nil, &ConversionError{Operation: "validate", Format: "xmp", Field: "CurveRefineSaturation", Cause: fmt.Errorf("value %d out of range [0, 100]", value)}
+		}
+		params.curveRefineSaturation = &value
+	}
 
 	// Extract Basic Adjustments
 	params.exposure, err = parseFloat64(desc.Exposure2012, "Exposure2012")
@@ -1253,6 +1294,7 @@ func buildRecipe(params *xmpParameters) (*models.UniversalRecipe, error) {
 	}
 
 	// Set Texture and Dehaze (Presence panel)
+	recipe.XMPPointCurveRefineSaturation = params.curveRefineSaturation
 	recipe.Texture = params.texture
 	recipe.Dehaze = params.dehaze
 

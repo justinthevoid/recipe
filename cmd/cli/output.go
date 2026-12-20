@@ -74,6 +74,15 @@ func outputConversionResult(result ConversionResult, jsonMode bool) {
 
 // outputBatchResult outputs batch conversion results
 func outputBatchResult(result BatchResult, jsonMode bool) {
+	// Wait for workers to finish so progress updates cannot overwrite warnings.
+	if !jsonMode && result.Total > 0 {
+		fmt.Fprint(os.Stderr, "\r\033[K")
+	}
+	for _, file := range result.Results {
+		for _, warning := range file.Warnings {
+			fmt.Fprintf(os.Stderr, "%s: %s\n", file.Input, warning)
+		}
+	}
 	if jsonMode {
 		// JSON mode: output to stdout only
 		data, err := json.MarshalIndent(result, "", "  ")
@@ -84,11 +93,6 @@ func outputBatchResult(result BatchResult, jsonMode bool) {
 		}
 		fmt.Fprintln(os.Stdout, string(data))
 	} else {
-		// Clear progress line if present
-		if result.Total > 0 {
-			fmt.Fprint(os.Stderr, "\r\033[K") // Clear line
-		}
-
 		// Summary message to stdout
 		fmt.Fprintf(os.Stdout, "✓ Converted %d files: %d success, %d errors (%s total)\n",
 			result.Total, result.SuccessCount, result.ErrorCount,

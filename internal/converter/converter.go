@@ -3,6 +3,8 @@ package converter
 import (
 	"bytes"
 	"fmt"
+	"math"
+	"slices"
 	"sort"
 
 	"github.com/justinthevoid/recipe/internal/formats/np3"
@@ -28,10 +30,58 @@ type ConvertOptions struct {
 
 	// DensifyCurves, when true and converting NP3→XMP, replaces the master PointCurve
 	// with 16 samples of a Fritsch–Carlson monotonic cubic spline so Lightroom's
-	// linear-segment curve rendering approximates NX Studio's smooth-spline rendering.
+	// linear segments approximate the spline.
 	// Silently ignored when FlattenCurves is also set (flatten wins) or on any path
 	// other than NP3→XMP.
 	DensifyCurves bool
+
+	// PreserveNativeCurvePoints is a diagnostic source-fidelity export for
+	// tagged NCP0310 presets. It emits their authored graphical
+	// points without XMP's RDP simplification or black-endpoint sanitization.
+	// Requires DisableXMPVisualCalibration and no competing transforms.
+	// It does NOT encode Nikon's 257 samples or native range/scalar controls.
+	PreserveNativeCurvePoints bool
+
+	// ApplyXMPVisualCalibration, when true and converting NP3→XMP, applies the
+	// default experimental visual calibration mode. Kept as a compatibility
+	// alias for XMPVisualCalibrationMode="auto".
+	ApplyXMPVisualCalibration bool
+
+	// XMPVisualCalibrationMode selects an visual
+	// calibration. Supported values:
+	// "auto", "basic-soft", "tone-hsl-soft", "tone-soft",
+	// "hsl-luma-soft", "hsl-luma-strong", "pointcurve-soft",
+	// "hsl-color-restore", "heavy-flexible-color", "color-stage-soft",
+	// "color-stage-balanced".
+	// Empty uses "auto" for NP3->XMP unless DisableXMPVisualCalibration is set.
+	XMPVisualCalibrationMode string
+
+	// DisableXMPVisualCalibration preserves the legacy 1:1 parameter transfer
+	// for NP3->XMP conversions. By default, NP3->XMP now uses the guarded
+	// "auto" calibration.
+	DisableXMPVisualCalibration bool
+
+	// XMPCanonicalGradingImport explicitly interprets all four Adobe canonical
+	// highlight/shadow hue/saturation fields as ColorGrading on XMP->NP3.
+	// Conflicting aliases are rejected. The imported fields bypass the legacy
+	// split-toning scale and blending fallback. Other directions are rejected.
+	XMPCanonicalGradingImport bool
+
+	// XMPCanonicalGradingExport emits ColorGrading through Adobe's canonical
+	// highlight/shadow hue/saturation fields on NP3->XMP, without the legacy
+	// ColorGrade highlight/shadow aliases. Unrepresentable grading or conflicting
+	// split-toning values are rejected. Other directions are rejected.
+	// Neither grading option changes the selected visual calibration mode.
+	XMPCanonicalGradingExport bool
+
+	// XMPAutoLateralCA and XMPLensProfileEnable are EXPLICIT Adobe Camera Raw
+	// optical correction controls, each independent of Nikon Picture Control.
+	// A nil pointer preserves existing output (attribute omitted). True emits
+	// the tested value 1; false emits 0. They're only supported on NP3->XMP
+	// and never inferred from the original NP3. These options change lens/CA
+	// geometry, not the Nikon-to-Adobe color calibration formula.
+	XMPAutoLateralCA     *bool
+	XMPLensProfileEnable *bool
 }
 
 // Convert performs bidirectional conversion between supported photo editing recipe formats.
@@ -72,11 +122,23 @@ func Convert(input []byte, from, to string) ([]byte, error) {
 
 // ConvertWithOptions is like Convert but accepts ConvertOptions for opt-in behaviors.
 func ConvertWithOptions(input []byte, from, to string, opts ConvertOptions) ([]byte, error) {
+	out, _, err := ConvertWithOptionsReport(input, from, to, opts)
+	return out, err
+}
+
+// ConvertWithOptionsReport is like ConvertWithOptions but additionally returns
+// non-fatal conversion diagnostics. These include skipped opt-in transforms,
+// source-reference limitations and NP3 generator warnings about lost or
+// approximated parameters. Multiple diagnostics are separated by newlines;
+// generator warnings preserve any preceding transform diagnostic.
+func ConvertWithOptionsReport(input []byte, from, to string, opts ConvertOptions) ([]byte, string, error) {
+	var skipReason string
+
 	// Auto-detect source format if not specified
 	if from == "" {
 		detectedFormat, err := DetectFormat(input)
 		if err != nil {
-			return nil, &ConversionError{
+			return nil, "", &ConversionError{
 				Operation: "detect",
 				Format:    "unknown",
 				Cause:     err,
@@ -87,17 +149,60 @@ func ConvertWithOptions(input []byte, from, to string, opts ConvertOptions) ([]b
 
 	// Validate format strings
 	if err := validateFormat(from); err != nil {
-		return nil, &ConversionError{
+		return nil, "", &ConversionError{
 			Operation: "validate",
 			Format:    from,
 			Cause:     err,
 		}
 	}
 	if err := validateFormat(to); err != nil {
-		return nil, &ConversionError{
+		return nil, "", &ConversionError{
 			Operation: "validate",
 			Format:    to,
 			Cause:     err,
+		}
+	}
+
+	if (opts.XMPAutoLateralCA != nil || opts.XMPLensProfileEnable != nil) &&
+		(from != FormatNP3 || to != FormatXMP) {
+		return nil, "", &ConversionError{
+			Operation: "validate",
+			Format:    to,
+			Cause:     fmt.Errorf("explicit Adobe optical corrections require NP3→XMP output"),
+		}
+	}
+
+	if opts.XMPCanonicalGradingImport && (from != FormatXMP || to != FormatNP3) {
+		return nil, "", &ConversionError{
+			Operation: "validate",
+			Format:    to,
+			Cause:     fmt.Errorf("canonical Adobe color-grading import requires XMP→NP3"),
+		}
+	}
+	if opts.XMPCanonicalGradingExport && (from != FormatNP3 || to != FormatXMP) {
+		return nil, "", &ConversionError{
+			Operation: "validate",
+			Format:    to,
+			Cause:     fmt.Errorf("canonical Adobe color-grading export requires NP3→XMP"),
+		}
+	}
+
+	if opts.DisableXMPVisualCalibration && (opts.ApplyXMPVisualCalibration || opts.XMPVisualCalibrationMode != "") {
+		return nil, "", &ConversionError{
+			Operation: "validate",
+			Format:    to,
+			Cause:     fmt.Errorf("raw parameter transfer cannot be combined with explicit visual calibration"),
+		}
+	}
+
+	if opts.PreserveNativeCurvePoints {
+		if from != FormatNP3 || to != FormatXMP || !opts.DisableXMPVisualCalibration ||
+			opts.FlattenCurves || opts.DensifyCurves {
+			return nil, "", &ConversionError{
+				Operation: "validate",
+				Format:    FormatNP3,
+				Cause:     fmt.Errorf("source-curve reference export requires native NP3→XMP, raw-stat-transfer, and no other calibration or curve transform"),
+			}
 		}
 	}
 
@@ -109,44 +214,499 @@ func ConvertWithOptions(input []byte, from, to string, opts ConvertOptions) ([]b
 	case FormatNP3:
 		recipe, err = np3.Parse(input)
 	case FormatXMP:
-		recipe, err = xmp.Parse(input)
+		recipe, err = xmp.ParseWithOptions(input, xmp.ParseOptions{
+			CanonicalColorGrading: opts.XMPCanonicalGradingImport,
+		})
 	}
 
 	if err != nil {
-		return nil, &ConversionError{
+		return nil, "", &ConversionError{
 			Operation: "parse",
 			Format:    from,
 			Cause:     err,
 		}
 	}
 
-	// Apply optional pre-generation transforms
-	if opts.FlattenCurves && ((from == FormatNP3 && to == FormatXMP) || (from == FormatXMP && to == FormatNP3)) {
+	if opts.PreserveNativeCurvePoints {
+		carrier, nativeTagged, inspectErr := np3.InspectNativeCurveCarrier(input)
+		if inspectErr != nil {
+			return nil, "", &ConversionError{Operation: "parse", Format: FormatNP3, Cause: inspectErr}
+		}
+		if !nativeTagged || carrier.PointCount < 2 || carrier.PointCount > 16 ||
+			len(recipe.PointCurve) != carrier.PointCount ||
+			recipe.ToneCurveShadows != 0 || recipe.ToneCurveDarks != 0 ||
+			recipe.ToneCurveLights != 0 || recipe.ToneCurveHighlights != 0 {
+			return nil, "", &ConversionError{
+				Operation: "validate",
+				Format:    FormatNP3,
+				Cause:     fmt.Errorf("source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"),
+			}
+		}
+		recipe.SkipCurveSimplification = true
+		unmapped := "Nikon's separate 257-sample gamma remains unmapped"
+		if carrier.HasNonNeutralRange() || carrier.HasNonUnitScalar() {
+			unmapped = "Nikon's native curve range/scalar controls and separate 257-sample gamma remain unmapped"
+		}
+		skipReason = "Source-curve reference only: original points preserved; " + unmapped + "; rendered parity is unverified."
+	}
+
+	// Apply optional pre-generation transforms.
+	// Ordering: FlattenCurves wins and replaces the PointCurve with basic
+	// params. Densification only runs when flattening is off.
+	// Visual calibration runs after either path.
+	flatten := opts.FlattenCurves && ((from == FormatNP3 && to == FormatXMP) || (from == FormatXMP && to == FormatNP3))
+	densify := !opts.FlattenCurves && opts.DensifyCurves && from == FormatNP3 && to == FormatXMP && len(recipe.PointCurve) >= 2
+
+	if flatten {
 		flattenCurvesToBasicParams(recipe)
-	} else if opts.DensifyCurves && from == FormatNP3 && to == FormatXMP && len(recipe.PointCurve) >= 2 {
+	} else if densify {
 		densifyPointCurve(recipe)
 		recipe.SkipCurveSimplification = true
+	}
+	calibrationMode := opts.XMPVisualCalibrationMode
+	if calibrationMode == "" && (opts.ApplyXMPVisualCalibration || (from == FormatNP3 && to == FormatXMP && !opts.DisableXMPVisualCalibration)) {
+		calibrationMode = XMPVisualCalibrationAuto
+	}
+	if calibrationMode != "" {
+		if from == FormatNP3 && to == FormatXMP {
+			applied, reason := applyXMPVisualCalibration(recipe, calibrationMode)
+			if !applied && reason != "" && skipReason == "" {
+				skipReason = reason
+			}
+		} else if skipReason == "" {
+			skipReason = "XMP visual calibration skipped: requires NP3→XMP"
+		}
 	}
 
 	// Generate output from UniversalRecipe
 	var output []byte
+	var conversionResult *models.ConversionResult
 
 	switch to {
 	case FormatNP3:
-		output, err = np3.Generate(recipe)
+		output, conversionResult, err = np3.GenerateWithWarnings(recipe)
 	case FormatXMP:
-		output, err = xmp.Generate(recipe)
+		generation := xmp.GenerateOptions{
+			AutoLateralCA:         opts.XMPAutoLateralCA,
+			LensProfileEnable:     opts.XMPLensProfileEnable,
+			CanonicalColorGrading: opts.XMPCanonicalGradingExport,
+		}
+		if from == FormatNP3 && (calibrationMode == XMPVisualCalibrationColorStageSoft || calibrationMode == XMPVisualCalibrationColorStageBalanced) && colorStageMasterCurve(recipe) {
+			zero := 0
+			generation.CurveRefineSaturation = &zero
+		}
+		output, err = xmp.GenerateWithOptions(recipe, generation)
 	}
 
 	if err != nil {
-		return nil, &ConversionError{
+		return nil, "", &ConversionError{
 			Operation: "generate",
 			Format:    to,
 			Cause:     err,
 		}
 	}
 
-	return output, nil
+	// Verify serialized parameters, not photographic appearance.
+	if opts.PreserveNativeCurvePoints {
+		actual, verifyErr := xmp.Parse(output)
+		if verifyErr != nil || actual == nil || !slices.Equal(actual.PointCurve, recipe.PointCurve) {
+			return nil, "", &ConversionError{
+				Operation: "verify",
+				Format:    FormatXMP,
+				Cause:     fmt.Errorf("source-curve reference output did not preserve every authored graphical point"),
+			}
+		}
+	}
+
+	if conversionResult != nil {
+		for _, warning := range conversionResult.Warnings {
+			parameter := warning.Parameter
+			if warning.Value != "" {
+				parameter += " (" + warning.Value + ")"
+			}
+			if skipReason != "" {
+				skipReason += "\n"
+			}
+			// Preserve severity and loss information, without repeating legacy
+			// workaround claims such as unverified metadata preservation.
+			skipReason += fmt.Sprintf("NP3 conversion warning [%s] %s: %s", warning.Level.String(), parameter, warning.Message)
+		}
+	}
+
+	if opts.XMPCanonicalGradingImport || opts.XMPCanonicalGradingExport {
+		diagnostic := "Experimental canonical Adobe color-grading import; rendered Nikon/Adobe parity is not established."
+		if opts.XMPCanonicalGradingExport {
+			diagnostic = "Experimental canonical Adobe color-grading export; rendered Nikon/Adobe parity is not established."
+			if recipe.ColorGrading != nil && recipe.ColorGrading.Balance != 0 {
+				diagnostic += fmt.Sprintf(" Existing NP3 color-grading Balance (%d) has no mapped XMP output and is not preserved.", recipe.ColorGrading.Balance)
+			}
+			if calibrationMode == "" {
+				diagnostic += " XMP visual calibration is disabled for this export."
+			} else {
+				diagnostic += fmt.Sprintf(" Existing XMP visual calibration selection %q is unchanged.", calibrationMode)
+			}
+		}
+		if skipReason != "" {
+			skipReason += "\n"
+		}
+		skipReason += diagnostic
+	}
+
+	return output, skipReason, nil
+}
+
+const (
+	XMPVisualCalibrationAuto            = "auto"
+	XMPVisualCalibrationBasicSoft       = "basic-soft"
+	XMPVisualCalibrationToneHSLSoft     = "tone-hsl-soft"
+	XMPVisualCalibrationToneSoft        = "tone-soft"
+	XMPVisualCalibrationHSLLumaSoft     = "hsl-luma-soft"
+	XMPVisualCalibrationHSLLumaStrong   = "hsl-luma-strong"
+	XMPVisualCalibrationPointCurveSoft  = "pointcurve-soft"
+	XMPVisualCalibrationHSLColorRestore = "hsl-color-restore"
+	XMPVisualCalibrationHeavyFlexible   = "heavy-flexible-color"
+	// These color-stage modes require explicit selection.
+	XMPVisualCalibrationColorStageSoft     = "color-stage-soft"
+	XMPVisualCalibrationColorStageBalanced = "color-stage-balanced"
+)
+
+const (
+	xmpPointCurveSoftHighDeviationPreScale = 0.85
+	xmpPointCurveSoftFinalScale            = 0.50
+)
+
+func applyXMPVisualCalibration(recipe *models.UniversalRecipe, mode string) (bool, string) {
+	effectiveMode, ok, reason := ResolveXMPVisualCalibrationMode(recipe, mode)
+	if !ok {
+		return false, reason
+	}
+
+	switch effectiveMode {
+	case XMPVisualCalibrationColorStageSoft:
+		return applyColorStageSoftCalibration(recipe)
+	case XMPVisualCalibrationColorStageBalanced:
+		applied, reason := applyColorStageSoftCalibration(recipe)
+		if applied && !hasColorStageCurves(recipe) {
+			applyHSLLuminanceScale(recipe, 0.5)
+		}
+		return applied, reason
+	case XMPVisualCalibrationBasicSoft:
+		applyBasicToneScale(recipe, 0.80)
+	case XMPVisualCalibrationToneHSLSoft:
+		applyBasicToneScale(recipe, 0.80)
+		applyHSLLuminanceScale(recipe, 0.80)
+	case XMPVisualCalibrationToneSoft:
+		applyBasicToneScale(recipe, 0.80)
+	case XMPVisualCalibrationHSLLumaSoft:
+		applyHSLLuminanceScale(recipe, 0.85)
+	case XMPVisualCalibrationHSLLumaStrong:
+		applyHSLLuminanceScale(recipe, 0.75)
+	case XMPVisualCalibrationPointCurveSoft:
+		applyPointCurveSoftCalibration(recipe)
+	case XMPVisualCalibrationHSLColorRestore:
+		// Adjust exposure and saturation only for moderate HSL recipes.
+		recipe.Exposure = clampFloat(recipe.Exposure-0.18, -5.0, 5.0)
+		recipe.Saturation = clampInt(recipe.Saturation+12, -100, 100)
+		applyHSLSaturationScale(recipe, 1.15)
+	case XMPVisualCalibrationHeavyFlexible:
+		// This stronger transform requires an explicit mode selection.
+		recipe.Exposure = clampFloat(recipe.Exposure-0.24, -5.0, 5.0)
+		applyBasicToneScale(recipe, 0.45)
+		applyHSLLuminanceScale(recipe, 0.90)
+		applyCoolHSLHueOffset(recipe, -10)
+		applyColorGradeHueOffset(recipe, 55)
+		applyColorGradeBlending(recipe, 100)
+	}
+	return true, ""
+}
+
+// ResolveXMPVisualCalibrationMode returns the concrete calibration mode that
+// would be applied for a recipe. It resolves "auto" selectors without mutating
+// the recipe, which lets diagnostics record what was actually tested.
+func ResolveXMPVisualCalibrationMode(recipe *models.UniversalRecipe, mode string) (string, bool, string) {
+	if recipe == nil {
+		return "", false, ""
+	}
+	switch mode {
+	case XMPVisualCalibrationAuto:
+		// Keep automatic correction limited to tone for extreme color grades.
+		if isHeavyFlexibleColorRecipe(recipe) {
+			return XMPVisualCalibrationBasicSoft, true, ""
+		}
+		if isPointCurveSoftRecipe(recipe) {
+			return XMPVisualCalibrationPointCurveSoft, true, ""
+		}
+		return XMPVisualCalibrationToneHSLSoft, true, ""
+	case XMPVisualCalibrationBasicSoft,
+		XMPVisualCalibrationColorStageSoft,
+		XMPVisualCalibrationColorStageBalanced,
+		XMPVisualCalibrationToneHSLSoft,
+		XMPVisualCalibrationToneSoft,
+		XMPVisualCalibrationHSLLumaSoft,
+		XMPVisualCalibrationHSLLumaStrong,
+		XMPVisualCalibrationPointCurveSoft:
+		return mode, true, ""
+	case XMPVisualCalibrationHSLColorRestore:
+		if !isModerateHSLColorRecipe(recipe) {
+			return "", false, "XMP visual calibration skipped: hsl-color-restore selector did not match recipe traits"
+		}
+		return mode, true, ""
+	case XMPVisualCalibrationHeavyFlexible:
+		if !isHeavyFlexibleColorRecipe(recipe) {
+			return "", false, "XMP visual calibration skipped: heavy-flexible-color selector did not match recipe traits"
+		}
+		return mode, true, ""
+	default:
+		return "", false, fmt.Sprintf("XMP visual calibration skipped: unknown mode %q", mode)
+	}
+}
+
+func applyBasicToneScale(recipe *models.UniversalRecipe, factor float64) {
+	recipe.Contrast = scaleSigned(recipe.Contrast, factor)
+	recipe.Highlights = scaleSigned(recipe.Highlights, factor)
+	recipe.Shadows = scaleSigned(recipe.Shadows, factor)
+	recipe.Whites = scaleSigned(recipe.Whites, factor)
+	recipe.Blacks = scaleSigned(recipe.Blacks, factor)
+}
+
+func applyHSLLuminanceScale(recipe *models.UniversalRecipe, factor float64) {
+	adjustments := []*models.ColorAdjustment{
+		&recipe.Red, &recipe.Orange, &recipe.Yellow, &recipe.Green,
+		&recipe.Aqua, &recipe.Blue, &recipe.Purple, &recipe.Magenta,
+	}
+	for _, adj := range adjustments {
+		adj.Luminance = scaleSigned(adj.Luminance, factor)
+	}
+}
+
+func applyHSLSaturationScale(recipe *models.UniversalRecipe, factor float64) {
+	adjustments := []*models.ColorAdjustment{
+		&recipe.Red, &recipe.Orange, &recipe.Yellow, &recipe.Green,
+		&recipe.Aqua, &recipe.Blue, &recipe.Purple, &recipe.Magenta,
+	}
+	for _, adj := range adjustments {
+		adj.Saturation = scaleSigned(adj.Saturation, factor)
+	}
+}
+
+func applyPointCurveScale(recipe *models.UniversalRecipe, factor float64) {
+	recipe.PointCurve = scaleToneCurveTowardIdentity(recipe.PointCurve, factor)
+	recipe.PointCurveRed = scaleToneCurveTowardIdentity(recipe.PointCurveRed, factor)
+	recipe.PointCurveGreen = scaleToneCurveTowardIdentity(recipe.PointCurveGreen, factor)
+	recipe.PointCurveBlue = scaleToneCurveTowardIdentity(recipe.PointCurveBlue, factor)
+}
+
+func applyPointCurveSoftCalibration(recipe *models.UniversalRecipe) {
+	if isHighDeviationPointCurveSoftRecipe(recipe) {
+		applyPointCurveScale(recipe, xmpPointCurveSoftHighDeviationPreScale)
+	} else if isCompactHSLPointCurveSoftRecipe(recipe) {
+		applyBasicToneScale(recipe, 0.80)
+		applyHSLLuminanceScale(recipe, 0.80)
+	}
+	applySimplifiedPointCurveScale(recipe, xmpPointCurveSoftFinalScale)
+}
+
+func applySimplifiedPointCurveScale(recipe *models.UniversalRecipe, factor float64) {
+	recipe.PointCurve = scaleToneCurveTowardIdentity(xmp.SimplifyToneCurveForXMP(recipe.PointCurve), factor)
+	recipe.PointCurveRed = scaleToneCurveTowardIdentity(xmp.SimplifyToneCurveForXMP(recipe.PointCurveRed), factor)
+	recipe.PointCurveGreen = scaleToneCurveTowardIdentity(xmp.SimplifyToneCurveForXMP(recipe.PointCurveGreen), factor)
+	recipe.PointCurveBlue = scaleToneCurveTowardIdentity(xmp.SimplifyToneCurveForXMP(recipe.PointCurveBlue), factor)
+}
+
+func scaleToneCurveTowardIdentity(points []models.ToneCurvePoint, factor float64) []models.ToneCurvePoint {
+	if len(points) == 0 {
+		return points
+	}
+	out := make([]models.ToneCurvePoint, len(points))
+	for i, pt := range points {
+		delta := float64(pt.Output - pt.Input)
+		pt.Output = clampInt(int(math.Round(float64(pt.Input)+delta*factor)), 0, 255)
+		out[i] = pt
+	}
+	return out
+}
+
+func applyCoolHSLHueOffset(recipe *models.UniversalRecipe, offset int) {
+	adjustments := []*models.ColorAdjustment{&recipe.Green, &recipe.Aqua, &recipe.Blue}
+	for _, adj := range adjustments {
+		adj.Hue = clampInt(adj.Hue+offset, -100, 100)
+	}
+}
+
+func applyColorGradeHueOffset(recipe *models.UniversalRecipe, offset int) {
+	if recipe.ColorGrading == nil || offset == 0 {
+		return
+	}
+	zones := []*models.ColorGradingZone{
+		&recipe.ColorGrading.Highlights,
+		&recipe.ColorGrading.Midtone,
+		&recipe.ColorGrading.Shadows,
+	}
+	for _, zone := range zones {
+		if zone.Hue != 0 || zone.Chroma != 0 || zone.Brightness != 0 {
+			zone.Hue = wrapHue(zone.Hue + offset)
+		}
+	}
+}
+
+func applyColorGradeBlending(recipe *models.UniversalRecipe, blending int) {
+	if recipe.ColorGrading == nil {
+		return
+	}
+	recipe.ColorGrading.Blending = clampInt(blending, 0, 100)
+}
+
+// MatchesXMPVisualCalibrationHeavyFlexible reports whether a recipe satisfies
+// the guarded selector for the heavy Flexible Color XMP calibration mode.
+func MatchesXMPVisualCalibrationHeavyFlexible(recipe *models.UniversalRecipe) bool {
+	return isHeavyFlexibleColorRecipe(recipe)
+}
+
+func isHeavyFlexibleColorRecipe(recipe *models.UniversalRecipe) bool {
+	if recipe == nil || recipe.ColorGrading == nil {
+		return false
+	}
+	return basicToneMagnitude(recipe) >= 100 &&
+		hslLuminanceMagnitude(recipe) >= 80 &&
+		hslSaturationMagnitude(recipe) >= 250 &&
+		hslSaturationMagnitude(recipe) <= 340 &&
+		colorGradingActive(recipe.ColorGrading)
+}
+
+func isModerateHSLColorRecipe(recipe *models.UniversalRecipe) bool {
+	if recipe == nil || colorGradingActive(recipe.ColorGrading) {
+		return false
+	}
+	return basicToneMagnitude(recipe) == 0 &&
+		hslLuminanceMagnitude(recipe) <= 15 &&
+		hslSaturationMagnitude(recipe) >= 90 &&
+		hslSaturationMagnitude(recipe) <= 150
+}
+
+func isPointCurveSoftRecipe(recipe *models.UniversalRecipe) bool {
+	return isHighDeviationPointCurveSoftRecipe(recipe) || isCompactHSLPointCurveSoftRecipe(recipe)
+}
+
+func isHighDeviationPointCurveSoftRecipe(recipe *models.UniversalRecipe) bool {
+	if recipe == nil || !colorGradingActive(recipe.ColorGrading) || basicToneMagnitude(recipe) != 0 {
+		return false
+	}
+	pointCount, pointMaxDeviation := pointCurveTraits(recipe.PointCurve)
+	return pointCount == 8 &&
+		pointMaxDeviation >= 20 &&
+		pointMaxDeviation <= 35 &&
+		hslLuminanceMagnitude(recipe) >= 40 &&
+		hslLuminanceMagnitude(recipe) <= 70 &&
+		hslSaturationMagnitude(recipe) >= 60 &&
+		hslSaturationMagnitude(recipe) <= 100 &&
+		colorGradingBrightnessMagnitude(recipe.ColorGrading) == 0
+}
+
+func isCompactHSLPointCurveSoftRecipe(recipe *models.UniversalRecipe) bool {
+	if recipe == nil || colorGradingActive(recipe.ColorGrading) || basicToneMagnitude(recipe) != 0 {
+		return false
+	}
+	pointCount, pointMaxDeviation := pointCurveTraits(recipe.PointCurve)
+	return pointCount == 5 &&
+		pointMaxDeviation >= 8 &&
+		pointMaxDeviation <= 14 &&
+		hslLuminanceMagnitude(recipe) <= 10 &&
+		hslSaturationMagnitude(recipe) >= 100 &&
+		hslSaturationMagnitude(recipe) <= 120
+}
+
+func absInt(x int) int {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
+
+func pointCurveTraits(points []models.ToneCurvePoint) (int, int) {
+	maxDeviation := 0
+	for _, pt := range points {
+		dev := absInt(pt.Output - pt.Input)
+		if dev > maxDeviation {
+			maxDeviation = dev
+		}
+	}
+	return len(points), maxDeviation
+}
+
+func colorGradingBrightnessMagnitude(cg *models.ColorGrading) int {
+	if cg == nil {
+		return 0
+	}
+	return absInt(cg.Highlights.Brightness) +
+		absInt(cg.Midtone.Brightness) +
+		absInt(cg.Shadows.Brightness)
+}
+
+func basicToneMagnitude(recipe *models.UniversalRecipe) int {
+	return absInt(recipe.Contrast) +
+		absInt(recipe.Highlights) +
+		absInt(recipe.Shadows) +
+		absInt(recipe.Whites) +
+		absInt(recipe.Blacks)
+}
+
+func hslLuminanceMagnitude(recipe *models.UniversalRecipe) int {
+	adjustments := []models.ColorAdjustment{
+		recipe.Red, recipe.Orange, recipe.Yellow, recipe.Green,
+		recipe.Aqua, recipe.Blue, recipe.Purple, recipe.Magenta,
+	}
+	total := 0
+	for _, adj := range adjustments {
+		total += absInt(adj.Luminance)
+	}
+	return total
+}
+
+func hslSaturationMagnitude(recipe *models.UniversalRecipe) int {
+	adjustments := []models.ColorAdjustment{
+		recipe.Red, recipe.Orange, recipe.Yellow, recipe.Green,
+		recipe.Aqua, recipe.Blue, recipe.Purple, recipe.Magenta,
+	}
+	total := 0
+	for _, adj := range adjustments {
+		total += absInt(adj.Saturation)
+	}
+	return total
+}
+
+func colorGradingActive(cg *models.ColorGrading) bool {
+	if cg == nil {
+		return false
+	}
+	zones := []models.ColorGradingZone{cg.Highlights, cg.Midtone, cg.Shadows}
+	for _, zone := range zones {
+		if zone.Hue != 0 || zone.Chroma != 0 || zone.Brightness != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func wrapHue(v int) int {
+	v %= 360
+	if v < 0 {
+		v += 360
+	}
+	return v
+}
+
+func scaleSigned(v int, factor float64) int {
+	return clampInt(int(math.Round(float64(v)*factor)), -100, 100)
+}
+
+func clampFloat(v, min, max float64) float64 {
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
 }
 
 // DetectFormat auto-detects the format of input data by examining file structure and magic bytes.

@@ -60,6 +60,36 @@ import (
 //	}
 //	// xmpData contains valid XMP XML
 func Generate(recipe *models.UniversalRecipe) ([]byte, error) {
+	return GenerateWithOptions(recipe, GenerateOptions{})
+}
+
+// GenerateOptions controls Adobe-specific output without conflating these
+// settings with Nikon Picture Control parameters. A nil CurveRefineSaturation
+// preserves parsed input/Adobe defaults. Nil optical pointers omit the
+// attributes; true emits 1 and false emits 0, separately for each setting.
+// These are Adobe RAW optics/geometry switches, not Nikon color mathematics.
+type GenerateOptions struct {
+	CameraProfileOverride string
+	CurveRefineSaturation *int
+	AutoLateralCA         *bool
+	LensProfileEnable     *bool
+	// CanonicalColorGrading explicitly exports ColorGrading highlight/shadow
+	// hue and saturation through Adobe's canonical SplitToning attributes.
+	// It omits the four aliases and rejects conflicts or negative saturation.
+	// This is experimental parameter transfer, not rendered Nikon/Adobe parity.
+	CanonicalColorGrading bool
+}
+
+// GenerateWithCameraProfile is like Generate but lets callers override the
+// emitted crs:CameraProfile attribute without mutating recipe.CameraProfileName.
+// An empty cameraProfileOverride preserves current behavior.
+func GenerateWithCameraProfile(recipe *models.UniversalRecipe, cameraProfileOverride string) ([]byte, error) {
+	return GenerateWithOptions(recipe, GenerateOptions{CameraProfileOverride: cameraProfileOverride})
+}
+
+// GenerateWithOptions creates an XMP preset with explicit Adobe output options.
+// Curve refinement is supported here only with a supplied master point curve.
+func GenerateWithOptions(recipe *models.UniversalRecipe, options GenerateOptions) ([]byte, error) {
 	// Validation: Recipe must not be nil (fail fast)
 	if recipe == nil {
 		return nil, &ConversionError{
@@ -73,9 +103,37 @@ func Generate(recipe *models.UniversalRecipe) ([]byte, error) {
 	if err := validateRecipe(recipe); err != nil {
 		return nil, err
 	}
+	refinement := options.CurveRefineSaturation
+	if refinement == nil {
+		refinement = recipe.XMPPointCurveRefineSaturation
+	}
+	if value := refinement; value != nil {
+		if err := validateRange(*value, 0, 100, "CurveRefineSaturation"); err != nil {
+			return nil, err
+		}
+	}
 
 	// Build XMP document structure
 	doc := buildXMPDocument(recipe)
+	if options.CanonicalColorGrading {
+		if err := applyCanonicalColorGrading(&doc.RDF.Description, recipe); err != nil {
+			return nil, err
+		}
+	}
+	if options.CameraProfileOverride != "" {
+		doc.RDF.Description.CameraProfile = options.CameraProfileOverride
+	}
+	if refinement != nil {
+		if doc.RDF.Description.ToneCurvePV2012 == nil {
+			return nil, &ConversionError{Operation: "generate", Format: "xmp", Cause: fmt.Errorf("curve refinement requires a master point curve")}
+		}
+		doc.RDF.Description.CurveRefineSaturation = formatInt(*refinement)
+	}
+	// Emit optics only on explicit caller request. Never turn them on by
+	// guessing from an NP3, the camera model, a filename, or the active
+	// color calibration mode. Their actual pixel effects depend on RAW optics.
+	doc.RDF.Description.AutoLateralCA = adobeOpticsFlag(options.AutoLateralCA)
+	doc.RDF.Description.LensProfileEnable = adobeOpticsFlag(options.LensProfileEnable)
 
 	// Marshal to XML with indentation
 	xmlData, err := xml.MarshalIndent(doc, "", "  ")
@@ -96,6 +154,17 @@ func Generate(recipe *models.UniversalRecipe) ([]byte, error) {
 	result := append(header, xmlData...)
 
 	return result, nil
+}
+
+// adobeOpticsFlag distinguishes an omitted Adobe setting from explicit 0.
+func adobeOpticsFlag(value *bool) string {
+	if value == nil {
+		return ""
+	}
+	if *value {
+		return "1"
+	}
+	return "0"
 }
 
 // validateRecipe validates that all UniversalRecipe parameters are within valid XMP ranges.
@@ -365,20 +434,18 @@ func buildXMPDocument(recipe *models.UniversalRecipe) *xmpDocWrapper {
 	}
 }
 
-// GenerateWithLUT creates an XMP preset with embedded 3D LUT for maximum color accuracy.
-// This generates a parametric XMP plus a 32x32x32 RGB lookup table that applies all
-// NP3 color transformations. The LUT approach matches Adobe's official camera profiles
-// and provides 95%+ accuracy compared to NX Studio.
-//
-// Performance: Generating a 32x32x32 LUT requires ~32,768 color transformations.
-// File size: ~350KB (vs ~2KB for parametric-only XMP).
-//
-// Returns:
-//   - []byte: XMP file with embedded 3D LUT
-//   - error: ConversionError if generation fails
+// GenerateWithLUT creates an experimental SDR preset with an embedded RGBTable.
+// Adjustments baked into the table are reset in the parametric layer to avoid
+// applying them twice.
 func GenerateWithLUT(recipe *models.UniversalRecipe) ([]byte, error) {
-	// First, generate the base XMP document (parametric adjustments)
+	if err := validateEnhancedRecipe(recipe); err != nil {
+		return nil, err
+	}
+	// The caller's recipe and ordinary parametric export remain unchanged.
 	xmpDoc := buildXMPDocument(recipe)
+	resetBakedLUTAdjustments(&xmpDoc.RDF.Description)
+	xmpDoc.RDF.Description.SupportsHighDynamicRange = "False"
+	xmpDoc.RDF.Description.SupportsNormalDynamicRange = "True"
 
 	// Generate 3D LUT
 	lutData, err := lut.Generate3DLUT(recipe)
@@ -404,7 +471,8 @@ func GenerateWithLUT(recipe *models.UniversalRecipe) ([]byte, error) {
 
 	// Add LUT reference and data to XMP
 	xmpDoc.RDF.Description.RGBTable = tableID
-	xmpDoc.RDF.Description.LUTData = fmt.Sprintf(" crs:Table_%s=\"%s\"", tableID, encodedLUT)
+	xmpDoc.RDF.Description.LUTAttributes = tableAttributes(tableID, encodedLUT)
+	xmpDoc.RDF.Description.UUID = enhancedProfileUUID(xmpDoc.RDF.Description.Name, xmpDoc.RDF.Description.CameraProfile, tableID, xmpDoc.RDF.Description.Temperature)
 
 	// Marshal to XML with proper formatting
 	output, err := xml.MarshalIndent(xmpDoc, "", "  ")
@@ -423,30 +491,10 @@ func GenerateWithLUT(recipe *models.UniversalRecipe) ([]byte, error) {
 	return result, nil
 }
 
-// GenerateProfileWithLUT creates an XMP profile (like Adobe's Dream, Pop profiles) that:
-// 1. Specifies a base Nikon camera profile as the starting point
-// 2. Embeds a 3D LUT with NP3 color transformations
-// 3. Uses PresetType="Look" to load as a profile/look in Lightroom
-// 4. Applies temperature offset to compensate for baseline profile differences
-//
-// This approach achieves higher accuracy (90-95%) because it starts with Nikon's color
-// science (from the specified camera profile) rather than Adobe's interpretation.
-//
-// Strategy:
-//   - Use "Camera Flexible Color" as base (best match for Nikon rendering)
-//   - Generate 3D LUT with all NP3 transformations
-//   - Embed LUT using crs:RGBTable + crs:Table_[hash]
-//   - Set PresetType="Look" to load as profile
-//   - Add temperature offset to compensate for Lightroom vs NX Studio baseline difference
-//
-// Parameters:
-//   - recipe: UniversalRecipe with NP3 color adjustments
-//   - baseCameraProfile: Camera profile name (e.g., "Camera Flexible Color", "Camera Standard")
-//   - temperatureOffset: Temperature adjustment in Kelvin (e.g., +1000 to make warmer)
-//
-// Returns:
-//   - []byte: XMP profile file with embedded 3D LUT
-//   - error: ConversionError if generation fails
+// GenerateProfileWithLUT creates an experimental SDR enhanced profile on the
+// explicitly selected camera base. It uses Recipe's existing approximate color
+// transform. A temperature offset is only applied when
+// explicitly supplied; it is not a calibrated correction for Nikon appearance.
 func GenerateProfileWithLUT(recipe *models.UniversalRecipe, baseCameraProfile string, temperatureOffset int) ([]byte, error) {
 	// Validation
 	if recipe == nil {
@@ -456,8 +504,23 @@ func GenerateProfileWithLUT(recipe *models.UniversalRecipe, baseCameraProfile st
 			Cause:     fmt.Errorf("recipe is nil"),
 		}
 	}
+	if err := validateEnhancedRecipe(recipe); err != nil {
+		return nil, err
+	}
+	if temperatureOffset != 0 {
+		base := 5500
+		if recipe.Temperature != nil {
+			base = *recipe.Temperature
+		}
+		if temperatureOffset < 2000-base || temperatureOffset > 50000-base {
+			return nil, &ConversionError{Operation: "generate", Format: "xmp-profile", Field: "Temperature", Cause: fmt.Errorf("explicit offset gives temperature outside [2000,50000]")}
+		}
+	}
 	if baseCameraProfile == "" {
-		baseCameraProfile = "Camera Flexible Color" // Default to profile that better matches Nikon rendering
+		baseCameraProfile = recipe.CameraProfileName
+	}
+	if baseCameraProfile == "" {
+		baseCameraProfile = "Camera Flexible Color" // Legacy fallback, not a fidelity assertion.
 	}
 
 	// Generate 3D LUT
@@ -526,11 +589,11 @@ func buildProfileXMPDocument(recipe *models.UniversalRecipe, baseCameraProfile, 
 
 		// Profile metadata (modeled after Adobe's Dream profile)
 		PresetType:                 "Look",
-		UUID:                       generateUUID(recipe.Name),
+		UUID:                       enhancedProfileUUID(recipe.Name, baseCameraProfile, tableID, formatTemperature(finalTemp)),
 		SupportsAmount:             "True",
 		SupportsColor:              "True",
 		SupportsMonochrome:         "False",
-		SupportsHighDynamicRange:   "True",
+		SupportsHighDynamicRange:   "False",
 		SupportsNormalDynamicRange: "True",
 		SupportsSceneReferred:      "True",
 		SupportsOutputReferred:     "False",
@@ -539,15 +602,18 @@ func buildProfileXMPDocument(recipe *models.UniversalRecipe, baseCameraProfile, 
 		ProcessVersion:             "15.4",
 		ConvertToGrayscale:         "False",
 
-		// Camera profile specification (KEY: Use Nikon's color science as base)
-		CameraProfile: recipe.CameraProfileName,
+		// The base profile is selected explicitly.
+		CameraProfile: baseCameraProfile,
+		Name:          recipe.Name,
+		Version:       "10.3",
+		HasSettings:   "True",
 
 		// Temperature compensation for baseline profile difference
 		Temperature: formatTemperature(finalTemp),
 
 		// 3D LUT reference and data
-		RGBTable: tableID,
-		LUTData:  fmt.Sprintf(" crs:Table_%s=\"%s\"", tableID, encodedLUT),
+		RGBTable:      tableID,
+		LUTAttributes: tableAttributes(tableID, encodedLUT),
 	}
 
 	// Construct complete XMP document with namespace declarations
@@ -618,7 +684,10 @@ type descriptionWrapper struct {
 	ProcessVersion             string `xml:"crs:ProcessVersion,attr,omitempty"` // Required for Lightroom to recognize settings
 	HasSettings                string `xml:"crs:HasSettings,attr,omitempty"`    // Indicates preset has settings to apply
 	ConvertToGrayscale         string `xml:"crs:ConvertToGrayscale,attr,omitempty"`
+	AutoLateralCA              string `xml:"crs:AutoLateralCA,attr,omitempty"`
+	LensProfileEnable          string `xml:"crs:LensProfileEnable,attr,omitempty"`
 	CameraProfile              string `xml:"crs:CameraProfile,attr,omitempty"`
+	CurveRefineSaturation      string `xml:"crs:CurveRefineSaturation,attr,omitempty"`
 
 	// Basic Adjustments
 	Exposure2012   string `xml:"crs:Exposure2012,attr,omitempty"`
@@ -722,8 +791,8 @@ type descriptionWrapper struct {
 	ToneCurvePV2012Blue  *toneCurveSeqWrapper `xml:"crs:ToneCurvePV2012Blue,omitempty"`
 
 	// 3D LUT Support (for high-accuracy color transformation)
-	RGBTable string `xml:"crs:RGBTable,attr,omitempty"` // MD5 hash reference to the LUT table
-	LUTData  string `xml:",innerxml"`                   // Embedded LUT table data (crs:Table_[hash])
+	RGBTable      string     `xml:"crs:RGBTable,attr,omitempty"` // MD5 hash reference to the LUT table
+	LUTAttributes []xml.Attr `xml:",any,attr"`                   // Encoder-escaped dynamic crs:Table_<fingerprint> attributes.
 }
 
 // toneCurveSeqWrapper wraps the RDF sequence for tone curve points
@@ -778,41 +847,9 @@ func formatToneCurvePV2012(points []models.ToneCurvePoint) *toneCurveSeqWrapper 
 	if len(points) == 0 {
 		return nil
 	}
-
-	// Lightroom has a limit on point count (historically ~16). NP3 often has 21 points.
-	// Use Ramer-Douglas-Peucker algorithm to simplify the curve while preserving shape.
-
-	// FIX: Sanitize start point. Some NP3 profiles contain a "Lifted Black" artifact
-	// at index 0 (e.g., 0, 12) followed by a drop (e.g., 11, 10). This creates an ugly dip/gray shadows
-	// that contradicts the grounded graph in NX Studio.
-	// If detected, we force the start point to 0,0 (or interpolated) to ground the curve.
-	if len(points) > 1 && points[0].Input == 0 && points[0].Output > points[1].Output {
-		// Artifact detected (0,12 -> 11,10). Force 0,0.
-		points[0].Output = 0
-	}
-
-	// We use an adaptive epsilon strategy to target ~6-8 control points, matching NX Studio's behavior.
-	epsilon := 2.0
-	finalPoints := simplifyCurveRDP(points, epsilon)
-
-	// Adaptively increase smoothing if we have too many points (likely noise)
-	// We target <= 6 points to aggressively remove noise like minor dips (e.g. 12->10)
-	// and match typical NX Studio control point counts. Max epsilon 10.0 avoids over-smoothing.
-	for len(finalPoints) > 6 && epsilon < 10.0 {
-		epsilon += 1.0
-		finalPoints = simplifyCurveRDP(points, epsilon)
-	}
-
-	// Fallback safety: If still exceeds 16 points (unlikely), strict downsample needed
-	if len(finalPoints) > 16 {
-		var reduced []models.ToneCurvePoint
-		for i := 0; i < len(finalPoints); i += 2 {
-			reduced = append(reduced, finalPoints[i])
-		}
-		if reduced[len(reduced)-1].Input != finalPoints[len(finalPoints)-1].Input {
-			reduced = append(reduced, finalPoints[len(finalPoints)-1])
-		}
-		finalPoints = reduced
+	finalPoints := SimplifyToneCurveForXMP(points)
+	if len(finalPoints) == 0 {
+		return nil
 	}
 
 	// Convert each point to "input, output" string format
@@ -826,6 +863,47 @@ func formatToneCurvePV2012(points []models.ToneCurvePoint) *toneCurveSeqWrapper 
 			Points: pointStrings,
 		},
 	}
+}
+
+// SimplifyToneCurveForXMP returns the exact point sequence formatToneCurvePV2012
+// will emit after Lightroom validity checks and adaptive RDP simplification.
+func SimplifyToneCurveForXMP(points []models.ToneCurvePoint) []models.ToneCurvePoint {
+	if len(points) == 0 || !validLightroomToneCurve(points) {
+		return nil
+	}
+	working := make([]models.ToneCurvePoint, len(points))
+	copy(working, points)
+
+	// Lightroom has a limit on point count (historically ~16). NP3 often has 21 points.
+	// Use Ramer-Douglas-Peucker algorithm to simplify the curve while preserving shape.
+
+	// Avoid an initial dip when the first output exceeds the second.
+	if len(working) > 1 && working[0].Input == 0 && working[0].Output > working[1].Output {
+		// Artifact detected (0,12 -> 11,10). Force 0,0.
+		working[0].Output = 0
+	}
+
+	// Increase the simplification tolerance until at most six points remain or epsilon reaches 10.
+	epsilon := 2.0
+	finalPoints := simplifyCurveRDP(working, epsilon)
+
+	for len(finalPoints) > 6 && epsilon < 10.0 {
+		epsilon += 1.0
+		finalPoints = simplifyCurveRDP(working, epsilon)
+	}
+
+	// Fallback safety: If still exceeds 16 points (unlikely), strict downsample needed
+	if len(finalPoints) > 16 {
+		var reduced []models.ToneCurvePoint
+		for i := 0; i < len(finalPoints); i += 2 {
+			reduced = append(reduced, finalPoints[i])
+		}
+		if reduced[len(reduced)-1].Input != finalPoints[len(finalPoints)-1].Input {
+			reduced = append(reduced, finalPoints[len(finalPoints)-1])
+		}
+		finalPoints = reduced
+	}
+	return finalPoints
 }
 
 // simplifyCurveRDP implements the Ramer-Douglas-Peucker algorithm to reduce the number of points
@@ -885,7 +963,7 @@ func perpendicularDistance(p, lineStart, lineEnd models.ToneCurvePoint) float64 
 // formatToneCurveName2012 returns "Custom" if a custom tone curve is defined,
 // telling Lightroom to apply the curve instead of using "Linear" (no curve).
 func formatToneCurveName2012(points []models.ToneCurvePoint) string {
-	if len(points) > 0 {
+	if validLightroomToneCurve(points) {
 		return "Custom"
 	}
 	return "" // Omit attribute if no curve (defaults to Linear)
@@ -928,6 +1006,9 @@ func formatToneCurvePV2012Raw(points []models.ToneCurvePoint) *toneCurveSeqWrapp
 	if len(points) == 0 {
 		return nil
 	}
+	if !validLightroomToneCurve(points) {
+		return nil
+	}
 	pointStrings := make([]string, len(points))
 	for i, point := range points {
 		pointStrings[i] = fmt.Sprintf("%d, %d", point.Input, point.Output)
@@ -937,6 +1018,27 @@ func formatToneCurvePV2012Raw(points []models.ToneCurvePoint) *toneCurveSeqWrapp
 			Points: pointStrings,
 		},
 	}
+}
+
+func validLightroomToneCurve(points []models.ToneCurvePoint) bool {
+	if len(points) < 2 {
+		return false
+	}
+	prev := points[0]
+	if prev.Input < 0 || prev.Input > 255 || prev.Output < 0 || prev.Output > 255 {
+		return false
+	}
+	for i := 1; i < len(points); i++ {
+		cur := points[i]
+		if cur.Input < 0 || cur.Input > 255 || cur.Output < 0 || cur.Output > 255 {
+			return false
+		}
+		if cur.Input <= prev.Input {
+			return false
+		}
+		prev = cur
+	}
+	return true
 }
 
 // formatColorGradingZoneHue formats the Hue value for a specific color grading zone.

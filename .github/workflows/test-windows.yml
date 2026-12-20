@@ -30,7 +30,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version-file: go.mod
 
       - name: Build CLI
         run: go build -v -o recipe.exe ./cmd/cli
@@ -38,5 +38,5 @@ jobs:
       - name: Verify CLI binary
         run: ./recipe.exe --help
 
-      - name: Run Unit Tests
-        run: go test -v ./internal/...
+      - name: Run Go tests
+        run: go test -count=1 ./...

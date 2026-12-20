@@ -123,14 +123,22 @@ func runConvert(cmd *cobra.Command, args []string) error {
 	// Parse optional flags
 	flattenCurves, _ := cmd.Flags().GetBool("flatten-curves")
 	densifyCurves, _ := cmd.Flags().GetBool("densify-curves")
-
-	// Convert via single API call to converter
+	preserveNativeCurvePoints, _ := cmd.Flags().GetBool("preserve-native-curve-points")
+	xmpVisualCalibration, _ := cmd.Flags().GetBool("xmp-visual-calibration")
+	xmpVisualCalibrationMode, _ := cmd.Flags().GetString("xmp-visual-calibration-mode")
+	xmpRawStatTransfer, _ := cmd.Flags().GetBool("xmp-raw-stat-transfer")
 	logger.Debug("converting formats", "from", fromFormat, "to", toFormat)
-	outputBytes, err := converter.ConvertWithOptions(inputBytes, fromFormat, toFormat, converter.ConvertOptions{
-		FlattenCurves: flattenCurves,
-		DensifyCurves: densifyCurves,
+	outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, converter.ConvertOptions{
+		FlattenCurves:               flattenCurves,
+		DensifyCurves:               densifyCurves,
+		PreserveNativeCurvePoints:   preserveNativeCurvePoints,
+		ApplyXMPVisualCalibration:   xmpVisualCalibration,
+		XMPVisualCalibrationMode:    xmpVisualCalibrationMode,
+		DisableXMPVisualCalibration: xmpRawStatTransfer,
 	})
-
+	if skipReason != "" {
+		fmt.Fprintln(os.Stderr, skipReason)
+	}
 	if err != nil {
 		// Handle conversion errors (invalid format, parse errors)
 		result.Error = fmt.Sprintf("conversion failed: %v", err)
@@ -239,8 +247,14 @@ func init() {
 	convertCmd.Flags().StringP("from", "f", "", "Source format (auto-detected if omitted)")
 	convertCmd.Flags().StringP("output", "o", "", "Output file path (default: replace input extension)")
 	convertCmd.Flags().Bool("overwrite", false, "Overwrite existing output file")
+	convertCmd.Flags().Bool("preserve-native-curve-points", false, "Diagnostic: emit every authored native NCP0310 graphical point without XMP simplification; requires --xmp-raw-stat-transfer; does not map Nikon gamma/header controls.")
 	convertCmd.Flags().Bool("flatten-curves", false, "Convert tone curves to approximate basic parameters (Contrast, Highlights, Shadows, Whites, Blacks). Applies to NP3→XMP and XMP→NP3 conversions.")
-	convertCmd.Flags().Bool("densify-curves", false, "Pre-bake a monotonic-cubic spline into the XMP tone curve so Lightroom approximates NX Studio's shape (NP3→XMP only; ignored when --flatten-curves is set).")
+	convertCmd.Flags().Bool("densify-curves", false, "Sample a monotonic cubic spline at 16 points for NP3→XMP. Ignored when --flatten-curves is set.")
+	convertCmd.Flags().Bool("xmp-visual-calibration", false, "Diagnostic: apply automatic NP3→XMP calibration.")
+	convertCmd.Flags().String("xmp-visual-calibration-mode", "", "Diagnostic: NP3→XMP calibration mode (auto, basic-soft, tone-hsl-soft, tone-soft, hsl-luma-soft, hsl-luma-strong, pointcurve-soft, hsl-color-restore, heavy-flexible-color, color-stage-soft, color-stage-balanced).")
+	convertCmd.Flags().Bool("xmp-raw-stat-transfer", false, "Transfer NP3 parameters directly to XMP without visual calibration.")
+	_ = convertCmd.Flags().MarkHidden("xmp-visual-calibration")
+	_ = convertCmd.Flags().MarkHidden("xmp-visual-calibration-mode")
 }
 
 // countParameters counts the number of non-zero fields in a UniversalRecipe.

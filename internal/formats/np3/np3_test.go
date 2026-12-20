@@ -929,18 +929,18 @@ func TestCameraCalibrationMapping(t *testing.T) {
 }
 
 // Keep coverage for each location where a variable-length description can
-// place the BI0 marker. Counts exclude the trailing zero pair.
+// place the BI0 marker. Counts include the authored first point.
 func TestSyntheticCurveLayouts(t *testing.T) {
 	for _, tc := range []struct {
 		path   string
 		offset int
 		points int
 	}{
-		{"testdata/preset-3.np3", 395, 7},
-		{"testdata/bi0-curve-offset.np3", 429, 7},
-		{"testdata/preset-2.np3", 467, 7},
-		{"testdata/densify-curves-input.np3", 479, 5},
-		{"testdata/preset-4.NP3", 557, 5},
+		{"testdata/preset-3.np3", 395, 8},
+		{"testdata/bi0-curve-offset.np3", 429, 8},
+		{"testdata/preset-2.np3", 467, 8},
+		{"testdata/densify-curves-input.np3", 479, 6},
+		{"testdata/preset-4.NP3", 557, 6},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			data, err := os.ReadFile(tc.path)
@@ -958,7 +958,7 @@ func TestSyntheticCurveLayouts(t *testing.T) {
 				t.Fatalf("parsed %d curve points, want %d", got, tc.points)
 			}
 			for i, pt := range recipe.PointCurve {
-				at := tc.offset + 12 + 2*i
+				at := tc.offset + 10 + 2*i
 				if pt.Input != int(data[at]) || pt.Output != int(data[at+1]) {
 					t.Errorf("point %d = %+v, want (%d, %d)", i, pt, data[at], data[at+1])
 				}
@@ -967,10 +967,10 @@ func TestSyntheticCurveLayouts(t *testing.T) {
 	}
 }
 
-// TestParseBI0CurveOffset pins the BI0 control-point offset convention.
-// The BI0 header reserves BI0+10..11 for padding and stores control points
-// starting at BI0+12 (see offsets.go:211). A previous bug read points from
-// BI0+11, producing an inverted fog-lift curve in NP3→XMP output.
+// TestParseBI0CurveOffset preserves the actual first pair of this native
+// tagged fixture. Its apparent 'B' is the last byte of the tag length 578;
+// I0 payload+9/+10 (BI0+10/+11) is a genuine point, not padding. Neither
+// shifting by one byte nor deleting the first (0,0) pair is correct.
 func TestParseBI0CurveOffset(t *testing.T) {
 	data, err := os.ReadFile("testdata/bi0-curve-offset.np3")
 	if err != nil {
@@ -986,15 +986,14 @@ func TestParseBI0CurveOffset(t *testing.T) {
 		t.Fatalf("expected at least 2 control points, got %d", len(recipe.PointCurve))
 	}
 
-	// First real point must NOT be the (0, 19) fog-lift artifact produced by
-	// the old BI0+11 read. With BI0+12, the fixture's first point is (19, 7).
-	first := recipe.PointCurve[0]
-	if first.Input == 0 {
-		t.Errorf("first point has Input=0; expected non-zero Input after BI0+12 fix. Got (%d, %d)",
-			first.Input, first.Output)
+	// Original points begin (0,0), (19,7). The historical +12 assumption
+	// removed the real black endpoint; +11 mixed X and Y across pairs.
+	first, second := recipe.PointCurve[0], recipe.PointCurve[1]
+	if first.Input != 0 || first.Output != 0 {
+		t.Errorf("first point = (%d, %d); expected original (0,0)", first.Input, first.Output)
 	}
-	if first.Input != 19 || first.Output != 7 {
-		t.Errorf("first point = (%d, %d); expected (19, 7)", first.Input, first.Output)
+	if second.Input != 19 || second.Output != 7 {
+		t.Errorf("second point = (%d, %d); expected original (19,7)", second.Input, second.Output)
 	}
 
 	// Last real point must be the (255, 255) white-point endpoint.
@@ -1060,10 +1059,26 @@ func TestRoundTripBI0Curve(t *testing.T) {
 		t.Fatalf("BI0 marker missing: orig=%d new=%d", origBI0, newBI0)
 	}
 	pointRegionLen := len(original.PointCurve) * 2
-	origRegion := data[origBI0+12 : origBI0+12+pointRegionLen]
-	newRegion := regenerated[newBI0+12 : newBI0+12+pointRegionLen]
+	origRegion := data[origBI0+10 : origBI0+10+pointRegionLen]
+	newRegion := regenerated[newBI0+10 : newBI0+10+pointRegionLen]
 	if !bytes.Equal(origRegion, newRegion) {
-		t.Errorf("BI0+12 control-point bytes differ\n  orig: %x\n  new:  %x",
+		t.Errorf("BI0+10 control-point bytes differ\n  orig: %x\n  new:  %x",
 			origRegion, newRegion)
+	}
+}
+
+func TestParseDoesNotTreatDescriptionMetadataAsToneCurve(t *testing.T) {
+	data, err := os.ReadFile("testdata/preset-1.np3")
+	if err != nil {
+		t.Fatalf("read fixture: %v", err)
+	}
+
+	recipe, err := Parse(data)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+
+	if len(recipe.PointCurve) != 0 {
+		t.Fatalf("expected no valid point curve, got %+v", recipe.PointCurve)
 	}
 }

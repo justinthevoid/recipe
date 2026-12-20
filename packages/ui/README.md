@@ -1,6 +1,6 @@
 # @recipe/ui — Shared Component Library
 
-Svelte 5 components shared between the [web interface](../../web/) and [VSCode extension webview](../../webview/). Provides the core parameter editing UI so both surfaces stay consistent.
+Svelte 5 components and preset types for the [web interface](../../web/).
 
 ## Components
 

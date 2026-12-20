@@ -1,29 +1,29 @@
-.PHONY: cli cli-all clean wasm test branding
+.PHONY: cli cli-all clean wasm wasm-dev web web-dev test branding
 
 # Version injection (git-based or override with VERSION=x.y.z)
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+VERSION ?= $(shell git describe --tags --match "v[0-9]*" --always --dirty 2>/dev/null || echo "dev")
 
 # Build CLI for current platform
 cli:
-	go build -ldflags="-X main.version=$(VERSION)" -o recipe cmd/cli/*.go
+	go build -ldflags="-X main.version=$(VERSION)" -o recipe ./cmd/cli
 
 # Build CLI for all platforms
 cli-all:
 	mkdir -p bin
-	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-linux-amd64 cmd/cli/*.go
-	GOOS=darwin GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-amd64 cmd/cli/*.go
-	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-arm64 cmd/cli/*.go
-	GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-windows-amd64.exe cmd/cli/*.go
+	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-linux-amd64 ./cmd/cli
+	GOOS=darwin GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-amd64 ./cmd/cli
+	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-arm64 ./cmd/cli
+	GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-windows-amd64.exe ./cmd/cli
 
 # Build WASM module with size optimization (production)
 wasm:
-	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/recipe.wasm cmd/wasm/main.go
+	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/public/recipe.wasm ./cmd/wasm
 	@echo "WASM binary size:"
 	@ls -lh web/public/recipe.wasm 2>/dev/null || dir web\public\recipe.wasm
 
 # Build WASM module without optimization (development)
 wasm-dev:
-	GOOS=js GOARCH=wasm go build -o web/public/recipe.wasm cmd/wasm/main.go
+	GOOS=js GOARCH=wasm go build -o web/public/recipe.wasm ./cmd/wasm
 
 # Run all tests
 test:
@@ -67,12 +67,12 @@ profile-mem:
 web:
 	@echo "Building optimized web interface..."
 	@$(MAKE) wasm
-	cd web && npm run build
+	cd web && bun run build
 	@echo "Web build complete! Output: web/dist/"
 
 # Start web dev server
 web-dev:
-	cd web && npm run dev
+	cd web && bun run dev
 
 # Clean build artifacts
 clean:
@@ -80,7 +80,7 @@ clean:
 	rm -f coverage.out coverage.html
 	rm -f benchmarks.txt *.prof
 	rm -rf bin/
-	rm -f web/static/bundle.min.js web/static/bundle.min.js.map
+	rm -f web/public/recipe.wasm
 
 
 branding: ## Render branding assets (logo, OG image) via Remotion

@@ -55,10 +55,15 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 				opts.DensifyCurves = args[4].Bool()
 			}
 
-			outputBytes, err := converter.ConvertWithOptions(inputBytes, fromFormat, toFormat, opts)
+			outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, opts)
 			if err != nil {
 				reject.Invoke(err.Error())
 				return
+			}
+			if skipReason != "" {
+				if console := js.Global().Get("console"); console.Truthy() {
+					console.Call("warn", skipReason)
+				}
 			}
 
 			outputJS := js.Global().Get("Uint8Array").New(len(outputBytes))

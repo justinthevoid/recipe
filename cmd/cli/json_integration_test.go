@@ -11,28 +11,47 @@ import (
 
 // TestConvertJSONOutput tests single file conversion with JSON output
 func TestConvertJSONOutput(t *testing.T) {
-	// Build CLI
-	buildCmd := exec.Command("go", "build", "-o", "recipe-test.exe", ".")
+	// Keep build/output files outside the fixture tree. JSON is stdout; visible
+	// conversion-loss warnings are stderr and must not be merged into the JSON.
+	tmpDir := t.TempDir()
+	executable := filepath.Join(tmpDir, "recipe-test.exe")
+	buildCmd := exec.Command("go", "build", "-o", executable, ".")
 	buildCmd.Dir = "."
 	if err := buildCmd.Run(); err != nil {
 		t.Fatalf("failed to build CLI: %v", err)
 	}
-	defer os.Remove("recipe-test.exe")
-
-	// Use existing test file - use absolute path from project root
 	inputFile := filepath.Join("testdata", "xmp", "preset-1.xmp")
-
-	cmd := exec.Command("./recipe-test.exe", "convert", inputFile,
-		"--to", "np3", "--json", "--overwrite")
-	output, err := cmd.CombinedOutput()
+	sourceBefore, err := os.ReadFile(inputFile)
 	if err != nil {
-		t.Fatalf("convert with --json failed: %v\nOutput: %s", err, output)
+		t.Fatalf("read source fixture: %v", err)
 	}
-
-	// Parse JSON output
+	t.Cleanup(func() {
+		after, err := os.ReadFile(inputFile)
+		if err != nil || string(after) != string(sourceBefore) {
+			t.Error("JSON conversion changed its source fixture")
+		}
+	})
+	outputFile := filepath.Join(tmpDir, "converted.np3")
+	cmd := exec.Command(executable, "convert", inputFile,
+		"--to", "np3", "--json", "--output", outputFile)
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("convert with --json failed: %v\nstdout: %s\nstderr: %s", err, stdout.String(), stderr.String())
+	}
 	var result ConversionResult
-	if err := json.Unmarshal(output, &result); err != nil {
-		t.Fatalf("failed to parse JSON output: %v\nOutput: %s", err, output)
+	if err := json.Unmarshal([]byte(stdout.String()), &result); err != nil {
+		t.Fatalf("failed to parse JSON stdout: %v\nstdout: %s\nstderr: %s", err, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "NP3 conversion warning") {
+		t.Fatalf("expected conversion-loss warnings on stderr, got %q", stderr.String())
+	}
+	written, err := os.ReadFile(outputFile)
+	if err != nil || len(written) == 0 {
+		t.Fatalf("expected converted file in the isolated output directory: %v", err)
+	}
+	if result.Input != inputFile || result.Output != outputFile || result.FileSizeBytes != int64(len(written)) {
+		t.Fatalf("JSON file identity/size disagrees with conversion: %+v", result)
 	}
 
 	// Verify required fields
