@@ -1,0 +1,162 @@
+@font-face{font-family:Geist;src:url('/prototype/geist.woff2');font-weight:100 900;font-display:swap}
+.converter.H {
+  --paper:#f8f9fb;--ink:#17191e;--quiet:#5c626d;--wash:#fff;--rule:#dcdfe5;
+  --action:#2059cf;--display:Geist,sans-serif;--width:min(1088px,91%);
+  font:400 15px/1.5 var(--display);letter-spacing:-.015em;padding-bottom:68px;
+}
+.H header {width:100%;min-height:64px;background:#fff;padding:0 max(4.5vw,(100vw - 1192px)/2);gap:52px}
+.H header .brand {font-size:22px;gap:8px;font-weight:680}
+.H .mark {width:25px}
+.H nav {flex:1;gap:28px;font-size:14px}
+.H nav button,.H nav a {color:var(--quiet);min-height:44px}
+.H nav [aria-current] {color:var(--ink);text-decoration:none;position:relative}
+.H nav [aria-current]::after {content:"";position:absolute;bottom:-10px;left:0;right:0;height:2px;background:currentColor}
+.H nav a:first-of-type {margin-left:auto}
+.H nav a:last-child {border:1px solid var(--rule);border-radius:7px;min-height:34px;padding:0 12px;color:var(--ink)}
+.H :is(button,a):hover {text-decoration:none}
+.H :is(button,a):focus-visible {outline-offset:2px;outline-width:2px}
+.H .hy-convert {padding-top:clamp(26px,4.4vh,54px);overflow-wrap:anywhere}
+.H h1 {font-size:clamp(26px,2.3vw,34px);font-weight:620;letter-spacing:-.04em;line-height:1.18}
+.H h1:focus {outline:0}
+.H .hy-head {display:flex;justify-content:space-between;gap:14px;align-items:end;margin-bottom:22px}
+.H .hy-head p {margin-top:8px;max-width:none}
+.H .hy-head span,.H .hy-sub {color:var(--quiet);display:flex;align-items:center;gap:7px;font-size:14px}
+.H .hy-head span {white-space:nowrap}
+.H .hy-files {background:var(--wash);border:1px solid #d3d7de;border-radius:12px;overflow:hidden}
+.H .hy-pick,.H .hy-source,.H .hy-options,.H .hy-demos {display:flex;align-items:center;gap:18px;padding:20px 24px}
+.H .hy-pick b,.H .hy-source b {font-size:16px;font-weight:580}
+.H .hy-pick small,.H .hy-source small {display:block;color:var(--quiet);font-size:14px;margin-top:1px}
+.H .primary {font-weight:560;font-size:15px;min-height:46px;gap:10px;padding:12px 21px;flex:none}
+.H .primary:hover {background:#194bb3;filter:none}
+.H .hy-demos,.H .hy-options {background:#f1f3f6;border-top:1px solid var(--rule);color:var(--quiet);font-size:14px}
+.H .hy-demos {padding-block:3px;gap:20px}
+.H .hy-demos button {font-weight:550;color:var(--ink);gap:7px}
+.H .hy-demos button svg {color:var(--quiet)}
+.H .hy-demos button+button::before {content:"";height:15px;border-left:1px solid #c9ccd3;margin-right:13px}
+.H .hy-demos button:hover {color:var(--action)}
+.H .hy-source>button {margin-left:auto;width:40px;height:40px}
+.H .hy-source>svg {color:var(--quiet)}
+.H .hy-source>svg:nth-of-type(2) {margin-inline:18px}
+.H .hy-source>div {min-width:0}
+.H .hy-options {padding-block:14px}
+.H .hy-input {display:flex;align-items:center;gap:6px;border:1px solid #c6cad1;border-radius:7px;background:var(--wash);width:min(380px,45%);padding:0 12px}
+.H .hy-input:focus-within {outline:2px solid var(--action);outline-offset:1px}
+.H .hy-input span {flex:none;white-space:nowrap}
+.H .hy-input input {color:var(--ink);font:inherit;min-width:0;width:100%;background:none;border:0;outline:0;padding:10px 0}
+.H .hy-options button {margin-left:auto}
+.H .hy-alert {color:#952522;padding:16px 24px;margin:0;max-width:none}
+.H .hy-viewer {margin-top:24px;padding-bottom:14px}
+.H .hy-viewer figcaption {min-height:46px;margin-bottom:8px}
+.H .hy-caption {display:flex;align-items:center;gap:14px;font-size:18px;font-weight:610;letter-spacing:-.025em}
+.H .hy-caption span {font-size:13px;font-weight:440;letter-spacing:0;line-height:1.25;border-left:1px solid #c6cbd3;padding-left:14px}
+.H .hy-switch {display:flex;align-items:center;gap:3px;padding:3px;border-radius:8px;background:#e9ebef}
+.H .hy-switch button {border-radius:6px;min-height:32px;width:43px;color:#575f6e}
+.H .hy-switch button[aria-pressed=true] {background:#fff;box-shadow:0 1px 3px #14161921;color:var(--ink)}
+.H .hy-switch svg {width:19px}
+.H .hy-frame {position:relative;height:clamp(260px,calc(100svh - 558px),560px);overflow:hidden;border-radius:9px;background:#151619}
+.H .hy-frame img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+.H .hy-frame .hy-print {clip-path:inset(0 0 0 var(--divide));filter:brightness(.98) contrast(1.09) sepia(.32) saturate(1.16)}
+.H .paired img {width:calc(50% - 1px)}
+.H .paired .hy-print {clip-path:none;left:auto}
+.H .hy-tag {position:absolute;top:16px;left:16px;pointer-events:none;border-radius:5px;padding:4px 9px;font-size:13px;font-weight:510;color:white;background:#111318dc}
+.H .hy-tag:last-child {left:auto;right:16px}
+.H .hy-handle {position:absolute;left:var(--divide);top:0;bottom:0;width:2px;transform:translateX(-50%);background:white;box-shadow:0 1px 3px #1114}
+.H .hy-handle span {position:absolute;display:grid;place-items:center;left:50%;top:50%;transform:translate(-50%,-50%);height:38px;width:38px;border-radius:50%;background:white;box-shadow:0 2px 10px #1112}
+.H .hy-frame input {position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y}
+.H .hy-frame:has(:focus-visible) {outline:3px solid var(--action);outline-offset:3px}
+.H .hy-scenes {display:flex;align-items:center;justify-content:center;gap:26px;margin-top:10px}
+.H .hy-scenes button {gap:10px;color:var(--quiet);font-size:14px}
+.H .hy-scenes button[aria-pressed=true] {color:var(--ink);font-weight:570}
+.H .hy-scenes img {width:46px;height:30px;object-fit:cover;border-radius:3px}
+.H .hy-scenes [aria-pressed=true] img {outline:2px solid var(--action);outline-offset:2px}
+.H .hy-scenes button:hover img {filter:brightness(1.1)}
+.H footer {font-size:13px}
+.H .hy-report {display:grid;grid-template-columns:1.22fr 1fr;align-items:start;gap:52px;padding-block:28px}
+.H .hy-report>* {min-width:0}
+.H .hy-back {color:var(--quiet);font-size:14px;margin-bottom:8px}
+.H .hy-settings {margin-bottom:24px}
+.H .hy-settings h2 {font-size:17px;font-weight:600;margin-bottom:10px}
+.H .hy-settings h2:not(:first-child) {margin-top:24px}
+.H .hy-settings>div {display:flex;gap:10px;align-items:center;border-block-start:1px solid var(--rule);padding:10px 0;font-size:14px;font-weight:510}
+.H .hy-settings>div svg {color:var(--quiet)}
+.H .hy-settings>div small {font-size:14px;font-weight:400;color:var(--quiet);margin-left:auto;text-align:right}
+.H .hy-settings p,.H .hy-quiet {font-size:14px}
+.H .hy-report .guide {padding:24px;border:1px solid var(--rule);border-radius:12px;background:white}
+.H .hy-report h2 {font-size:18px}
+.H .hy-report .guide ol {font-size:15px}
+.H .hy-report .guide summary {font-size:14px}
+.H .hy-report [role=tablist] {font-size:14px}
+.H .hy-report [role=tab] {font-weight:510}
+@media(min-width:1000px) {
+  .H .hy-files:has(.hy-pick){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .H .hy-demos {display:grid;grid-template-columns:auto auto;gap:0 18px;padding:0 24px;border:0;border-left:1px solid var(--rule);background:none}
+  .H .hy-demos span {grid-column:span 2;font-size:13px;margin-bottom:-5px}
+  .H .hy-alert {width:100%}
+  .H .hy-files:has(.hy-pick)+.hy-viewer .hy-frame {height:clamp(300px,calc(100svh - 481px),560px)}
+}
+@media(max-width:960px) {
+  .H header {gap:22px}
+  .H nav {gap:16px}
+  .H .hy-head {display:block}
+  .H .hy-head span {margin-top:12px}
+  .H .hy-report {gap:24px}
+}
+@media(max-width:780px) {
+  .H header {min-height:56px}
+  .H nav.open {margin:0 16px}
+  .H nav a:first-of-type {margin-left:0}
+  .H nav [aria-current]::after {content:none}
+  .H .mobile-menu {font-size:14px}
+  .H .mobile-menu svg {width:19px}
+  .H .hy-head {margin-bottom:14px;display:contents}
+  .H .hy-head p {font-size:14px;line-height:1.45;margin-top:6px}
+  .H .hy-head span {order:2;align-self:center;font-size:13px;margin-top:10px}
+  .H .hy-convert {display:flex;flex-direction:column;padding-top:22px}
+  .H .hy-files {order:1;margin-top:16px}
+  .H .hy-viewer {order:3;margin-top:15px}
+  .H .hy-pick {padding:15px;gap:13px}
+  .H .hy-pick b {font-size:14px;font-weight:470;color:var(--quiet);display:block;line-height:1.4}
+  .H .hy-pick small,.H .hy-pick b span {display:none}
+  body:has(.converter.H.review){background:#f8f9fb}
+  .converter.H.review{height:calc(100dvh - 66px - env(safe-area-inset-bottom));min-height:0;overflow:auto;padding-bottom:8px}
+  .H .primary {font-size:14px;padding:12px 15px;min-height:44px}
+  .H .hy-demos {padding:10px 14px 1px;display:grid;grid-template-columns:auto auto;gap:0;justify-content:space-between}
+  .H .hy-demos span {grid-column:span 2;font-size:13px}
+  .H .hy-demos button {font-size:14px;gap:5px}
+  .H .hy-demos button+button::before {content:none}
+  .H .hy-frame {height:clamp(204px,29svh,340px)}
+  .H .hy-caption {display:block;font-size:17px}
+  .H .hy-caption span {padding:0;border:0}
+  .H .hy-switch button {min-height:38px}
+  .H .hy-tag {top:11px;left:11px}
+  .H .hy-tag:last-child {right:11px}
+  .H .hy-scenes {gap:0;justify-content:space-between;margin-top:14px}
+  .H .hy-scenes button {font-size:12px;gap:6px;flex-direction:column}
+  .H .hy-scenes img {width:78px;height:40px}
+  .H .hy-source,.H .hy-options {padding:12px 14px;gap:10px}
+  .H .hy-source>svg:first-child {display:none}
+  .H .hy-source>svg:nth-of-type(2) {margin:0}
+  .H .hy-source b {font-size:14px}
+  .H .hy-source small {font-size:12px;line-height:1.35}
+  .H .hy-source>button {width:30px;flex:none}
+  .H .hy-options {display:grid;grid-template-columns:auto 1fr}
+  .H .hy-options button {grid-column:span 2;width:100%}
+  .H .hy-input {width:100%;min-width:0;font-size:16px}
+  .H .hy-files:has(form)+.hy-viewer .hy-frame {height:clamp(178px,23svh,330px)}
+  .H .hy-report {grid-template-columns:1fr;gap:20px;padding-top:20px}
+  .H .hy-report .guide {padding:18px}
+  .H .hy-back {align-self:start}
+  .H .hy-settings>div {display:grid;grid-template-columns:18px 1fr;gap:3px 10px}
+  .H .hy-settings>div small {grid-column:2;text-align:left;margin:0}
+  .H .hy-sub {display:block}
+  .H .hy-sub svg {vertical-align:middle}
+}
+@media(max-width:365px) {
+  .H .hy-demos {display:flex;flex-wrap:wrap;justify-content:start;gap:0 10px}
+  .H .hy-demos span {width:100%}
+  .H .hy-demos button {font-size:13px}
+  .H .hy-pick {flex-direction:column;gap:7px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .H button,.H .hy-scenes img {transition:background-color .14s ease,color .14s ease,filter .14s ease}
+}

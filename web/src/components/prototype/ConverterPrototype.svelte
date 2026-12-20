@@ -1,21 +1,25 @@
 <script lang="ts">
-  // Three throwaway directions for the existing / route. Switch with ?variant=A|B|C.
+  // Four throwaway directions for the existing / route. Switch with ?variant=A|B|C|H.
   import { tick, onDestroy } from 'svelte';
   import { ArrowRight, ArrowLeft, ArrowUpRight, FolderOpen, LockKeyhole, ChevronRight, Download, X, Menu, ChevronsLeftRight, Camera, Image, Check, CircleAlert } from '@lucide/svelte';
-  import { run } from './convert';
+  import { run, inspect, convertPreset, type Preset } from './convert';
+  import HybridConverter from './HybridConverter.svelte';
   import Guide from './Guide.svelte';
   import PrototypeSwitcher from './PrototypeSwitcher.svelte';
   import './prototype.css';
+  import './hybrid.css';
 
-  let variant = $state<'A'|'B'|'C'>('A');
+  let variant = $state<'A'|'B'|'C'|'H'>('A');
   const scenes = [
     {image:'dusk', title:'Evening light', alt:'Pink clouds catching the light above the Dolomites', note:'In low sun, ease back on saturation to keep the pink in the clouds.'},
     {image:'street', title:'Overcast streets', alt:'Colorful hillside buildings in San Francisco', note:'Flat light leaves room for contrast. Use the white facades to judge the warmth of the shadows.'},
     {image:'snow', title:'Winter sun', alt:'Snowy peaks below a clear blue sky', note:'Expose for the snow. Keep enough detail in the shadows to separate the ridges.'}
   ];
   let index = $state(0), split = $state(43), busy = $state(false), drag = $state(false), menu = $state(false);
+  let pending = $state<Preset>(), filename = $state('');
   let error = $state(''), info = $state(''), guideNikon = $state(true);
-  let dialog:HTMLDialogElement, file:HTMLInputElement, title:HTMLHeadingElement, picker:HTMLButtonElement;
+  let dialog:HTMLDialogElement, file:HTMLInputElement;
+  let title=$state<HTMLHeadingElement>(), picker=$state<HTMLButtonElement>();
   let result = $state<Awaited<ReturnType<typeof run>>>();
   const studio = import.meta.env.PUBLIC_STUDIO_URL || 'http://127.0.0.1:18432/studio/';
   function show(text:string) {
@@ -26,19 +30,35 @@
   function clear() {
     if(result) URL.revokeObjectURL(result.url);
     result=undefined;
+    pending=undefined;
     error='';
   }
   onDestroy(clear);
   async function reset() {
     clear(); menu=false;
     await tick();
-    window.scrollTo(0,0); picker?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+    document.querySelector('.converter')?.scrollTo(0,0);
+    picker?.focus({preventScroll:true});
   }
   async function convert(input?: File | 'np3' | 'xmp') {
-    if(!input || busy) return;
-    clear(); busy=true;
+    if(busy || (!input && !pending)) return;
+    if(input) clear();
+    error=''; busy=true;
     try {
-      result=await run(input);
+      if(input && variant==='H') {
+        pending=await inspect(input);
+        filename=pending.filename.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]/g,'-').slice(0,100);
+        await tick();
+        document.querySelector<HTMLInputElement>('#hy-name')?.focus({preventScroll:true});
+        return;
+      }
+      if(input) result=await run(input);
+      else if(pending) {
+        const output=await convertPreset(pending);
+        result={...output,download:filename.trim()+'.'+pending.target};
+        pending=undefined;
+      }
       await tick();
       window.scrollTo(0,0);
       document.querySelector('.converter')?.scrollTo(0,0);
@@ -194,10 +214,13 @@
   </main>
 {/snippet}
 
-<div class={'converter '+variant} class:review={result && import.meta.env.DEV}>
+<div class={'converter '+variant} class:review={(result || variant==='H') && import.meta.env.DEV}>
   <input hidden type="file" bind:this={file} accept=".np3,.xmp" onchange={()=>{void convert(file.files?.[0]);file.value=''}}/>
   {@render header()}
-  {#if result}{@render output(result)}
+  {#if variant==='H'}
+    <HybridConverter {scenes} bind:index bind:split {busy} {error} {result} {pending} bind:filename
+      choose={()=>file.click()} sample={convert} finish={()=>convert()} {reset} bind:title bind:picker/>
+  {:else if result}{@render output(result)}
   {:else if variant==='A'}{@render VariantA()}
   {:else if variant==='B'}{@render VariantB()}
   {:else}{@render VariantC()}{/if}

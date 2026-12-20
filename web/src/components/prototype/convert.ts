@@ -29,7 +29,7 @@ const labels: Record<string, string> = {
 function active(value: unknown): boolean {
   return value && typeof value === 'object' ? Object.values(value).some(active) : Boolean(value);
 }
-export async function run(input: File | 'np3' | 'xmp') {
+export async function inspect(input: File | 'np3' | 'xmp') {
   if (typeof input !== 'string' && input.size > 4 * 1024 * 1024)
     throw Error('Choose a single preset smaller than 4 MB. Photos and packs won’t work here.');
   await (ready ??= initWasm());
@@ -46,6 +46,17 @@ export async function run(input: File | 'np3' | 'xmp') {
     /crs:PresetType\s*=\s*['"](?!Normal)/.test(xml)))
     throw Error('This looks like a photo sidecar or profile. Export a single preset from Lightroom’s Presets panel.');
   const before = await wasmExtractFullRecipe(bytes, source);
+  return { bytes, source, target, filename, xml, before, nikon };
+}
+
+export type Preset = Awaited<ReturnType<typeof inspect>>;
+
+export async function run(input: File | 'np3' | 'xmp') {
+  return convertPreset(await inspect(input));
+}
+
+export async function convertPreset(preset: Preset) {
+  const { bytes, source, target, filename, xml, before, nikon } = preset;
   const {data} = await convertFile(bytes, source, target, filename);
   const after = await wasmExtractFullRecipe(data, target);
   const same: string[] = [], changed: string[] = [], missing: string[] = [];

@@ -2,7 +2,7 @@
   let {nikon, name = 'your preset'}: {nikon:boolean; name?:string} = $props();
   const apps = ['Lightroom', 'Classic', 'Camera Raw'];
   let current = $state(0);
-  let tabs: HTMLButtonElement[] = [];
+  let tabs = $state<HTMLButtonElement[]>([]);
 </script>
 
 <section class="guide">

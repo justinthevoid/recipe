@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  type Variant = 'A' | 'B' | 'C';
+  type Variant = 'A' | 'B' | 'C' | 'H';
   let { variant = $bindable<Variant>('A') }: {variant: Variant} = $props();
-  const labels = { A: 'Neutral workbench', B: 'Photographic catalogue', C: 'Contact sheet' };
+  const labels = { A: 'Neutral workbench', B: 'Photographic catalogue', C: 'Contact sheet', H: 'Hybrid' };
   const keys = Object.keys(labels) as Variant[];
 
   onMount(() => {
