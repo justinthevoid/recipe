@@ -4,7 +4,7 @@ The public site at [recipe.shuttercoach.app](https://recipe.shuttercoach.app) us
 
 ## Build
 
-Use Bun, Node 24, stable Rust and the WebAssembly target. Start at the repository root.
+Use Bun, Node 24, Rust and the WebAssembly target. The website workflow and Cloudflare Pages both use Rust 1.100.1. Start at the repository root.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -36,12 +36,12 @@ Leave `DONATE_URL` unset to hide the donation link. Set it to the full HTTPS don
 
 ## Content and assets
 
-Camera support, sources and the seven guides live in `src/content`. Use a single level-one heading and relative Markdown links. The template resolves those links and renders standalone `[IMAGE: description]` markers as illustration placeholders. Add new guides to the index in `src/pages/guides`.
+Camera support, sources and the seven guides live in `src/content`. Use a single level-one heading and relative Markdown links. The template resolves those links. Standalone `[IMAGE: description]` markers appear as illustration placeholders in development only. Production builds omit them. Add new guides to the index in `src/pages/guides`.
 
-The comparison uses a sample filter and three CC0 images. Credits and source links are on [Open source](src/pages/open-source.astro). The Latin variable fonts Bricolage Grotesque and Hanken Grotesk ship with their SIL Open Font Licenses in `public/fonts`. The Go license for code adapted in Rust is included in `public/GO-LICENSE.txt`.
+The comparison uses a sample filter and three CC0 images. Credits and source links are on [Open source](src/pages/open-source.astro). The Latin variable fonts Bricolage Grotesque and Hanken Grotesk ship with their SIL Open Font Licenses in `static/fonts`. The Go license for code adapted in Rust is included in `static/GO-LICENSE.txt`.
 
 The website workflow builds and tests pull requests. Only a push to main can run its deployment step.
 
 ## Cloudflare Pages
 
-The Git-connected Pages project uses the same build with output directory `web/dist`. In a Pages Linux build, `scripts/pages-rust.mjs` provisions Rust 1.100.1 and the wasm32 target in the disposable builder using a checksum-pinned rustup installer. This step runs only under `CF_PAGES=1`. The wrapper excludes the obsolete Go binary that the previous dashboard command generates. The preferred dashboard command is `bun install --frozen-lockfile && bun run build` from the repository root.
+The Git-connected Pages project uses the same build with output directory `web/dist`. In a Pages Linux build, `scripts/pages-rust.mjs` provisions Rust 1.100.1 and the wasm32 target in the disposable builder using a checksum-pinned rustup installer. This step runs only under `CF_PAGES=1`. Astro publishes files from `static/`, keeping the golden fixture and legacy Go build output in `public/` out of the site. The preferred dashboard command is `bun install --frozen-lockfile && bun run build` from the repository root.

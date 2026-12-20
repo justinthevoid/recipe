@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { report, validate, validName } from "../lib/conversion";
+import { inspect, report, validate, validName } from "../lib/conversion";
 import { start } from "../lib/engine";
 import Converter from "./Converter.svelte";
 
@@ -79,6 +79,23 @@ it("returns to the picker if conversion fails", async () => {
 	await fireEvent.click(await screen.findByRole("button", { name: "Convert to NP3" }));
 	expect((await screen.findByRole("alert")).textContent).toContain("couldn’t be converted");
 	expect(URL.createObjectURL).not.toHaveBeenCalled();
+});
+
+it.each([
+	['crs:Name="Camera look"', ""],
+	['crs:Name="Camera look" crs:CameraProfile="Camera Neutral"', ""],
+	['crs:PresetType="Look"', "<crs:Name>Profile</crs:Name>"],
+	['crs:Name="Profile"', '<crs:Look><rdf:Description crs:PresetType="Normal"/></crs:Look>'],
+	['crs:PresetType="Normal" crs:RawFileName="scene.nef"', ""],
+])("rejects a profile or sidecar before reading settings: %s", async (attributes, body) => {
+	const xml = `<x:xmpmeta xmlns:x="adobe:ns:meta/">
+	  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+	    <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" ${attributes}>${body}</rdf:Description>
+	  </rdf:RDF>
+	</x:xmpmeta>`;
+	const file = new File([xml], "camera.xmp");
+	await expect(inspect(file, engine)).rejects.toThrow("sidecar or profile");
+	expect(engine.extractFullRecipe).not.toHaveBeenCalled();
 });
 
 it("compares active settings and flags masks separately", () => {

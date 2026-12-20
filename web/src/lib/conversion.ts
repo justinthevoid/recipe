@@ -32,6 +32,15 @@ export function validate(input: Input) {
 		throw Error("Choose one non-empty preset up to 4 MB.");
 }
 
+function isAdjustment(key: string) {
+	return (
+		/^(Exposure|Contrast|Highlights|Shadows|Whites|Blacks|Clarity)2012$/.test(key) ||
+		/^(Vibrance|Saturation|Sharpness|Tint|Temperature|Texture|Dehaze)$/.test(key) ||
+		/^(ToneCurvePV2012|ColorGrade|SplitToning|Parametric)/.test(key) ||
+		/^(Hue|Saturation|Luminance)Adjustment/.test(key)
+	);
+}
+
 // An XMP container may also hold photo edits or a camera profile.
 function checkXmp(data: Uint8Array) {
 	const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), "application/xml");
@@ -40,13 +49,25 @@ function checkXmp(data: Uint8Array) {
 		"http://www.w3.org/1999/02/22-rdf-syntax-ns#",
 		"Description",
 	)[0];
-	const field = (key: string) =>
-		description?.getAttributeNS(ns, key) ??
-		description?.getElementsByTagNameNS(ns, key)[0]?.textContent?.trim();
-	const type = field("PresetType");
 	if (doc.querySelector("parsererror") || !description)
 		throw Error("This XMP is damaged or incomplete. Export the preset again.");
-	if (type ? type !== "Normal" : !field("Name") || field("RawFileName")) {
+
+	// Profiles can have a Name too. Only the outer description identifies the
+	// file, even when it contains nested Camera Raw settings.
+	const fields = Array.from(description.children).filter((child) => child.namespaceURI === ns);
+	const field = (key: string) =>
+		description.getAttributeNS(ns, key) ??
+		fields.find((child) => child.localName === key)?.textContent?.trim();
+	// The untyped golden preset has a name and tone adjustments. A name
+	// alone, or a name with only profile metadata, is ambiguous.
+	const type = field("PresetType");
+	const legacyPreset =
+		type == null &&
+		field("Name")?.trim() &&
+		[...description.attributes, ...fields].some(
+			(node) => node.namespaceURI === ns && isAdjustment(node.localName),
+		);
+	if (field("RawFileName") || (type !== "Normal" && !legacyPreset)) {
 		throw Error(
 			"This looks like a photo sidecar or profile. Export a single preset from Lightroom’s Presets panel.",
 		);

@@ -19,6 +19,9 @@ export async function articleHtml(article: (typeof articles)[number]) {
 			const url = new URL(`${path}/`, `https://recipe.shuttercoach.app/${article.slug}.md`);
 			return `href="${url.pathname}${hash ?? ""}"`;
 		})
-		.replace(/<p>\[IMAGE: (.*?)\]<\/p>/g, "<figure><figcaption>$1</figcaption></figure>")
+		.replace(
+			/<p>\[IMAGE: (.*?)\]<\/p>/g,
+			import.meta.env.DEV ? "<figure><figcaption>$1</figcaption></figure>" : "",
+		)
 		.replaceAll("<table>", '<table tabindex="0">');
 }

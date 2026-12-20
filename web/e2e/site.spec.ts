@@ -57,9 +57,10 @@ for (const [width, height] of [
 
 for (const [source, target, input] of [
 	["xmp", "np3", "src/lib/alpine.xmp"],
+	["xmp", "np3", "../cmd/goldengen/testdata/canonical.xmp"],
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
-	test(`${source} conversion matches Go CLI`, async ({ page }, info) => {
+	test(`${source} conversion matches Go CLI for ${input}`, async ({ page }, info) => {
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
@@ -111,6 +112,7 @@ for (const [source, target, input] of [
 }
 
 test("Check the static routes, links and narrow layouts", async ({ page, request }) => {
+	expect((await request.get("/demo-preset.np3")).status()).toBe(404);
 	const index = await (await request.get("/sitemap-index.xml")).text();
 	expect(index).toContain(`<loc>${site}/sitemap-0.xml</loc>`);
 	const xml = await (await request.get("/sitemap-0.xml")).text();
@@ -146,6 +148,7 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		}
 		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
 		await expect(page.locator("body")).not.toContainText("[IMAGE:");
+		await expect(page.locator("article figure:not(:has(img))")).toHaveCount(0);
 		ids.set(
 			route,
 			await page.locator("[id]").evaluateAll((elements) => elements.map((el) => el.id)),
@@ -184,7 +187,12 @@ test("Recover from wrong files and convert a sample at 320px", async ({ page }) 
 	const picker = page.locator("input[type=file]");
 	const sidecar =
 		'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:RawFileName="scene.nef"/></rdf:RDF></x:xmpmeta>';
+	const profile = sidecar.replace(
+		'crs:RawFileName="scene.nef"',
+		'crs:Name="Camera look" crs:CameraProfile="Camera Neutral"',
+	);
 	for (const [name, data, tip] of [
+		["profile.xmp", profile, "profile"],
 		["pack.zip", "pack", "Unzip"],
 		["broken.np3", "broken", "couldn’t read"],
 		["scene.xmp", sidecar, "sidecar"],
