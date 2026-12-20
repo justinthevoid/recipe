@@ -37,3 +37,7 @@ Camera support, sources and the seven guides live in `src/content`. Use a single
 The comparison uses a sample filter and three CC0 images. Credits and source links are on [Open source](src/pages/open-source.astro). The Latin variable fonts Bricolage Grotesque and Hanken Grotesk ship with their SIL Open Font Licenses in `public/fonts`. The Go license for code adapted in Rust is included in `public/GO-LICENSE.txt`.
 
 The website workflow builds and tests pull requests. Only a push to main can run its deployment step.
+
+## Cloudflare Pages
+
+The Git-connected Pages project uses the same build with output directory `web/dist`. In a Pages Linux build, `scripts/pages-rust.mjs` provisions Rust 1.100.1 and the wasm32 target in the disposable builder using a checksum-pinned rustup installer. This step runs only under `CF_PAGES=1`. The wrapper excludes the obsolete Go binary that the previous dashboard command generates. The preferred dashboard command is `bun install --frozen-lockfile && bun run build` from the repository root.
