@@ -563,7 +563,7 @@ func TestFlattenCurves(t *testing.T) {
 
 	t.Run("flattenCurvesToBasicParams preserves non-default XMP splits", func(t *testing.T) {
 		// XMP-sourced recipes may carry user-edited splits (e.g. preset-1.xmp uses
-		// 22/53/75). Flattening must not silently overwrite them.
+		// 19/46/79). Flattening must not silently overwrite them.
 		recipe := &models.UniversalRecipe{
 			ToneCurveShadows:        -10,
 			ToneCurveDarks:          -5,

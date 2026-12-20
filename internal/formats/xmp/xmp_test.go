@@ -514,6 +514,32 @@ func TestParseComprehensive(t *testing.T) {
 	}
 }
 
+func TestSyntheticFixtureCurves(t *testing.T) {
+	for _, tc := range []struct {
+		path string
+		want [4]int
+	}{
+		{"testdata/preset-1.xmp", [4]int{2, 2, 2, 2}},
+		{"testdata/preset-4.xmp", [4]int{7, 5, 5, 5}},
+		{"testdata/preset-5.xmp", [4]int{2, 2, 2, 2}},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			data, err := os.ReadFile(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := Parse(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := [4]int{len(r.PointCurve), len(r.PointCurveRed), len(r.PointCurveGreen), len(r.PointCurveBlue)}
+			if got != tc.want {
+				t.Errorf("master, red, green, blue point counts = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 // TestParseAllParameters validates all 50+ parameters are correctly extracted
 func TestParseAllParameters(t *testing.T) {
 	data, err := os.ReadFile("testdata/preset-4.xmp")
