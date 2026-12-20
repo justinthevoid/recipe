@@ -1,0 +1,104 @@
+{
+  "aqua": {
+    "hue": 1,
+    "luminance": 65,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": -10,
+    "luminance": 25,
+    "saturation": -10
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": -5,
+  "colorGrading": {
+    "balance": 5,
+    "blending": 45,
+    "highlights": {
+      "brightness": -40,
+      "chroma": 10,
+      "hue": 80
+    },
+    "midtone": {
+      "brightness": 5,
+      "chroma": 15,
+      "hue": 45
+    },
+    "shadows": {
+      "brightness": -8,
+      "chroma": 7,
+      "hue": 255
+    }
+  },
+  "description": "TEST",
+  "green": {
+    "hue": -25,
+    "luminance": 20,
+    "saturation": -30
+  },
+  "magenta": {
+    "hue": 20,
+    "luminance": 0,
+    "saturation": 15
+  },
+  "midRangeSharpening": 7.5000000000000000e-01,
+  "name": "FLEDramaSCrvR-05 ",
+  "orange": {
+    "hue": 0,
+    "luminance": -15,
+    "saturation": 40
+  },
+  "pointCurve": [
+    {
+      "input": 35,
+      "output": 80
+    },
+    {
+      "input": 69,
+      "output": 120
+    },
+    {
+      "input": 105,
+      "output": 150
+    },
+    {
+      "input": 134,
+      "output": 175
+    },
+    {
+      "input": 168,
+      "output": 200
+    },
+    {
+      "input": 198,
+      "output": 230
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": -20,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 12,
+    "luminance": 2,
+    "saturation": 5
+  },
+  "saturation": 2,
+  "sharpness": 62,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "yellow": {
+    "hue": -25,
+    "luminance": 19,
+    "saturation": 15
+  }
+}

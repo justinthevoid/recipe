@@ -1,0 +1,23 @@
+name: Rust core parity
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check Go goldens
+        run: |
+          go run ./cmd/goldengen
+          git diff --exit-code -- testdata/golden
+          # Root testdata is ignored. Catch newly generated files too.
+          test -z "$(git ls-files --others -- testdata/golden)"
+      - name: Compare Rust with Go
+        run: cargo +stable test --locked --manifest-path crates/Cargo.toml -- --nocapture

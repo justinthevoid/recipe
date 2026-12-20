@@ -1,0 +1,1172 @@
+[
+  {
+    "input": {
+      "path": "cmd/cli/testdata/np3/preset-1.np3",
+      "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
+    },
+    "model": {
+      "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.json",
+      "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.roundtrip.np3",
+      "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+    },
+    "converted": {
+      "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
+      "sha256": "4e755d7f154d38ffac63eae7c586cdec33af497f8e9fbe9e84355a08ce3b78b3"
+    }
+  },
+  {
+    "input": {
+      "path": "cmd/cli/testdata/xmp/preset-1.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    },
+    "model": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.json",
+      "sha256": "bd177681dddd4ea97464426f1a86109cec049398d5d6703e5b546a2ae8554d86"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.roundtrip.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    },
+    "converted": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
+      "sha256": "02ec0e0656dd6642f2b944fe48d340b1909f15b8b3ede9f1ae2ec9550ef05d1f"
+    }
+  },
+  {
+    "input": {
+      "path": "cmd/cli/testdata/xmp/preset-1.xmp",
+      "sha256": "aeb7d431ebdc007e8fa7ccd64924b3d3d9ca016b8a7163e9b9de5cdd244acfad"
+    },
+    "model": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.json",
+      "sha256": "16ece7ba3b125e5a889c9eff1caab1cc049247082da8d99de2695e6a898f98a5"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.roundtrip.xmp",
+      "sha256": "3ef3c9544d1d4ccb0b978216ee05f19dc4bb00169f67f658e9b1f431911deffc"
+    },
+    "converted": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    }
+  },
+  {
+    "input": {
+      "path": "cmd/cli/testdata/xmp/preset-2.xmp",
+      "sha256": "c46321951423c377dce529d168870ff32e5ee9194c217b756b7732abe96f1605"
+    },
+    "model": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-2.xmp.json",
+      "sha256": "1acc7553bc1670745bd72fc43a65d2ee345647b6abe40676e8e327d03bbf4d58"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-2.xmp.roundtrip.xmp",
+      "sha256": "1af601368b3b5e441777d639614c75b88e2e6497b36e39536d0bed1da9f64701"
+    },
+    "converted": {
+      "path": "testdata/golden/cmd/cli/testdata/xmp/preset-2.xmp.converted.np3",
+      "sha256": "f7eac51ab99b0fb2167e4b8b5ee150906709cc59fc116efbc59ab85c0cf28af6"
+    }
+  },
+  {
+    "input": {
+      "path": "cmd/np3tool/testdata/preset-1.np3",
+      "sha256": "a3ad995645738470121695c83748f7bb0adac32d35c753b72535319d3d6005c1"
+    },
+    "model": {
+      "path": "testdata/golden/cmd/np3tool/testdata/preset-1.np3.json",
+      "sha256": "446122386827b4e68fc7e017977c43608f8852b2cc805ce92ed1b4af8aa3dee9"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/cmd/np3tool/testdata/preset-1.np3.roundtrip.np3",
+      "sha256": "adfe80c07ce553ed0f45ffdccacc979ca9d5595071c900954caff4b748caa027"
+    },
+    "converted": {
+      "path": "testdata/golden/cmd/np3tool/testdata/preset-1.np3.converted.xmp",
+      "sha256": "e1bec7a48ebd9998b4726e559d534106fda425126723179bafa7a464beda8cf5"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/np3/preset-1.np3",
+      "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.json",
+      "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.roundtrip.np3",
+      "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
+      "sha256": "4e755d7f154d38ffac63eae7c586cdec33af497f8e9fbe9e84355a08ce3b78b3"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/np3/preset-2.np3",
+      "sha256": "eed2973bd97157cffda2b8aef533a0901a5f10b7709eba215e21c5cef36fa10f"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-2.np3.json",
+      "sha256": "0594cc66a608c2e848fd87dad4567d45139163b01bd936a2ba920f7417674b83"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-2.np3.roundtrip.np3",
+      "sha256": "d1fa4d50f85d86ece21bbc89a30c3f28235b6d1854235b425c6c1dbbf039259b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-2.np3.converted.xmp",
+      "sha256": "5d17af581f38434adaa4a08adab22f98c72354de35db28eef494d3c83d498f5d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/np3/preset-3.np3",
+      "sha256": "a3ad995645738470121695c83748f7bb0adac32d35c753b72535319d3d6005c1"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-3.np3.json",
+      "sha256": "446122386827b4e68fc7e017977c43608f8852b2cc805ce92ed1b4af8aa3dee9"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-3.np3.roundtrip.np3",
+      "sha256": "adfe80c07ce553ed0f45ffdccacc979ca9d5595071c900954caff4b748caa027"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-3.np3.converted.xmp",
+      "sha256": "e1bec7a48ebd9998b4726e559d534106fda425126723179bafa7a464beda8cf5"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/np3/preset-4.np3",
+      "sha256": "4ff8065d64470a8f8e71cd6dc12f888c13a43ddda05e8b8a4fd57f69112a706d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-4.np3.json",
+      "sha256": "13a152d28181bb333a59a36fe56bb2c912b694219c87b433f027ab20d9a45f39"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-4.np3.roundtrip.np3",
+      "sha256": "9745b603468d1e283cc3cfa5bd959048ba1ce88ae902bd3fe2bf93c0fac8e467"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/np3/preset-4.np3.converted.xmp",
+      "sha256": "5293dd22086a935e283ede4d3b51013fd79bf132e468a1137f378dd9c48ac088"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/xmp/preset-1.xmp",
+      "sha256": "aeb7d431ebdc007e8fa7ccd64924b3d3d9ca016b8a7163e9b9de5cdd244acfad"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.json",
+      "sha256": "16ece7ba3b125e5a889c9eff1caab1cc049247082da8d99de2695e6a898f98a5"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.roundtrip.xmp",
+      "sha256": "3ef3c9544d1d4ccb0b978216ee05f19dc4bb00169f67f658e9b1f431911deffc"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/xmp/preset-2.xmp",
+      "sha256": "c46321951423c377dce529d168870ff32e5ee9194c217b756b7732abe96f1605"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-2.xmp.json",
+      "sha256": "1acc7553bc1670745bd72fc43a65d2ee345647b6abe40676e8e327d03bbf4d58"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-2.xmp.roundtrip.xmp",
+      "sha256": "1af601368b3b5e441777d639614c75b88e2e6497b36e39536d0bed1da9f64701"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-2.xmp.converted.np3",
+      "sha256": "f7eac51ab99b0fb2167e4b8b5ee150906709cc59fc116efbc59ab85c0cf28af6"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/converter/testdata/xmp/preset-3.xmp",
+      "sha256": "c4b8d55e058cebd0c8c8059a97bc2a58fa87d34d0042a84674d9d45e3c711eb1"
+    },
+    "model": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.json",
+      "sha256": "15cff25405c4cfba28bb7c3c2805f877b9c072a8d12608b78c80a694daf1b6ae"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.roundtrip.xmp",
+      "sha256": "7a1097e18e777c015f8859ac582066a2d51b0359cf2bc963768e0a4914e74b5d"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
+      "sha256": "cd7a53e1348d1250238ecadbdb57c4e8c87b2cd6412843959b21e329c43865e1"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/bi0-curve-offset.np3",
+      "sha256": "5ddc1e0cd4c2ebdc595cde744e51fbd4d777c25dbd0deada66b24d58be076144"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/bi0-curve-offset.np3.json",
+      "sha256": "bd769a9d8f4d27ce902e2bd2c0b5fb0188dc5cf88cade6562f4360dc3875a3ea"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/bi0-curve-offset.np3.roundtrip.np3",
+      "sha256": "82f56ff7503c1692ac8dac9bf1790077cba74a34d379c547d735d2847dc07ca9"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/bi0-curve-offset.np3.converted.xmp",
+      "sha256": "4b054e3c5f635cedf97a605e25104fa9bd63d99fc0525953eaeba6ff1090691d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3",
+      "sha256": "3ef366f96a128cdbd0af7b202eff2ae01af0f858d4ec0d8b58e5447ae0e99492"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.json",
+      "sha256": "578cf03a6ed61a654de496b5dac3e9a99c730fc69dbe944cdca8f0cab07a1a92"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.roundtrip.np3",
+      "sha256": "6aef47db2512bf03694efd7ed24558c01bee9747dd363b35f0c8342cc3724058"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
+      "sha256": "932cf697daae700d911717d85c32ece40d50ddac6fe888c58aae952bac489279"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3",
+      "sha256": "7e844aecdfab4f6225423416133054ac49375849d2bf145c69f4e1ed9f1ac43c"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.json",
+      "sha256": "b98329602fcb44f999ad580a516ec5b30090f9f875c2d9b79d7091b91349c9a1"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.roundtrip.np3",
+      "sha256": "137cbb1e966ce7b81ec3c5491b5efdd2aa5cdd54a71b2abb4deed322a900368c"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3.converted.xmp",
+      "sha256": "0ad4cbfc5cedffdbef4ac9c172ec0227dedb8c2df57a82c6aa2b453a46a85440"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-05.NP3",
+      "sha256": "f68bb181cefb4350060d163f045e2d5d37c3ad348c268cbd5b05421f8542bfec"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-05.NP3.json",
+      "sha256": "f1e6e670bd8c65a794a527fcd5a29e03867af85a617d257e505faa7d0375f99d"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-05.NP3.roundtrip.np3",
+      "sha256": "3cbfb3fba9922581517878c4dd98d2cb32fe2f3d72358af661e10ad990063655"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-05.NP3.converted.xmp",
+      "sha256": "0375d051401c85399667f44297d68be10ebcfa1f4bbe86ebd1c6f010928e1110"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3",
+      "sha256": "e718f155f37b4a6c73b67d3bbd8092b808f97d7bf7c863ebbf9d210da5c50b75"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.json",
+      "sha256": "03d49a28592877f3cc0a9d5fb6780208f87cc2cc63b7efcbcc19aa182387c4ac"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.roundtrip.np3",
+      "sha256": "f76d6a3d8b0ff075323d175d597e4b88e2da2d4ac907ed786e2ba3098419377c"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
+      "sha256": "0acad9f4e3a4a529f831d99baffbade72afed156938ead06d2f46dd5bb5e0f0c"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3",
+      "sha256": "eecbef526add5a89be48033da8117d6742801fa17060dd99b7e5b4711d3b0c33"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.json",
+      "sha256": "1ff958129b11f5adfba22a3dda80781e788f8cde1b3706467fec4e0240ea7523"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.roundtrip.np3",
+      "sha256": "0f6b20a2a267a8963d62309a8b547828ca87d77a033877a88a1769af8f53daa1"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
+      "sha256": "cbdf0f96851b7c8cfe3b623737204db128be9a96146347a8a8b2f2b592bfbe03"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/Parametric_Dramatic_SCurve.np3",
+      "sha256": "121a7a05182b581f7d2f09044f0cbaf023ee527f0788e68b703903269efca92a"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Dramatic_SCurve.np3.json",
+      "sha256": "ad29e982919f82d04d13f20efdab425450d21958d2113e43a1cdb105bba9a2dc"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Dramatic_SCurve.np3.roundtrip.np3",
+      "sha256": "7bb793916a4d33511b45b2ea6b884c0a6fe04f7f78567957c8aaf2899d11c187"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Dramatic_SCurve.np3.converted.xmp",
+      "sha256": "db345b778bbbff97de3f0aa0c8b3f38385a9d9887e022dca542c3f89ba6f21ce"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/Parametric_Highlight_Compress.np3",
+      "sha256": "c9f7eb8eb51fe1e44c7d71cce829b003b7a2865841e75f2c15525fd1d716228a"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Highlight_Compress.np3.json",
+      "sha256": "fdaf6c3d6f4648b56ee2257349373ed4b7547c2166b817465012c8f8780bb54d"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Highlight_Compress.np3.roundtrip.np3",
+      "sha256": "fda9e4e75b29bf2a6032314026dafaec1e9ed8da9546439bb15eb9cb2364ae81"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Highlight_Compress.np3.converted.xmp",
+      "sha256": "b62f6c410942a719069c559ca11571b5a649e1b52e608dbc765b9a76ae2f7c62"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/Parametric_Shadow_Lift_50.np3",
+      "sha256": "12a55039868e8293529667939c1627c587dcff33f1b08a6b8f63f581ca00f79f"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Shadow_Lift_50.np3.json",
+      "sha256": "8e6bf79e7970adf27f23ae8913f93d1575ee247e91e20f9f26c92a32bf14d32c"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Shadow_Lift_50.np3.roundtrip.np3",
+      "sha256": "32af92921e5635987db7d0711918930406e06a3528ca34a330ea3e9b26427250"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Shadow_Lift_50.np3.converted.xmp",
+      "sha256": "3fc91137d0c172b403d3379a3360afa38de18c24a47901fc83ed696e0189d43d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/from_xmp_test.np3",
+      "sha256": "1b62f60f1c954e3d7cbb005c6cd76b3a615cef884266a36e03ed55f9edaa8c3b"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/from_xmp_test.np3.json",
+      "sha256": "55d957335e53655f1f93ff3dd8f7f68afb1a43f3ad91e5483c2743f4b9be0bb3"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/from_xmp_test.np3.roundtrip.np3",
+      "sha256": "42f67de268e6a31baffe4c1c1939cb3d776aa7d3a5bc455b76abdbb0d9f80ec7"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/from_xmp_test.np3.converted.xmp",
+      "sha256": "a2195833be4a188f877286d4b9be754a6cafdc7509011e3decb142918807895d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3",
+      "sha256": "3ef366f96a128cdbd0af7b202eff2ae01af0f858d4ec0d8b58e5447ae0e99492"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.json",
+      "sha256": "578cf03a6ed61a654de496b5dac3e9a99c730fc69dbe944cdca8f0cab07a1a92"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.roundtrip.np3",
+      "sha256": "6aef47db2512bf03694efd7ed24558c01bee9747dd363b35f0c8342cc3724058"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
+      "sha256": "932cf697daae700d911717d85c32ece40d50ddac6fe888c58aae952bac489279"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_S_curve.np3",
+      "sha256": "b6268adb44b6e6265a9ac100b8fc2a60684f8f3591f021dac67b750db08cbded"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_S_curve.np3.json",
+      "sha256": "4afecdf007f342485fa96e9aa306e03a9965bc9f51be947690e093c09340a8b1"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_S_curve.np3.roundtrip.np3",
+      "sha256": "5592cd3b0554ad493672f018412b7554d9d15edcce1e303db2b89c7aa95b2c0f"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_S_curve.np3.converted.xmp",
+      "sha256": "0a39ec497cb5876ad077fb007acec815042bbaf79a20523c7c92b3cffd6aaf0c"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_both_linear.np3",
+      "sha256": "47c0b2b2454555cabaa6069ea0565a4b9966e43deff065101d0b1fd76777ec54"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear.np3.json",
+      "sha256": "871d1b48f87717c7819bc641ef47646974fcb964de8d0e6e169116b5f16d9c54"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear.np3.roundtrip.np3",
+      "sha256": "99519a5e0bb76563f44a0a2bb4dad6d98266391c0a1d140476c5fb33cd1bc167"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear.np3.converted.xmp",
+      "sha256": "47a4a68ce8acb4bfddcbf61a4ea468e16881b7f02354bd5529e7731c82cf4374"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_both_linear2.np3",
+      "sha256": "457ecbd0b9dc14ddf08e8a94afd5079f840679bf68d5c79aecfa43007fac7378"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear2.np3.json",
+      "sha256": "da54bfe1725fbca522fc2bac66dcd17286b3da513041553f873f8edfb1890c16"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear2.np3.roundtrip.np3",
+      "sha256": "02fb6e492abe37d7458ee5d217dbf50f0bf9ac892dbe39a9928c44a678bdb08b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_both_linear2.np3.converted.xmp",
+      "sha256": "a0c8d753dbd1b725f2f1f62ea0f9cbccdb158db2f991c6b95f26b35e378c7ce9"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_custom_linear.np3",
+      "sha256": "68a6aec448a338d03bf7680e549841e0797254efe301170b4768fddaf7dfcaf5"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_custom_linear.np3.json",
+      "sha256": "63e953b2b7051a984272cb91927deb174d5527e4dcc93cc42f687d6cf5bfd4be"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_custom_linear.np3.roundtrip.np3",
+      "sha256": "4eceee947807b7cd65cc4ebd87d4b20c075831fed8b26ced181f99397960328f"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_custom_linear.np3.converted.xmp",
+      "sha256": "b90deb23eab200833a305f1acf1bc46ff3d6fdd2fd1197e0ec25fcf553997cb1"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_diagonal_v2.np3",
+      "sha256": "5e8cdcd9298976ee2874e662e283aaaf79e3e213cf857157303c60e5425f21d1"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_diagonal_v2.np3.json",
+      "sha256": "a387c1e92f830abcca34f7af45109113cf625f808f16d3066e70f00abb9c2aa4"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_diagonal_v2.np3.roundtrip.np3",
+      "sha256": "3ac3c8cf1b21a8239ed11ffacc4d7c7b5d4298bde91e1edb3e73f716864a4024"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_diagonal_v2.np3.converted.xmp",
+      "sha256": "709741e0aca92a400838c3672e0b84aff70c0a0bbfa3aab89581454679361c39"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_drama_scurve.np3",
+      "sha256": "37ae1ad5383e869bdb6e6791ca9cf3f8208d7e960236bff56d72a6ac12bf736d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_drama_scurve.np3.json",
+      "sha256": "0b8dd24c6b9e3821990bb1293088c0d0c36eb39a720f00dba34b14a2f8330246"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_drama_scurve.np3.roundtrip.np3",
+      "sha256": "0d8db969b892c9ae96e143d81704f5d32c21843cfdc88d0225923a7d109a7f3e"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_drama_scurve.np3.converted.xmp",
+      "sha256": "7ae09f82f8ce5848f3819ed10db66c8fe2c5440a25e1f919016f6e7134d540fd"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_full_copy.np3",
+      "sha256": "5e9593f7b6585a0a13702e18d612033aaedb32da32ff79c45661f94086672476"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_full_copy.np3.json",
+      "sha256": "1b4ec443b324b101c83e7da8d6057eda63c3d6d2dbf33ceb3ad558af0d5a2a71"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_full_copy.np3.roundtrip.np3",
+      "sha256": "95543d73432273adcc4f0cba8446153c4e09132cb0095371f9d4f1008b1488a4"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_full_copy.np3.converted.xmp",
+      "sha256": "fc9da085de99540ccd343f07570e29ccc4bca53c18caf6a509e18f862ba89d0d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_gentle_scurve.np3",
+      "sha256": "6e00136110f6bf422b24cea98715a13cb6bc0b8c27b520cf1dde2237670d5b36"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_gentle_scurve.np3.json",
+      "sha256": "cbb2e71296322834d7125f7111ac641c63cc8e4bf1e3ee352d7c7a6fae2c510e"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_gentle_scurve.np3.roundtrip.np3",
+      "sha256": "464e80b4fa9aa49a6da4aa89c791416cb0ad5c43d3c6022069414ed2a2f08391"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_gentle_scurve.np3.converted.xmp",
+      "sha256": "2ec1da20ac294255dcad5b70e306767169c5834842f9f2ba9082538446935c19"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_highlights_minus20.np3",
+      "sha256": "01b900f35892b882630f009ee86e85406c0528066afbb88da50b52366e61fc47"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_highlights_minus20.np3.json",
+      "sha256": "ba9586012b3f757aa7c974e3af86a5b9228410fa13e81b25d2005b66e036d2b8"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_highlights_minus20.np3.roundtrip.np3",
+      "sha256": "d47d19550b6e75c32f2fa3b9b1a3888d3ed4f565998b31f571d8fabaa90951fb"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_highlights_minus20.np3.converted.xmp",
+      "sha256": "83dc285c1fe2b500c0af420a4785ba3c193d5615e6837c0c228cc728e2043f70"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_lights_highlights_compress.np3",
+      "sha256": "9cad8bd8c871ff2a1004cdeb2f3b9aa20b0cf0086b0bc0245a85d6f2c434c32d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_lights_highlights_compress.np3.json",
+      "sha256": "2a216dd68a72613f5ac0955dede1c043c833fad5c793579b1c4cc569780916f0"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_lights_highlights_compress.np3.roundtrip.np3",
+      "sha256": "8f2ba9e8c32886714df0187234b3c8fad66ca5d1f10d6e9c4eccbd45a4fa87d3"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_lights_highlights_compress.np3.converted.xmp",
+      "sha256": "f4dcafa961dac892eaf815f73c3e8aecce6e047295b21f662bee5768b11f2396"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_linear.np3",
+      "sha256": "37e18191aa32b13dfd3b114f1b527989bd2d3e1389eabb823e255131d7d20d1b"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear.np3.json",
+      "sha256": "5953b73946eff1dca39b0ca311b50b9f0f284542c1f5a80c3d00573b354868f9"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear.np3.roundtrip.np3",
+      "sha256": "da288fcd65119fd30424267548f9458b2698bb5905b6be1f4c64839896455344"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear.np3.converted.xmp",
+      "sha256": "1347f466c17e4ba4c5c1419a99f67c7f319f4e23fb37478e83f4c0de362eced8"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_linear_from_synthetic.np3",
+      "sha256": "2742f5a4f02d3e54e3449fa536926f956714678af0f685f03613e093cc526df1"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_from_synthetic.np3.json",
+      "sha256": "51de019e695c44727e18a1dda711c9b9c76a32126c3e1bacc4f3ab7826eef50d"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_from_synthetic.np3.roundtrip.np3",
+      "sha256": "3b3a68e0d142572155824a6589c905a98ff22c1b7d0f81a020176ac55683cf4f"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_from_synthetic.np3.converted.xmp",
+      "sha256": "14ac5ab16349e60123fea75f3177ecdf5c98057bd07524cc11a77ea774362aa2"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_linear_v3.np3",
+      "sha256": "f9a19ff63f4814ee60d68f80e6c73cbce9b65bad914a9f6c338eac6fa6443f02"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_v3.np3.json",
+      "sha256": "ca041e2cc70929143141854aac35984e9d0b123a37cb0188fbb0df4ad649ce8c"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_v3.np3.roundtrip.np3",
+      "sha256": "1fa0696a7eb6d967942e40abd070bee244c9cba8121244bb590019650f212cae"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_linear_v3.np3.converted.xmp",
+      "sha256": "7365090c43e57ceda64c036ea4e51aa44c4ab897a690ac94c548c8336afbf75a"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_proper_curve.np3",
+      "sha256": "5b09817d8353de6b199d67fe1aae8e3441ab96f39824c67aabd19e19f4fbe0f0"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_curve.np3.json",
+      "sha256": "1615aa3865bab22b26f92251f525ce665f6fc4d59d4b821b69d47137d84be1c4"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_curve.np3.roundtrip.np3",
+      "sha256": "9b989233d9426c38eec94413188920c6da5f1836e864dcf3ada30b933eebd1ab"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_curve.np3.converted.xmp",
+      "sha256": "2c9116e0620acd87fdf351fc5fd5521d595111f2514d59703fdc4f1aec5caf54"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_proper_linear.np3",
+      "sha256": "e93b24b91e41d3239b0312182ce5ab19bd73081642d56891e262f6bb2bb75603"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_linear.np3.json",
+      "sha256": "d5e309f27cc04e04d3d8c3e4779cc0de5cbcb7d707b604800700230006dcf6db"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_linear.np3.roundtrip.np3",
+      "sha256": "54385cf0a58254a7d217031430aa472cd711b369bec2d8c4a5e428d3c0ba9a03"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_proper_linear.np3.converted.xmp",
+      "sha256": "4be541e3b2b5ae6f674c78fbb2c8886e68b1a9a70e5a75c7f628b0e4c6766a10"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_pure_synthetic_linear.np3",
+      "sha256": "ae9ab4826f73918339b6b032ccc7b5a0ea1f725d283cd8c3c0fe655dbdb2f882"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_pure_synthetic_linear.np3.json",
+      "sha256": "9b47c492588cb61136cafbe2e9959bf3669316c4955e0d5e243ab8576fcc2138"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_pure_synthetic_linear.np3.roundtrip.np3",
+      "sha256": "d60a6e95cf7d227a57dfa17ff677bda2460e428408869d25beecc6512c612507"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_pure_synthetic_linear.np3.converted.xmp",
+      "sha256": "6b379b433a9dc9fe8c963c720f15987003fafc74847b0a15e8b4223e8e61b3a8"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_scurve.np3",
+      "sha256": "a06406da3c365a1b1257502500eb4dcf6ce219a5b5887cb23439a13b9569f6f7"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve.np3.json",
+      "sha256": "22a74142bd9972bc9040482e2eedf0968812825392877a25543530a1d7c3f33c"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve.np3.roundtrip.np3",
+      "sha256": "b14650bc73f1a0bb4853946979208fd2aaba80a72bade37aed84dce5b93912bd"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve.np3.converted.xmp",
+      "sha256": "f26507a0b5a5ab4b1efdf3c1e7198bfb4eb7e9d52241cf38fe61cc9d12b7a09a"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3",
+      "sha256": "157a027db48c822771c58a1765c3422a4530bc17d475211a99c99b87869c441d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.json",
+      "sha256": "ff59eb65b7bf65d5c506eabbcbc67ca633bd883dbb65f8448321d4009ebb7a1a"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.roundtrip.np3",
+      "sha256": "c6f3908f8150301f80f2f4ab8c11350ae47fc5115b39b5f6b6009c7b644b74fb"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3.converted.xmp",
+      "sha256": "be7dc3486ed20fbd7975f762ffe6a38065ddf34af15a19a5926680c58150e051"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_scurve_v2.np3",
+      "sha256": "2f8a6f2217ac28a9f51013d22c05d3d25c636ad1c416fd4f2012fbedad1b1ec5"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_v2.np3.json",
+      "sha256": "7a0cd6db0792c5fd7019fe27c227215c693e514edb3bd04439870b8a6007b258"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_v2.np3.roundtrip.np3",
+      "sha256": "f83de136f3506a35e0ee22d6829a77857b8e396573780786e044f73f893c5264"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_scurve_v2.np3.converted.xmp",
+      "sha256": "f28a17cbb862cbe8d0ef1df53677466eeb624812a146d54d7911abd03fd7e25c"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_shadows_darks_boost.np3",
+      "sha256": "0021cbc15b82fdf23784f5a3315dd7d4663fc6a83b3014804db967ff28668446"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_darks_boost.np3.json",
+      "sha256": "5fb00948df824d13f85dbbf519e90df120d8f41dc14c3bb8cad3c7a12d4dcf0e"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_darks_boost.np3.roundtrip.np3",
+      "sha256": "29ca4750ba976085edc2c60a708716f75a1c31fb98ca5b6169feee38028749c2"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_darks_boost.np3.converted.xmp",
+      "sha256": "d1738cd7761947acf093db68acfb41eb5e3d764bd0b43b2438af7ad92dc6bad8"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_shadows_plus20.np3",
+      "sha256": "708d380a49874e28513a2a6cbb3cd9e5678cf19f543ee738820c5a2acb576ec5"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_plus20.np3.json",
+      "sha256": "f40449fcd4b37eeaa1a248203f487bd6699dfe145e7474ff55a9d32b6361ace7"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_plus20.np3.roundtrip.np3",
+      "sha256": "e87cce491db6aa9b00004a53915a3b73b771018fdd73a95b853619193ae86b7a"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_shadows_plus20.np3.converted.xmp",
+      "sha256": "21b31d770e08a16878335cb88e06736fd4b9797cbf9009b21e840687d4a2570e"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_single_byte_change.np3",
+      "sha256": "b08202d5a8eb1328a310c72135fcac1ad96140e4565122eb68c2df497c8aa75d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_single_byte_change.np3.json",
+      "sha256": "1615aa3865bab22b26f92251f525ce665f6fc4d59d4b821b69d47137d84be1c4"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_single_byte_change.np3.roundtrip.np3",
+      "sha256": "fd831009beec0b3bb19d35c260cdd2b0f20130df9c5977483e28176e336e2d38"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_single_byte_change.np3.converted.xmp",
+      "sha256": "2c9116e0620acd87fdf351fc5fd5521d595111f2514d59703fdc4f1aec5caf54"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_synthetic_clone.np3",
+      "sha256": "a11b7d6bba916a0a0f1f6b7f53bebd45d698c131a45dee46eb16dfa0db2fd129"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_synthetic_clone.np3.json",
+      "sha256": "942b46865f0b59813a19f777522bd2386952bba3cb657fa8159d6c5ab95c5fe4"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_synthetic_clone.np3.roundtrip.np3",
+      "sha256": "af5d24e45e48765579b75da6400afe379b7e278f2f3bdf2404696163a3b2b495"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_synthetic_clone.np3.converted.xmp",
+      "sha256": "4ac9f415ebc63220df694df06d5a210980596a956344b3e81575404e7e44c2b0"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_true_endpoints.np3",
+      "sha256": "f42120e7fc9f3568f5677d2f35bb8908be80aa3ee34eee2a6b66772713530fb6"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_endpoints.np3.json",
+      "sha256": "c1b6b661b9920568326c2e987f53cd1b9c3d3ea0c473dffdbf9017887fb92a13"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_endpoints.np3.roundtrip.np3",
+      "sha256": "73aa32d828141e27bacb32bbfca13d2c93457221b9b82806c5a5e1ecea71d601"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_endpoints.np3.converted.xmp",
+      "sha256": "1255e66891f3cdae7357e3a5fbf3da37ca848dc8e634f8c3ff2d641041121d21"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_true_linear.np3",
+      "sha256": "a4267963230ef311dc74ec9c6ae155425d74aaa0e58ddfae5eba5fe2c441e290"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_linear.np3.json",
+      "sha256": "74c1c1fe3a2f9f993854a11824ff73a774a04e382bfd9f1b17d56d5dd0f6df10"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_linear.np3.roundtrip.np3",
+      "sha256": "63e48ce7db60ded00092022cb33c35a6f6c2776fa1f9607c8d5ec843f104bc2d"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_true_linear.np3.converted.xmp",
+      "sha256": "2fbf763811c3b4c7142e9499ca6dcec4ac8b66c6292bd8061b55b2e4977f86c5"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/curve_tests/test_with_bi0.np3",
+      "sha256": "4d092cb6edf4500b42f5f1ad8d654ca2c51c543902fac16c2663565f3fed2ce6"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_with_bi0.np3.json",
+      "sha256": "eb061a21a5f717a7fb843bca161577c4bca08e10deb529cd512b905fc6edeeb4"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_with_bi0.np3.roundtrip.np3",
+      "sha256": "fecb65779df5db4ea0130c321179170c39d1f935c7950331006ecec496ffd201"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/test_with_bi0.np3.converted.xmp",
+      "sha256": "02c273a70f5fe069b78eac460be5d9405806ee3a93ebf5ea68d437ce43837b3c"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/densify-curves-input.np3",
+      "sha256": "99a002e67503f55db702b4ac45f3a65e4876908f705645a240ff3c6e2b4143e2"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/densify-curves-input.np3.json",
+      "sha256": "933ad9cd693d662b44362b09c4c00e7e2e89ab287f4b80bafadd7bc9370204c2"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/densify-curves-input.np3.roundtrip.np3",
+      "sha256": "4936d018b47c91666ca064551b2a3b17451692353cb84b7d3516d936122beb64"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/densify-curves-input.np3.converted.xmp",
+      "sha256": "90157d21c7a9f07e1c5950a6021790c4ca421ff53ba3f9c89c039d7c1217ef0d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/invalid-1.NP3",
+      "sha256": "40bbae6961ca9f517c508b8991c3e8db7d68d7eea79c022f9a8cd2ea1155eb37"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.json",
+      "sha256": "9f27984614aa6c2ff5aa7efe68dd48a5935f721e97e8309d463cbd114e71143c"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.roundtrip.np3",
+      "sha256": "dd2af1ac8ee2193390c0831571ac3c515466132a07ec5fe751f6ebf31b14fdc9"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
+      "sha256": "65af1cbb647ebc1877605b34a6b08c89a2f43c5e033b7d691e240bb53b2f38af"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/preset-1.np3",
+      "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.json",
+      "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.roundtrip.np3",
+      "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
+      "sha256": "4e755d7f154d38ffac63eae7c586cdec33af497f8e9fbe9e84355a08ce3b78b3"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/preset-2.np3",
+      "sha256": "eed2973bd97157cffda2b8aef533a0901a5f10b7709eba215e21c5cef36fa10f"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-2.np3.json",
+      "sha256": "0594cc66a608c2e848fd87dad4567d45139163b01bd936a2ba920f7417674b83"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-2.np3.roundtrip.np3",
+      "sha256": "d1fa4d50f85d86ece21bbc89a30c3f28235b6d1854235b425c6c1dbbf039259b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-2.np3.converted.xmp",
+      "sha256": "5d17af581f38434adaa4a08adab22f98c72354de35db28eef494d3c83d498f5d"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/preset-3.np3",
+      "sha256": "4ff8065d64470a8f8e71cd6dc12f888c13a43ddda05e8b8a4fd57f69112a706d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-3.np3.json",
+      "sha256": "13a152d28181bb333a59a36fe56bb2c912b694219c87b433f027ab20d9a45f39"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-3.np3.roundtrip.np3",
+      "sha256": "9745b603468d1e283cc3cfa5bd959048ba1ce88ae902bd3fe2bf93c0fac8e467"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-3.np3.converted.xmp",
+      "sha256": "5293dd22086a935e283ede4d3b51013fd79bf132e468a1137f378dd9c48ac088"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/np3/testdata/preset-4.NP3",
+      "sha256": "535d08e3c0fa578225ffbf3d090ea03adc7d5c56c921c39ca3c186278a621a1a"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-4.NP3.json",
+      "sha256": "8cfba264a17dc49ca6ea3f1e0d51d35bc0ba1b140e97a00a41bff50f1c71833c"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-4.NP3.roundtrip.np3",
+      "sha256": "b730e921c997176be91ded2fe82da90daae7efeb4c1ab5b5d89875707b87b93c"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/np3/testdata/preset-4.NP3.converted.xmp",
+      "sha256": "ea087ffd8c789fd2b4ea435bd87eba640292b204ecf9c625da10353412ea181c"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/xmp/testdata/preset-1.xmp",
+      "sha256": "aeb7d431ebdc007e8fa7ccd64924b3d3d9ca016b8a7163e9b9de5cdd244acfad"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.json",
+      "sha256": "16ece7ba3b125e5a889c9eff1caab1cc049247082da8d99de2695e6a898f98a5"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.roundtrip.xmp",
+      "sha256": "3ef3c9544d1d4ccb0b978216ee05f19dc4bb00169f67f658e9b1f431911deffc"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/xmp/testdata/preset-2.xmp",
+      "sha256": "78b706d033c087bb630785b42f6f58155b2a332bfe39ddf9ff8227f48c676eeb"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-2.xmp.json",
+      "sha256": "9e50ba84eebc12ac6b4170fb820a46e0e115f696a26e722df9bf5b409601759a"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-2.xmp.roundtrip.xmp",
+      "sha256": "795b91c735914dfd9aa5b085d4586c387bf95407efeba032de9339b78025e04d"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-2.xmp.converted.np3",
+      "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/xmp/testdata/preset-3.xmp",
+      "sha256": "abec29d6c79822678c4c76d48a4399bf50cb27ff2fb37669d8eba672767288cc"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-3.xmp.json",
+      "sha256": "681d3ebef150c118b35e86074f6bf4fb85405180774df638152a96e8e08bd86e"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-3.xmp.roundtrip.xmp",
+      "sha256": "1a44619958a634fef21ba27fb7a4292e5c0e28b8f3c5dcf735b2af9734d73d63"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-3.xmp.converted.np3",
+      "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/xmp/testdata/preset-4.xmp",
+      "sha256": "c46321951423c377dce529d168870ff32e5ee9194c217b756b7732abe96f1605"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-4.xmp.json",
+      "sha256": "1acc7553bc1670745bd72fc43a65d2ee345647b6abe40676e8e327d03bbf4d58"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-4.xmp.roundtrip.xmp",
+      "sha256": "1af601368b3b5e441777d639614c75b88e2e6497b36e39536d0bed1da9f64701"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-4.xmp.converted.np3",
+      "sha256": "f7eac51ab99b0fb2167e4b8b5ee150906709cc59fc116efbc59ab85c0cf28af6"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/formats/xmp/testdata/preset-5.xmp",
+      "sha256": "c4b8d55e058cebd0c8c8059a97bc2a58fa87d34d0042a84674d9d45e3c711eb1"
+    },
+    "model": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.json",
+      "sha256": "15cff25405c4cfba28bb7c3c2805f877b9c072a8d12608b78c80a694daf1b6ae"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.roundtrip.xmp",
+      "sha256": "7a1097e18e777c015f8859ac582066a2d51b0359cf2bc963768e0a4914e74b5d"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
+      "sha256": "cd7a53e1348d1250238ecadbdb57c4e8c87b2cd6412843959b21e329c43865e1"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/inspect/testdata/np3/preset-1.np3",
+      "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
+    },
+    "model": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.json",
+      "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.roundtrip.np3",
+      "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
+      "sha256": "4e755d7f154d38ffac63eae7c586cdec33af497f8e9fbe9e84355a08ce3b78b3"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/inspect/testdata/np3/preset-2.np3",
+      "sha256": "4ff8065d64470a8f8e71cd6dc12f888c13a43ddda05e8b8a4fd57f69112a706d"
+    },
+    "model": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-2.np3.json",
+      "sha256": "13a152d28181bb333a59a36fe56bb2c912b694219c87b433f027ab20d9a45f39"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-2.np3.roundtrip.np3",
+      "sha256": "9745b603468d1e283cc3cfa5bd959048ba1ce88ae902bd3fe2bf93c0fac8e467"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/inspect/testdata/np3/preset-2.np3.converted.xmp",
+      "sha256": "5293dd22086a935e283ede4d3b51013fd79bf132e468a1137f378dd9c48ac088"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/inspect/testdata/xmp/preset-1.xmp",
+      "sha256": "aeb7d431ebdc007e8fa7ccd64924b3d3d9ca016b8a7163e9b9de5cdd244acfad"
+    },
+    "model": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.json",
+      "sha256": "16ece7ba3b125e5a889c9eff1caab1cc049247082da8d99de2695e6a898f98a5"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.roundtrip.xmp",
+      "sha256": "3ef3c9544d1d4ccb0b978216ee05f19dc4bb00169f67f658e9b1f431911deffc"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
+      "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+    }
+  },
+  {
+    "input": {
+      "path": "internal/inspect/testdata/xmp/preset-2.xmp",
+      "sha256": "c46321951423c377dce529d168870ff32e5ee9194c217b756b7732abe96f1605"
+    },
+    "model": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-2.xmp.json",
+      "sha256": "1acc7553bc1670745bd72fc43a65d2ee345647b6abe40676e8e327d03bbf4d58"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-2.xmp.roundtrip.xmp",
+      "sha256": "1af601368b3b5e441777d639614c75b88e2e6497b36e39536d0bed1da9f64701"
+    },
+    "converted": {
+      "path": "testdata/golden/internal/inspect/testdata/xmp/preset-2.xmp.converted.np3",
+      "sha256": "f7eac51ab99b0fb2167e4b8b5ee150906709cc59fc116efbc59ab85c0cf28af6"
+    }
+  },
+  {
+    "input": {
+      "path": "web/public/demo-preset.np3",
+      "sha256": "e12e341677e283343ac1ef1cca533e194d7b4ab160b435b5ded499c3561fe40a"
+    },
+    "model": {
+      "path": "testdata/golden/web/public/demo-preset.np3.json",
+      "sha256": "98ae1c941e02fcd72e8e96f30db35214f2654c4b4f79491092d99425d5a17300"
+    },
+    "roundtrip": {
+      "path": "testdata/golden/web/public/demo-preset.np3.roundtrip.np3",
+      "sha256": "df2614e4bd8d0c702e5ccce68d2d13e3d4ad2fa7a876b8f47e597fefb63c7760"
+    },
+    "converted": {
+      "path": "testdata/golden/web/public/demo-preset.np3.converted.xmp",
+      "sha256": "a3752346c5396b2b14f80cbb2842f7848c2260bb02323c7af6925aac10a77878"
+    }
+  }
+]

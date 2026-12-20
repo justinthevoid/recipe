@@ -1,0 +1,118 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blacks": -4,
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {
+    "blueHue": -6,
+    "blueSaturation": 15,
+    "greenHue": 13,
+    "redHue": 7,
+    "redSaturation": -8
+  },
+  "cameraProfileName": "Default Monochrome",
+  "clarity": -7,
+  "colorGrading": {
+    "blending": 50,
+    "highlights": {},
+    "midtone": {},
+    "shadows": {}
+  },
+  "grainAmount": 12,
+  "grainRoughness": 45,
+  "grainSize": 38,
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "highlights": -23,
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "name": "Recipe synthetic fixture",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "pointCurveBlue": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "pointCurveGreen": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "pointCurveRed": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "shadows": 19,
+  "sourceFormat": "xmp",
+  "splitHighlightHue": 55,
+  "splitHighlightSaturation": 14,
+  "splitShadowHue": 164,
+  "splitShadowSaturation": 9,
+  "texture": 9,
+  "toneCurveDarks": 17,
+  "toneCurveHighlightSplit": 75,
+  "toneCurveHighlights": 4,
+  "toneCurveLights": -9,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "toneCurveShadows": -7,
+  "whites": 8,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}
