@@ -1,5 +1,7 @@
 # Architecture
 
+> This document describes an earlier architecture. The website now runs Rust WebAssembly. Use the [current website build and test instructions](../web/README.md) for browser work.
+
 **Last Updated:** 2026-02-04
 **Documentation Generated:** Exhaustive Scan (Full Rescan)
 

@@ -1,0 +1,21 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import street from "../photos/street.webp";
+---
+<Layout title="Recipe Studio" description="Recipe Studio is coming soon. Explore how one look changes across different scenes.">
+  <section>
+    <Image src={street} alt="San Francisco houses climbing a hillside" widths={[640,1200]} sizes="(max-width: 740px) 100vw, 55vw" loading="eager"/>
+    <div>
+      <p class="text-muted mb-4">Coming soon</p>
+      <h1>Recipe Studio</h1>
+      <p class="lead">Try one look on several scenes. Adjust the color and tone, then save it for your next shoot.</p>
+      <a class="action mt-7" href="/">Convert a preset</a>
+    </div>
+  </section>
+</Layout>
+<style>
+  section { display:grid; grid-template-columns:55% 1fr; gap:var(--gap); align-items:center }
+  img { width:100%; height:clamp(360px,60svh,720px); object-fit:cover }
+  @media(max-width:740px) { section { grid-template-columns:100% } img { height:32svh } }
+</style>

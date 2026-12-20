@@ -1,0 +1,171 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+async function audit(page: Page) {
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	const serious = violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+	expect.soft(serious.map((v) => [page.url(), v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+}
+
+for (const [width, height] of [
+	[390, 844],
+	[1440, 900],
+]) {
+	test(`Photo comparison at ${width}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		const requests: string[] = [];
+		page.on("request", (req) => requests.push(req.url()));
+		await page.goto("/");
+		await page.waitForSelector("astro-island:not([ssr])");
+		await page.evaluate(() => document.fonts.ready);
+		expect(requests.filter((url) => url.endsWith(".wasm"))).toEqual([]);
+		if (process.env.SCREENSHOTS)
+			await page.screenshot({ path: `docs/screenshots/convert-${width}.png` });
+		await audit(page);
+		const lcp = await page.evaluate(
+			() =>
+				new Promise<number>((resolve) => {
+					const observer = new PerformanceObserver((list) => {
+						observer.disconnect();
+						resolve(list.getEntries().at(-1)?.startTime ?? 0);
+					});
+					observer.observe({ type: "largest-contentful-paint", buffered: true });
+				}),
+		);
+		console.log("Local LCP at", width, Math.round(lcp), "ms");
+		const slider = page.getByRole("slider");
+		await slider.press("ArrowRight");
+		await expect(slider).toHaveValue("44");
+		await page.getByRole("button", { name: "Winter sun" }).click();
+		await expect(page.getByAltText("Snowy peaks against a clear sky")).toBeVisible();
+		await page.getByRole("button", { name: "Side by side" }).click();
+		await expect(slider).toHaveCount(0);
+		if (width < 820) {
+			await page.getByRole("button", { name: "Menu" }).click();
+			await expect(page.getByRole("navigation")).toBeVisible();
+			await page.keyboard.press("Escape");
+			await expect(page.getByRole("navigation")).toBeHidden();
+		}
+	});
+}
+
+for (const [source, target, input] of [
+	["xmp", "np3", "src/lib/alpine.xmp"],
+	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
+]) {
+	test(`${source} conversion matches Go CLI`, async ({ page }, info) => {
+		const expected = info.outputPath(`reference.${target}`);
+		execFileSync(
+			"go",
+			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected],
+			{ cwd: ".." },
+		);
+		const unexpected: string[] = [];
+		page.on("request", (request) => {
+			if (request.method() !== "GET" || !request.url().startsWith("http://127.0.0.1:4378/"))
+				unexpected.push(request.url());
+		});
+		await page.goto("/");
+		await page.waitForSelector("astro-island:not([ssr])");
+		await page.locator("input[type=file]").setInputFiles(input);
+		const field = page.getByRole("textbox");
+		await field.fill("wrong/name");
+		const submit = page.getByRole("button", { name: `Convert to ${target.toUpperCase()}` });
+		await expect(submit).toBeDisabled();
+		await field.fill("My look");
+		await audit(page);
+		await submit.click();
+		const link = page.getByRole("link", { name: `Download My look.${target}` });
+		await expect(link).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Carried over" })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Didn’t carry over" })).toBeVisible();
+		await audit(page);
+		const pending = page.waitForEvent("download");
+		await link.click();
+		const download = await pending;
+		expect(download.suggestedFilename()).toBe(`My look.${target}`);
+		expect(readFileSync(await download.path())).toEqual(readFileSync(expected));
+		if (target === "xmp") {
+			await page.getByRole("tab", { name: "Lightroom" }).press("ArrowRight");
+			await expect(page.getByRole("tabpanel")).toContainText("Develop");
+		} else await expect(page.locator("aside")).toContainText("NIKON/CUSTOMPC");
+		await page.getByRole("button", { name: "Convert another" }).click();
+		await expect(page.getByRole("button", { name: "Choose preset" })).toBeVisible();
+		expect(unexpected).toEqual([]);
+	});
+}
+
+test("Check the static routes, links and narrow layouts", async ({ page, request }) => {
+	const xml = await (await request.get("/sitemap-0.xml")).text();
+	const routes = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => new URL(m[1]).pathname);
+	expect(routes.filter((path) => path.startsWith("/guides/"))).toHaveLength(8);
+	expect(routes).not.toContain("/404/");
+	const ids = new Map<string, string[]>();
+	const links: string[] = [];
+	for (const route of [...routes, "/404.html"]) {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await page.goto(route);
+		await expect(page.locator("h1")).toHaveCount(1);
+		await expect(page.locator("body")).not.toContainText("[IMAGE:");
+		ids.set(
+			route,
+			await page.locator("[id]").evaluateAll((elements) => elements.map((el) => el.id)),
+		);
+		links.push(
+			...(await page
+				.locator('a[href^="/"]')
+				.evaluateAll((elements) => elements.map((el) => el.getAttribute("href")!))),
+		);
+		await audit(page);
+		for (const width of [320, 768, 921, 1440]) {
+			await page.setViewportSize({ width, height: 840 });
+			expect
+				.soft(
+					await page.evaluate(() => document.documentElement.scrollWidth),
+					`${route} at ${width}`,
+				)
+				.toBe(width);
+		}
+	}
+	for (const href of new Set(links)) {
+		const [route, hash] = href.split("#");
+		if (route.endsWith(".txt")) {
+			expect.soft((await request.get(route)).status(), route).toBe(200);
+			continue;
+		}
+		expect.soft(routes).toContain(route);
+		if (hash) expect.soft(ids.get(route), href).toContain(hash);
+	}
+});
+
+test("Recover from wrong files and convert a sample at 320px", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 740 });
+	await page.goto("/");
+	await page.waitForSelector("astro-island:not([ssr])");
+	const picker = page.locator("input[type=file]");
+	const sidecar =
+		'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:RawFileName="scene.nef"/></rdf:RDF></x:xmpmeta>';
+	for (const [name, data, tip] of [
+		["pack.zip", "pack", "Unzip"],
+		["broken.np3", "broken", "couldn’t read"],
+		["scene.xmp", sidecar, "sidecar"],
+		["wrong.np3", sidecar, "extension"],
+	]) {
+		await picker.setInputFiles({
+			name,
+			mimeType: "application/octet-stream",
+			buffer: Buffer.from(data),
+		});
+		await expect(page.getByRole("alert")).toContainText(tip);
+	}
+	await audit(page);
+	await page.getByRole("button", { name: /Nikon Zf.*Lightroom/ }).click();
+	await page.getByRole("textbox").fill("Sunrise");
+	await page.getByRole("button", { name: "Convert to XMP" }).click();
+	await expect(page.getByRole("link", { name: "Download Sunrise.xmp" })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+	await audit(page);
+});

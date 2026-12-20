@@ -1,0 +1,150 @@
+import sample from "./alpine.xmp?raw";
+import type { Engine } from "./engine";
+
+type Format = "xmp" | "np3";
+type Settings = Record<string, unknown>;
+export type Input = File | Format;
+export type Preset = Awaited<ReturnType<typeof inspect>>;
+export type Result = Awaited<ReturnType<typeof convert>>;
+export type State =
+	| { step: "pick"; error?: string }
+	| { step: "reading" }
+	| { step: "ready" | "converting"; preset: Preset }
+	| { step: "done"; result: Result };
+
+export function validName(name: string) {
+	return (
+		!!name.trim() &&
+		!/[\\/:*?"<>|]|[. ]$/.test(name) &&
+		!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name) &&
+		new TextEncoder().encode(name).length <= 240
+	);
+}
+
+export function validate(input: Input) {
+	if (typeof input === "string") return;
+	if (/\.zip$/i.test(input.name)) throw Error("Unzip the pack, then choose one XMP or NP3 preset.");
+	if (!/\.(xmp|np3)$/i.test(input.name))
+		throw Error(
+			"Choose a Lightroom .xmp or Nikon .np3 preset. Photos and older .ncp or .np2 files won’t work.",
+		);
+	if (!input.size || input.size > 4 * 1024 * 1024)
+		throw Error("Choose one non-empty preset up to 4 MB.");
+}
+
+// An XMP container may also hold photo edits or a camera profile.
+function checkXmp(data: Uint8Array) {
+	const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), "application/xml");
+	const ns = "http://ns.adobe.com/camera-raw-settings/1.0/";
+	const description = doc.getElementsByTagNameNS(
+		"http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+		"Description",
+	)[0];
+	const field = (key: string) =>
+		description?.getAttributeNS(ns, key) ??
+		description?.getElementsByTagNameNS(ns, key)[0]?.textContent?.trim();
+	const type = field("PresetType");
+	if (doc.querySelector("parsererror") || !description)
+		throw Error("This XMP is damaged or incomplete. Export the preset again.");
+	if (type ? type !== "Normal" : !field("Name") || field("RawFileName")) {
+		throw Error(
+			"This looks like a photo sidecar or profile. Export a single preset from Lightroom’s Presets panel.",
+		);
+	}
+	return [
+		"MaskGroupBasedCorrections",
+		"PaintBasedCorrections",
+		"GradientBasedCorrections",
+		"CircularGradientBasedCorrections",
+	].some((key) => field(key) != null);
+}
+
+export async function inspect(input: Input, engine: Engine) {
+	const demo = new TextEncoder().encode(sample);
+	const bytes =
+		input === "np3"
+			? await engine.convert(demo, "xmp", "np3")
+			: input === "xmp"
+				? demo
+				: new Uint8Array(await input.arrayBuffer());
+	const source = await engine.detectFormat(bytes);
+	const file = typeof input === "string" ? `Alpine Fade.${source}` : input.name;
+	if (!file.toLowerCase().endsWith(`.${source}`))
+		throw Error(
+			"The file extension doesn’t match its contents. Export a fresh copy of the preset.",
+		);
+	const masks = source === "xmp" && checkXmp(bytes);
+	const settings: Settings = JSON.parse(await engine.extractFullRecipe(bytes, source));
+	const target: Format = source === "xmp" ? "np3" : "xmp";
+	const stem = file.slice(0, -4);
+	return { file, source, target, bytes, settings, masks, stem: validName(stem) ? stem : "Recipe" };
+}
+
+const labels: Record<string, string> = {
+	exposure: "Exposure",
+	contrast: "Contrast",
+	highlights: "Highlights",
+	shadows: "Shadows",
+	whites: "Whites",
+	blacks: "Blacks",
+	clarity: "Clarity",
+	texture: "Texture",
+	dehaze: "Dehaze",
+	vibrance: "Vibrance",
+	saturation: "Saturation",
+	sharpness: "Sharpening",
+	midRangeSharpening: "Mid-range sharpening",
+	temperature: "Temperature",
+	tint: "Tint",
+	incrementalTemperature: "Warmth offset",
+	incrementalTint: "Tint offset",
+	red: "Reds",
+	orange: "Oranges",
+	yellow: "Yellows",
+	green: "Greens",
+	aqua: "Aquas",
+	blue: "Blues",
+	purple: "Purples",
+	magenta: "Magentas",
+	colorGrading: "Color grading",
+	pointCurve: "Tone curve",
+	pointCurveRed: "Red curve",
+	pointCurveBlue: "Blue curve",
+	pointCurveGreen: "Green curve",
+	grainAmount: "Grain",
+	vignetteAmount: "Vignette",
+	cameraProfileName: "Camera profile",
+	cameraProfile: "Calibration",
+};
+
+function active(value: unknown): boolean {
+	return value && typeof value === "object" ? Object.values(value).some(active) : Boolean(value);
+}
+
+export function report(before: Settings, after: Settings, masks: boolean) {
+	const same: string[] = [],
+		adjusted: string[] = [],
+		missing: string[] = [];
+	for (const [key, label] of Object.entries(labels)) {
+		if (!active(before[key])) continue;
+		if (!active(after[key])) missing.push(label);
+		else if (JSON.stringify(before[key]) === JSON.stringify(after[key])) same.push(label);
+		else adjusted.push(label);
+	}
+	if (masks) missing.push("Local masks");
+	return { same, adjusted, missing };
+}
+
+export async function convert(preset: Preset, name: string, engine: Engine) {
+	const { bytes, source, target, settings, masks, file } = preset;
+	const data = await engine.convert(bytes, source, target);
+	const output: Settings = JSON.parse(await engine.extractFullRecipe(data, target));
+	return {
+		...report(settings, output, masks),
+		file,
+		target,
+		name: String(output.name || settings.name || "").trim() || name,
+		download: `${name}.${target}`,
+		blob: new Blob([new Uint8Array(data)], { type: "application/octet-stream" }),
+	};
+}

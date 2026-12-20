@@ -1,0 +1,27 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const repo="https://github.com/justinthevoid/recipe";
+---
+<Layout title="Open source" description="Run Recipe locally with the Go CLI, inspect the Rust browser converter and see how the two implementations are checked against each other.">
+  <article class="article">
+    <h1>Open source</h1>
+    <p>The <a href={repo}>Recipe converter</a> is free to use and modify under the <a href={repo+"/blob/main/LICENSE"}>MIT license</a>. The Rust crates also carry <a href="/GO-LICENSE.txt">BSD notices</a> for adapted code.</p>
+    <h2>Convert from the command line</h2>
+    <p>Download the <a href={repo+"/releases"}>Go CLI</a> or <a href={repo+"#building-from-source"}>build it from source</a>. Run one of these commands in the folder with your preset.</p>
+    <pre><code>recipe convert dusk.xmp --to np3<br/>recipe convert winter.np3 --to xmp</code></pre>
+    <h2>How we check the converter</h2>
+    <p>Your browser runs <a href={repo+"/tree/main/crates/recipe-wasm"}>Rust compiled to WebAssembly</a>. It reads the preset and prepares your download on this device.</p>
+    <p>For each change, <a href={repo+"/actions/workflows/rust-core.yml"}>automated checks</a> regenerate reference files with Go, compare Rust output byte for byte, and exercise both command-line tools and browser APIs.</p>
+    <h2 id="differences">What changes in conversion?</h2>
+    <p>Lightroom and Nikon interpret color and tone differently. Recipe translates settings such as contrast, hue and tone curves. A camera can’t apply a Lightroom mask to a new scene. Set white balance on the camera and keep the original preset for edits after the shoot.</p>
+    <p>Matching file bytes between tools doesn’t guarantee the same picture. Recipe is in beta. <a href="/guides/why-it-might-look-different/">Compare a JPEG with your raw file</a> before relying on a look.</p>
+    <h2>Sample photography</h2>
+    <p>Our Alpine Fade comparison uses an illustrative browser filter. These pictures are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>.</p>
+    <ul>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Dolomites,_Italy_(Unsplash_f2SeKHyjqk4).jpg">Dolomites at dusk</a> by David Marcu</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:The_streets_of_San_Francisco_(Unsplash).jpg">The streets of San Francisco</a> by Ferdinand Stöhr</li>
+      <li><a href="https://commons.wikimedia.org/wiki/File:Dolomites,_Italy_(Unsplash_5dld7m0ra8M).jpg">Winter in the Dolomites</a> by Paul Morris</li>
+    </ul>
+  </article>
+</Layout>

@@ -1,6 +1,7 @@
+import { buildRustWasm } from "../recipe-wasm/build.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, mkdtempSync, rmSync, copyFileSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,10 +35,6 @@ export function buildWasm(out) {
     cwd: root, env: { ...process.env, GOOS: "js", GOARCH: "wasm" }, stdio: "inherit",
   });
   const runtime = join(execFileSync("go", ["env", "GOROOT"], {cwd:root}).toString().trim(), "lib/wasm/wasm_exec.js");
-  cargo("build", "--target", "wasm32-unknown-unknown", "--profile", "wasm", "-p", "recipe-wasm");
-  execFileSync("cargo", ["run", "--locked", "-p", "recipe-wasm", "--example", "bind", "--",
-    join(target, "wasm32-unknown-unknown/wasm/recipe_wasm.wasm"), out], { cwd: crates, stdio: "inherit" });
-  copyFileSync(join(crates, "recipe-wasm/recipe.mjs"), join(out, "recipe.mjs"));
-  writeFileSync(join(out, "package.json"), '{"type":"module"}\n');
+  buildRustWasm(out);
   return { go, runtime };
 }

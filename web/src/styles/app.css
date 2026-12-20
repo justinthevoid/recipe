@@ -1,100 +1,204 @@
 @import "tailwindcss";
 
-/* Recipe Aurora Design System — Tailwind v4 tokens */
+@font-face {
+	font-family: Bricolage;
+	src: url("/fonts/bricolage-grotesque.woff2") format("woff2");
+	font-weight: 200 800;
+	font-stretch: 75% 100%;
+	font-display: swap;
+}
+@font-face {
+	font-family: Hanken;
+	src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
 @theme {
-	/* Surface Colors (warm-gray base) */
-	--color-canvas-base: #1A1917;
-	--color-surface-elevated: #2A2825;
-	--color-surface-overlay: #3A3835;
-	--color-surface-hover: rgba(255, 255, 255, 0.04);
-
-	/* Aurora Gradient Stops */
-	--color-aurora-deep-blue: #0A2463;
-	--color-aurora-soft-blue: #8D9FFF;
-	--color-aurora-cyan: #3E92CC;
-	--color-aurora-violet: #AA6EEE;
-	--color-aurora-purple: #7B2D8E;
-	--color-aurora-soft-pink: #F5B9EA;
-
-	/* Interactive & Functional */
-	--color-interactive: #64D2FF;
-	--color-interactive-foreground: #000000;
-	--color-foreground: #FFFFFF;
-	--color-foreground-muted: #ABABAF;
-	--color-border: rgba(255, 255, 255, 0.06);
-	--color-focus: #64D2FF;
-	--color-modified: #F59E0B;
-	--color-success: #30D158;
-	--color-warning: #FFD60A;
-	--color-error: #FF6961;
-
-	/* Glass Effects */
-	--glass-bg: rgba(30, 28, 25, 0.55);
-	--glass-blur: 20px;
-	--glass-border: rgba(255, 255, 255, 0.06);
-	--glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-	--glass-clear-bg: rgba(30, 28, 25, 0.25);
-	--glass-clear-blur: 12px;
-
-	/* Typography */
-	--font-sans: "Inter", system-ui, sans-serif;
-	--font-serif: "New York", Georgia, serif;
-
-	/* Animation */
-	--ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
-	--ease-fluid: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-	--duration-appear: 0.4s;
-	--duration-hover: 0.2s;
-
-	/* Spacing */
-	--space-xs: 4px;
-	--space-sm: 8px;
-	--space-md: 12px;
-	--space-lg: 16px;
-	--space-xl: 24px;
-	--space-xxl: 32px;
-
-	/* Border Radius */
-	--radius-sm: 8px;
-	--radius-md: 12px;
-	--radius-lg: 16px;
-	--radius-xl: 20px;
-	--radius-full: 9999px;
+	--font-sans: Hanken, sans-serif;
+	--font-display: Bricolage, Hanken, sans-serif;
+	--color-paper: #faf9f6;
+	--color-ink: #1c1c19;
+	--color-muted: #625f57;
+	--color-rule: #deddd6;
+	--color-action: #191916;
+	--text-title: clamp(2.25rem, 3.45vw, 3.125rem);
+	--text-heading: 1.375rem;
+	--spacing: 0.25rem;
 }
 
-/* Glass utility classes */
-.glass-regular {
-	background: var(--glass-bg);
-	backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
-	border: 0.5px solid var(--glass-border);
-	box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+:root {
+	--edge: max(4.5vw, (100vw - 1376px) / 2);
+	--gap: clamp(2rem, 5vw, 5.75rem);
+	background: var(--color-paper);
+	color: var(--color-ink);
+	accent-color: var(--color-action);
+	font: 100% / 1.5 var(--font-sans);
+	letter-spacing: -0.005em;
 }
-
-.glass-clear {
-	background: var(--glass-clear-bg);
-	backdrop-filter: blur(var(--glass-clear-blur)) saturate(1.5);
-	border: 0.5px solid rgba(255, 255, 255, 0.10);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-	.glass-regular {
-		background: var(--color-surface-elevated);
-		backdrop-filter: none;
-	}
-	.glass-clear {
-		background: var(--color-canvas-base);
-		backdrop-filter: none;
-	}
-}
-
-/* Base reset */
-html {
-	scroll-behavior: smooth;
-}
-
 body {
-	font-family: var(--font-sans);
-	background: var(--color-canvas-base);
-	color: var(--color-foreground);
-	-webkit-font-smoothing: antialiased;
+	margin-inline: var(--edge);
+}
+main {
+	padding-block: clamp(30px, 5svh, 64px) 24px;
+}
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+	font-weight: 690;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+h1 {
+	font-size: var(--text-title);
+	line-height: 1.04;
+	letter-spacing: -0.021em;
+}
+h2 {
+	font-size: var(--text-heading);
+	line-height: 1.15;
+	letter-spacing: -0.018em;
+}
+h3 {
+	font-size: 1.125rem;
+}
+button,
+summary {
+	cursor: pointer;
+}
+button:disabled {
+	cursor: default;
+	opacity: 0.65;
+}
+:focus-visible {
+	outline: 3px solid var(--color-ink);
+	outline-offset: 4px;
+}
+a:hover,
+summary:hover,
+.link {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.action {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	gap: 0.6rem;
+	color: white;
+	background: var(--color-action);
+	border-radius: 999px;
+	min-height: 50px;
+	padding: 0.65rem 1.35rem;
+	font-weight: 660;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+.action:hover {
+	background: #363530;
+	text-decoration: none;
+}
+.action:active {
+	background: #080807;
+}
+.action svg {
+	flex-shrink: 0;
+}
+.lead {
+	font-size: 1.125rem;
+	line-height: 1.42;
+	letter-spacing: -0.014em;
+	color: var(--color-muted);
+	margin-top: 1rem;
+	text-wrap: balance;
+}
+.article {
+	max-width: 46rem;
+	margin: 2rem auto 5rem;
+	font-size: 1.125rem;
+	overflow-wrap: anywhere;
+}
+.article :is(h1, h2, h3) {
+	margin-block: 2em 0.65em;
+}
+.article h1 {
+	margin-top: 0.45em;
+}
+.article h2 {
+	font-size: 1.65rem;
+}
+.article p,
+.article ol,
+.article ul {
+	margin-block: 1em;
+}
+.article :is(ol, ul) {
+	padding-left: 1.55em;
+	list-style: revert;
+}
+.article li + li {
+	margin-top: 0.75em;
+}
+.article a:not(.action) {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.article a:hover {
+	text-decoration-thickness: 2px;
+}
+.article code {
+	font-size: 0.9em;
+}
+.article pre {
+	white-space: pre-wrap;
+	padding: 1rem;
+	border: 1px solid var(--color-rule);
+}
+.article table {
+	display: block;
+	overflow-x: auto;
+	font-size: 0.95rem;
+	margin-block: 2rem;
+	text-align: left;
+}
+.article :is(td, th) {
+	padding: 0.65rem;
+	border-bottom: 1px solid var(--color-rule);
+	min-width: 6em;
+	overflow-wrap: normal;
+}
+.article th {
+	background: #efeee9;
+}
+.article figure {
+	padding: 2rem;
+	border: 1px dashed #a6a399;
+	font-size: 1rem;
+	color: var(--color-muted);
+	margin-block: 2rem;
+}
+.article figure::before {
+	content: "Illustration";
+	display: block;
+	font-weight: 700;
+}
+@media (max-width: 780px) {
+	:root {
+		--text-title: clamp(1.875rem, 8.9vw, 2.375rem);
+	}
+	.lead {
+		font-size: 1rem;
+		margin-top: 0.5rem;
+	}
+	.action {
+		min-height: 46px;
+		font-size: 0.95rem;
+		padding-inline: 1rem;
+	}
+	.article {
+		margin-top: 0;
+		font-size: 1rem;
+	}
 }

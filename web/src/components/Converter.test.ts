@@ -1,0 +1,114 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { report, validate, validName } from "../lib/conversion";
+import { start } from "../lib/engine";
+import Converter from "./Converter.svelte";
+
+vi.mock("../lib/engine", () => ({ start: vi.fn() }));
+const engine = {
+	detectFormat: vi.fn(),
+	convert: vi.fn(),
+	extractFullRecipe: vi.fn(),
+};
+beforeEach(() => {
+	vi.mocked(start).mockResolvedValue(engine);
+	engine.detectFormat.mockResolvedValue("xmp");
+	engine.convert.mockResolvedValue(new Uint8Array([1, 2]));
+	engine.extractFullRecipe.mockImplementation(async (_, format) =>
+		JSON.stringify(
+			format === "xmp" ? { contrast: 12, texture: 15 } : { name: "Alpine Fade", contrast: 12 },
+		),
+	);
+	vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sample");
+	vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+});
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.clearAllMocks();
+});
+
+function mount() {
+	render(Converter, {
+		scenes: [
+			{ name: "Dusk", thumb: "thumb.webp", small: "s.webp", large: "l.webp", alt: "Clouds" },
+		],
+	});
+	return screen.getByRole("button", { name: /Lightroom.*Nikon Zf/ });
+}
+
+it("detects the destination, validates the filename, reports losses and releases downloads", async () => {
+	await fireEvent.click(mount());
+	const field = await screen.findByRole("textbox");
+	const button = screen.getByRole("button", { name: "Convert to NP3" }) as HTMLButtonElement;
+	await fireEvent.input(field, { target: { value: "?" } });
+	expect(button.disabled).toBe(true);
+	await fireEvent.input(field, { target: { value: "My file" } });
+	await fireEvent.click(button);
+	const link = await screen.findByRole("link", { name: "Download My file.np3" });
+	expect(link.getAttribute("download")).toBe("My file.np3");
+	expect(screen.getByText("Texture")).toBeTruthy();
+	expect(screen.getByText(/Apply this edit/)).toBeTruthy();
+	await fireEvent.click(screen.getByRole("button", { name: "Convert another" }));
+	expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:sample");
+	expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("disables repeat picks while reading and recovers after an engine error", async () => {
+	let fail!: () => void;
+	vi.mocked(start).mockImplementationOnce(
+		() =>
+			new Promise((_, reject) => {
+				fail = () => reject(Error());
+			}),
+	);
+	const sample = mount();
+	await fireEvent.click(sample);
+	await waitFor(() => expect(fail).toBeTypeOf("function"));
+	expect(screen.getByText("Reading…")).toBeTruthy();
+	fail();
+	expect((await screen.findByRole("alert")).textContent).toContain("couldn’t start");
+	await fireEvent.click(sample);
+	await screen.findByRole("textbox");
+	await fireEvent.click(screen.getByRole("button", { name: "Remove file" }));
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("returns to the picker if conversion fails", async () => {
+	engine.convert.mockRejectedValueOnce("unsupported");
+	await fireEvent.click(mount());
+	await fireEvent.click(await screen.findByRole("button", { name: "Convert to NP3" }));
+	expect((await screen.findByRole("alert")).textContent).toContain("couldn’t be converted");
+	expect(URL.createObjectURL).not.toHaveBeenCalled();
+});
+
+it("compares active settings and flags masks separately", () => {
+	expect(
+		report(
+			{ red: { hue: 0 }, contrast: 5, pointCurve: [{ input: 2 }], texture: 12 },
+			{ contrast: 5, pointCurve: [{ input: 3 }] },
+			true,
+		),
+	).toEqual({
+		same: ["Contrast"],
+		adjusted: ["Tone curve"],
+		missing: ["Texture", "Local masks"],
+	});
+});
+it.each([
+	"file.zip",
+	"photo.jpg",
+	"old.ncp",
+	"old.np2",
+])("rejects %s before starting WASM", (file) => {
+	expect(() => validate(new File(["x"], file))).toThrow();
+});
+it.each([
+	"",
+	" ",
+	"test.",
+	"NUL",
+	"../bad",
+	"bad:name",
+])("rejects unsafe download stem %s", (name) => {
+	expect(validName(name)).toBe(false);
+});

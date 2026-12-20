@@ -2,15 +2,14 @@
 	"name": "recipe",
 	"private": true,
 	"workspaces": [
-		"web",
-		"packages/*"
+		"web"
 	],
 	"scripts": {
-		"lint": "biome check web/ packages/ui/",
-		"lint:fix": "biome check --write web/ packages/ui/",
+		"lint": "biome check web/",
+		"lint:fix": "biome check --write web/",
 		"dev": "bun run --filter '@recipe/web' dev",
-		"build": "bun run build:wasm-web && bun run --filter '@recipe/web' build",
-		"build:wasm-web": "GOROOT=$(go env GOROOT) && GOOS=js GOARCH=wasm go build -ldflags=\"-s -w\" -o web/public/recipe.wasm ./cmd/wasm && cp \"$GOROOT/lib/wasm/wasm_exec.js\" web/public/"
+		"build": "bun run --filter '@recipe/web' build",
+		"build:wasm-web": "node web/scripts/build-wasm.mjs"
 	},
 	"overrides": {
 		"devalue": ">=5.6.4",

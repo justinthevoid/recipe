@@ -1,42 +1,44 @@
-name: Deploy to Cloudflare Workers
+name: Website
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
       - 'web/**'
-      - 'packages/ui/**'
+      - 'crates/**'
       - 'package.json'
       - 'bun.lock'
-      - 'cmd/wasm/**'
-      - 'internal/**'
       - '.github/workflows/deploy-workers.yml'
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  site:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
-
-      - name: Build WASM binary
-        run: make wasm
-
-      - uses: oven-sh/setup-bun@v2
+          go-version: '1.27.4'
+      - uses: actions/setup-node@v4
         with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Build Astro site
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Check site and compare downloads with the CLI
         working-directory: web
-        run: bun run build
-
+        run: |
+          bun run check
+          bun run test
+          bunx playwright install --with-deps chromium
+          bun run e2e
       - name: Deploy to Cloudflare Workers
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         working-directory: web
         run: bunx wrangler deploy
         env:

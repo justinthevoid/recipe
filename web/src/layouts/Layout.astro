@@ -1,85 +1,93 @@
 ---
 import "../styles/app.css";
 
-const title = "Recipe — Convert Nikon Picture Controls to Lightroom Presets (NP3 ↔ XMP)";
-const description = "Free browser-based converter for Nikon Picture Control (.np3) and Adobe Lightroom (.xmp) presets. 48 parameters mapped instantly. No uploads, no account. Powered by ShutterCoach.";
-const siteUrl = "https://recipe.shuttercoach.app";
-const ogImage = `${siteUrl}/og-image.png`;
+import { getImage } from "astro:assets";
+import dusk from "../photos/dusk.webp";
 
-const softwareAppSchema = {
-	"@context": "https://schema.org",
-	"@type": "SoftwareApplication",
-	name: "Recipe",
-	description,
-	applicationCategory: "MultimediaApplication",
-	operatingSystem: "Web",
-	offers: {
-		"@type": "Offer",
-		price: "0",
-		priceCurrency: "USD",
-	},
-	creator: {
-		"@type": "Organization",
-		name: "ShutterCoach",
-		url: "https://shuttercoach.app",
-	},
-};
-
-const faqSchema = {
-	"@context": "https://schema.org",
-	"@type": "FAQPage",
-	mainEntity: [
-		{
-			"@type": "Question",
-			name: "Is my data private?",
-			acceptedAnswer: {
-				"@type": "Answer",
-				text: "Yes. Recipe processes files entirely in your browser using WebAssembly. No files are uploaded to any server. No analytics, no tracking, no accounts.",
-			},
-		},
-		{
-			"@type": "Question",
-			name: "Is Recipe legal?",
-			acceptedAnswer: {
-				"@type": "Answer",
-				text: "Recipe uses reverse-engineered file formats for interoperability, protected under DMCA Section 1201(f). Recipe is not affiliated with Nikon Corporation or Adobe Inc.",
-			},
-		},
-	],
-};
+interface Props { title: string; description: string; noindex?: boolean }
+const { title, description, noindex } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+  ["/", "Convert"],
+  ["/camera-support/", "Camera support"], ["/guides/", "Guides"],
+  ["/open-source/", "Open source"], ["/studio/", "Studio"]
+];
+const og = await getImage({src: dusk, width:1200, height:630, format:"jpg"});
+const canonical = new URL(path, Astro.site);
 ---
-
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="canonical" href={siteUrl} />
-		<title>{title}</title>
-		<meta name="description" content={description} />
-
-		<!-- Open Graph -->
-		<meta property="og:type" content="website" />
-		<meta property="og:url" content={siteUrl} />
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
-		<meta property="og:image" content={ogImage} />
-
-		<!-- Twitter Card -->
-		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={title} />
-		<meta name="twitter:description" content={description} />
-		<meta name="twitter:image" content={ogImage} />
-
-		<!-- JSON-LD Structured Data -->
-		<script type="application/ld+json" set:html={JSON.stringify(softwareAppSchema)} />
-		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
-
-		<!-- Go WASM Runtime (must load before islands) -->
-		<script is:inline src="/wasm_exec.js"></script>
-	</head>
-	<body>
-		<slot />
-	</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Recipe</title>
+    <meta name="description" content={description}/>
+    {noindex && <meta name="robots" content="noindex"/>}
+    <link rel="canonical" href={canonical}/>
+    <meta property="og:title" content={title + " · Recipe"}/>
+    <meta property="og:description" content={description}/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:url" content={canonical}/>
+    <meta property="og:image" content={new URL(og.src, Astro.site)}/>
+    <meta property="og:image:alt" content="Evening light in the Dolomites by David Marcu"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <link rel="icon" href="/favicon.svg"/>
+    <link rel="sitemap" href="/sitemap-index.xml"/>
+    {["bricolage-grotesque","hanken-grotesk"].map(font =>
+      <link rel="preload" href={'/fonts/'+font+'.woff2'} as="font" type="font/woff2" crossorigin="anonymous"/>)}
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only">Skip to content</a>
+    <header>
+      <a class="brand" href="/" aria-label="Recipe home">
+        <svg width="31" viewBox="0 0 36 32" fill="currentColor" aria-hidden="true"><path d="M1 5h10v22H1zM13 5h7l4 22h-7zM22 5h7l6 22h-7z"/></svg>Recipe
+      </a>
+      <button type="button" id="menu" aria-controls="links" aria-expanded="false">
+        <svg width="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 5h16M1 10h16M1 15h16"/></svg>Menu
+      </button>
+      <nav id="links" aria-label="Main">
+        {links.map(([url,text]) => <a href={url} aria-current={path===url?'page':url==='/guides/' && path.startsWith(url)?'location':undefined}>{text}</a>)}
+      </nav>
+    </header>
+    <main id="main"><slot/></main>
+    <footer>
+      <span>Recipe beta</span>
+      <a href="/open-source/#differences">What changes in conversion?</a>
+    </footer>
+  </body>
 </html>
+<script>
+  const menu = document.querySelector<HTMLButtonElement>("#menu")!;
+  menu.onclick = () => menu.ariaExpanded = String(menu.ariaExpanded !== "true");
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && menu.ariaExpanded === "true") {
+      menu.ariaExpanded = "false";
+      menu.focus();
+    }
+  });
+</script>
+<style>
+  header, nav, header a, button, footer { display:flex; align-items:center }
+  header { min-height:64px; gap:52px; position:relative }
+  header::after { content:""; position:absolute; inset:auto calc(-1 * var(--edge)) 0; border-bottom:1px solid var(--color-rule); z-index:-1 }
+  .brand { font:740 26px/1 var(--font-display); letter-spacing:-.026em; gap:8px; text-decoration:none }
+  nav { flex:1; gap:28px; color:var(--color-muted); font-size:.94rem; font-weight:580 }
+  nav a { min-height:44px }
+  nav [aria-current] { color:var(--color-ink); text-decoration:underline; text-underline-offset:1.57rem; text-decoration-thickness:2px }
+  nav a:nth-last-child(2) { margin-left:auto }
+  nav a:last-child { border:1px solid #c6c5be; border-radius:24px; padding:0 15px; min-height:35px; color:var(--color-ink) }
+  nav a:last-child:is(:hover,[aria-current]) { background:#ebeae5; text-decoration:none }
+  button { display:none }
+  footer { border-top:1px solid var(--color-rule); padding:18px 0 28px; justify-content:space-between; gap:1rem; font-size:.875rem; color:var(--color-muted) }
+  footer a { text-align:right }
+  @media(max-width:820px) {
+    header { min-height:56px; flex-wrap:wrap; gap:0; justify-content:space-between }
+    button { display:flex; gap:7px; min-height:56px; font-weight:600 }
+    nav { flex-basis:100%; flex-direction:column; align-items:stretch; gap:0; padding-bottom:16px }
+    nav a:nth-last-child(2) { margin:0 }
+    nav a:last-child { align-self:flex-start }
+    nav [aria-current] { text-underline-offset:.25em }
+    button[aria-expanded=false]+nav { display:none }
+    footer { font-size:.8rem }
+  }
+</style>
