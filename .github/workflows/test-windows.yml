@@ -1,3 +1,4 @@
+# Fleet runs this job as fleet/test-windows (.fleet/pipeline.toml).
 name: Windows Tests
 
 on:
