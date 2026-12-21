@@ -4,9 +4,9 @@ use super::offsets::*;
 use crate::models::{ToneCurvePoint, UniversalRecipe};
 use std::collections::BTreeMap;
 
-const GAMMA: u32 = 2;
+pub(super) const GAMMA: u32 = 2;
 const NAME: u32 = 0x200;
-const DESCRIPTION: u32 = 0x10100;
+pub(super) const DESCRIPTION: u32 = 0x10100;
 pub const GAMMA_KEY: &str = "np3_native_gamma257_be";
 
 pub(super) struct Document<'a> {
@@ -232,28 +232,22 @@ impl<'a> Document<'a> {
         baseline.clarity = r.clarity;
         baseline.mid_range_sharpening = r.mid_range_sharpening;
         baseline.skip_curve_simplification = r.skip_curve_simplification;
-        for (tag, text, old, limit) in [
-            (NAME, &r.name, &baseline.name, 19),
-            (DESCRIPTION, &r.description, &baseline.description, 254),
-        ] {
-            if text != old {
-                if text.len() > limit || !text.bytes().all(|b| (32..=126).contains(&b)) {
-                    return Err("invalid native text edit".into());
-                }
-                if tag == NAME && self.records.get(&NAME).map(|b| b.len()) != Some(20) {
-                    return Err("missing native name slot".into());
-                }
-                let mut buf = text.as_bytes().to_vec();
-                buf.resize(
-                    if tag == NAME {
-                        20
-                    } else {
-                        (text.len() + 1).next_multiple_of(2)
-                    },
-                    0,
-                );
-                patches.insert(tag, buf);
+        if r.name != baseline.name {
+            if r.name.len() > 19 || !r.name.bytes().all(|b| (32..=126).contains(&b)) {
+                return Err("invalid native text edit".into());
             }
+            if self.records.get(&NAME).map(|b| b.len()) != Some(20) {
+                return Err("missing native name slot".into());
+            }
+            let mut buf = r.name.as_bytes().to_vec();
+            buf.resize(20, 0);
+            patches.insert(NAME, buf);
+        }
+        if r.description != baseline.description {
+            patches.insert(
+                DESCRIPTION,
+                super::generate::comment_payload(&r.description)?,
+            );
         }
         baseline.name.clone_from(&r.name);
         baseline.description.clone_from(&r.description);

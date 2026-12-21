@@ -1,3 +1,4 @@
+use super::native_tagged::{DESCRIPTION, GAMMA};
 use super::offsets::*;
 use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone, UniversalRecipe};
 use std::f64::consts::PI;
@@ -109,7 +110,7 @@ fn write_chunks(data: &mut [u8], name: &str) {
     data[12..16].copy_from_slice(b"0310");
     data[18] = 2;
     data[23] = 20;
-    let name = &name.as_bytes()[..name.floor_char_boundary(20).min(19)];
+    let name = &name.as_bytes()[..name.floor_char_boundary(19)];
     data[24..24 + name.len()].copy_from_slice(name);
     for id in 3u8..=0x1e {
         let i = 46 + 10 * usize::from(id - 3);
@@ -138,30 +139,27 @@ fn write_chunks(data: &mut [u8], name: &str) {
     data[387] = 1;
 }
 
-fn padded_description(description: &str) -> String {
-    let description = &description[..description.floor_char_boundary(256)];
-    let mut text = if description.is_empty() {
-        "Imported preset.".to_owned()
-    } else {
-        description.to_owned()
-    };
-    if text.len() % 2 == 1 {
-        text.push(' ')
+pub(super) fn comment_payload(text: &str) -> Result<Vec<u8>, String> {
+    if text.contains('\0') {
+        return Err("generate NP3: NP3 description must be valid UTF-8 without NUL".into());
     }
-    text
+    let mut units = 0;
+    let text: String = text
+        .chars()
+        .take_while(|c| {
+            units += c.len_utf16();
+            units <= 256
+        })
+        .collect();
+    let mut payload = text.into_bytes();
+    payload.resize((payload.len() + 1).next_multiple_of(2), 0);
+    Ok(payload)
 }
 
-fn write_description(data: &mut [u8], text: &str) {
-    if let Some(flags) = data.get_mut(0x184..DESCRIPTION_LENGTH) {
-        flags.copy_from_slice(&[0, 1, 1, 0]);
-    }
-    let end = DESCRIPTION_TEXT + text.len();
-    if end < data.len() {
-        data[DESCRIPTION_LENGTH..DESCRIPTION_TEXT]
-            .copy_from_slice(&(text.len() as u32).to_be_bytes());
-        data[DESCRIPTION_TEXT..end].copy_from_slice(text.as_bytes());
-        data[end] = 0;
-    }
+fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
+    data.extend(tag.to_be_bytes());
+    data.extend((payload.len() as u32).to_be_bytes());
+    data.extend(payload);
 }
 
 /// Encode a new 0310 preset or update fields in a copy of the original NP3.
@@ -169,12 +167,11 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if r.xmp_canonical_color_grading {
         crate::xmp::check_split(r).map_err(|e| format!("generate NP3: {e}"))?;
     }
-    let desc = padded_description(&r.description);
-    let mut data = if let Some(raw) = r
+    let raw = r
         .format_specific_binary
         .get("np3_raw")
-        .filter(|b| !b.is_empty())
-    {
+        .filter(|b| !b.is_empty());
+    let mut data = if let Some(raw) = raw {
         if !(300..=1048576).contains(&raw.len()) || !raw.starts_with(b"NCP") {
             return Err("invalid raw NP3".into());
         }
@@ -183,10 +180,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         }
         raw.clone()
     } else {
-        let size = (DESCRIPTION_TEXT + desc.len() + 1)
-            .next_multiple_of(4)
-            .max(480);
-        let mut bytes = vec![0; size];
+        let mut bytes = vec![0; DESCRIPTION_LENGTH - 4];
         write_chunks(&mut bytes, &r.name);
         bytes
     };
@@ -228,7 +222,35 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if let Some(b) = data.get_mut(BALANCE) {
         *b = signed(cg.balance)
     }
-    // Go's default writer does not synthesize grain or curve data.
-    write_description(&mut data, &desc);
+    if raw.is_some() {
+        if !super::parse::compact(&data) || super::parse::description(&data) == r.description {
+            return Ok(data);
+        }
+        data.truncate(DESCRIPTION_LENGTH - 4);
+    }
+    let points = if raw.is_none() {
+        super::curve::master_points(&r.point_curve)
+    } else {
+        vec![]
+    };
+    let placeholder = r.description.is_empty() && points.is_empty();
+    let text = if placeholder {
+        "Imported preset."
+    } else {
+        &r.description
+    };
+    if !text.is_empty() {
+        append_record(&mut data, DESCRIPTION, &comment_payload(text)?);
+    }
+    if !points.is_empty() {
+        for offset in &LEVELS[..5] {
+            data[*offset] = 1;
+        }
+        append_record(&mut data, GAMMA, &super::curve::record(&points)?);
+    }
+    data.extend([0; 4]);
+    if placeholder {
+        data.resize(480, 0);
+    }
     Ok(data)
 }

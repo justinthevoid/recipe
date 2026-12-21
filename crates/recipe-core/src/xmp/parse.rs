@@ -91,6 +91,14 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
         name,
+        description: desc
+            .children()
+            .find(|n| n.has_tag_name((CRS, "Description")))
+            .and_then(|n| child(n, "Alt"))
+            .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
+            .and_then(|n| n.text())
+            .unwrap_or_default()
+            .to_owned(),
         exposure: float("Exposure2012")?,
         sharpness_radius: float("SharpenRadius")?,
         contrast: int("Contrast2012")?,
@@ -221,10 +229,10 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
         }
         for (field, alias) in [
-            ("SplitToningShadowHue", "ColorGradeShadowHue"),
-            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
             ("SplitToningHighlightSaturation", "ColorGradeHighlightSat"),
+            ("SplitToningShadowHue", "ColorGradeShadowHue"),
+            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
             for a in desc
                 .attributes()
@@ -234,8 +242,17 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                     return Err("invalid grading attribute".into());
                 }
             }
-            if attr(field).is_empty() || (!attr(alias).is_empty() && int(alias)? != int(field)?) {
-                return Err("missing or conflicting grading attributes".into());
+            if attr(field).is_empty() {
+                return Err(format!(
+                    "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+                ));
+            }
+            if !attr(alias).is_empty() && int(alias)? != int(field)? {
+                return Err(format!(
+                    "parse xmp ({field}): canonical value {} conflicts with {alias} value {}",
+                    int(field)?,
+                    int(alias)?
+                ));
             }
         }
         let cg = r.color_grading.get_or_insert_default();

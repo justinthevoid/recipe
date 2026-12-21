@@ -163,17 +163,34 @@ fn warnings(r: &UniversalRecipe, out: &mut Vec<String>) {
         ("PointCurveRed", &r.point_curve_red, rgb),
         ("PointCurveGreen", &r.point_curve_green, rgb),
         ("PointCurveBlue", &r.point_curve_blue, rgb),
-        (
-            "Custom Point Curves",
-            &r.point_curve,
-            "NP3 cannot use tone curve AND basic parameters simultaneously",
-        ),
     ] {
         if !p.is_empty() {
             out.push(format!(
                 "NP3 conversion warning [Critical] {name} ({} points): {msg}",
                 p.len()
             ))
+        }
+    }
+    let n = r.point_curve.len();
+    if n > 0 && !r.format_specific_binary.contains_key("np3_raw") {
+        if np3::curve::master_points(&r.point_curve).is_empty() {
+            out.push(format!("NP3 conversion warning [Critical] PointCurve ({n} points): NP3 requires two distinct inputs. Master curve omitted."));
+        } else {
+            if n > 20 {
+                out.push(format!("NP3 conversion warning [Advisory] PointCurve ({n} points): Master curve reduced to the NP3 limit of 20 points or fewer."));
+            }
+            let levels = [
+                r.contrast,
+                r.highlights,
+                r.shadows,
+                r.whites,
+                r.blacks,
+                r.dehaze,
+            ];
+            if levels != [0; 6] {
+                let [c, h, s, w, b, d] = levels;
+                out.push(format!("NP3 conversion warning [Critical] Basic tone adjustments (Contrast:{c} Highlights:{h} Shadows:{s} Whites:{w} Blacks:{b} Dehaze:{d}): NP3 master curve replaces the five tone sliders. These adjustments and the Dehaze approximation were omitted."));
+            }
         }
     }
     let [s, d, l, h] = r.parametric();
