@@ -5,7 +5,6 @@
      rdf:about=""
      xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
      crs:PresetType="Normal"
-     crs:Name="Harvest"
      crs:Version="15.0"
      crs:ProcessVersion="11.0"
      crs:HasSettings="True"
@@ -67,6 +66,7 @@
      crs:ColorGradeShadowLum="0"
      crs:ColorGradeBlending="61"
      crs:ToneCurveName2012="Custom">
+     <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Harvest</rdf:li></rdf:Alt></crs:Name>
       <crs:ToneCurvePV2012>
         <rdf:Seq>
           <rdf:li>0, 9</rdf:li>

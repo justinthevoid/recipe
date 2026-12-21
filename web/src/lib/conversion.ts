@@ -1,5 +1,6 @@
 import type { Engine } from "./engine";
 import sample from "./harvest.xmp?raw";
+import { byName, lookFile } from "./looks";
 
 type Format = "xmp" | "np3";
 type Settings = Record<string, unknown>;
@@ -80,13 +81,19 @@ function checkXmp(data: Uint8Array) {
 	].some((key) => field(key) != null);
 }
 
+// The real Harvest Picture Control, so the sample keeps its tone curve and name.
+async function sampleNp3() {
+	const response = await fetch(lookFile(byName("Harvest"), "np3"));
+	if (!response.ok) throw Error(`Sample unavailable (${response.status})`);
+	return new Uint8Array(await response.arrayBuffer());
+}
+
 export async function inspect(input: Input, engine: Engine) {
-	const demo = new TextEncoder().encode(sample);
 	const bytes =
 		input === "np3"
-			? await engine.convert(demo, "xmp", "np3")
+			? await sampleNp3()
 			: input === "xmp"
-				? demo
+				? new TextEncoder().encode(sample)
 				: new Uint8Array(await input.arrayBuffer());
 	const source = await engine.detectFormat(bytes);
 	const file = typeof input === "string" ? `Harvest.${source}` : input.name;

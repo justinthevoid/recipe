@@ -35,8 +35,8 @@ const photos: Record<string, { src: ImageMetadata; alt: string }> = {
       <p>{look.summary}</p>
       <p class="best">Best for {look.bestFor.toLowerCase()}</p>
       <div class="files">
-        <a class="action" href={lookFile(look, "np3")} download>Camera (NP3)</a>
-        <a class="file" href={lookFile(look, "xmp")} download>Lightroom (XMP)</a>
+        <a class="action" href={lookFile(look, "np3")} download aria-label={`Camera (NP3), ${look.name}`}>Camera (NP3)</a>
+        <a class="file" href={lookFile(look, "xmp")} download aria-label={`Lightroom (XMP), ${look.name}`}>Lightroom (XMP)</a>
       </div>
     </li>)}
   </ul>

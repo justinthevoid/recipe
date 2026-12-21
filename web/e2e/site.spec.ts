@@ -233,8 +233,12 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 		}
 		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
 		if (route === "/looks/") {
-			await expect(page.getByRole("link", { name: "Camera (NP3)" })).toHaveCount(8);
-			await expect(page.getByRole("link", { name: "Lightroom (XMP)" })).toHaveCount(8);
+			await expect(page.getByRole("link", { name: /^Camera \(NP3\), / })).toHaveCount(8);
+			await expect(page.getByRole("link", { name: /^Lightroom \(XMP\), / })).toHaveCount(8);
+			await expect(page.getByRole("link", { name: "Camera (NP3), Daylight Rich" })).toHaveAttribute(
+				"href",
+				"/looks/Daylight-Rich.np3",
+			);
 		}
 		if (route === "/guides/") {
 			await expect(
