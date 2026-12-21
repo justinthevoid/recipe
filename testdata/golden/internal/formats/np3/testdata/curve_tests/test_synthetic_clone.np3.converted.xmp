@@ -72,8 +72,10 @@
           <rdf:li>0, 0</rdf:li>
           <rdf:li>21, 9</rdf:li>
           <rdf:li>47, 31</rdf:li>
+          <rdf:li>86, 84</rdf:li>
           <rdf:li>121, 144</rdf:li>
           <rdf:li>171, 196</rdf:li>
+          <rdf:li>223, 237</rdf:li>
           <rdf:li>255, 255</rdf:li>
         </rdf:Seq>
       </crs:ToneCurvePV2012>

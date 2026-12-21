@@ -240,59 +240,33 @@ pub fn simplify(points: &[Point]) -> Vec<Point> {
     if !valid(points) {
         return vec![];
     }
-    let mut p = points.to_vec();
-    if p.len() > 1 && p[0].input == 0 && p[0].output > p[1].output {
-        p[0].output = 0
-    }
-    let mut result = vec![];
-    for epsilon in 2..=10 {
-        result = simplify_rdp(&p, f64::from(epsilon));
-        if result.len() <= 6 {
-            break;
-        }
-    }
-    if result.len() > 16 {
-        let last = result[result.len() - 1];
-        result = result.into_iter().step_by(2).collect();
-        if result.last().is_some_and(|p| p.input != last.input) {
-            result.push(last)
-        }
-    }
-    result
-}
-
-// Use a work list to avoid a call stack proportional to input curve length.
-fn simplify_rdp(points: &[Point], epsilon: f64) -> Vec<Point> {
-    if points.len() < 3 {
+    // Lightroom Classic's editable point curve supports 16 points.
+    const LIMIT: usize = 16;
+    if points.len() <= LIMIT {
         return points.to_vec();
     }
-    let mut stack = vec![(0, points.len() - 1)];
-    let mut result = vec![points[0]];
-    while let Some((lo, hi)) = stack.pop() {
-        let (a, b) = (points[lo], points[hi]);
-        let (x, y) = (f64::from(a.input), f64::from(a.output));
-        let (dx, dy) = (f64::from(b.input) - x, f64::from(b.output) - y);
-        let length = (dx * dx + dy * dy).sqrt();
-        let mut farthest = None;
-        let mut max = epsilon;
-        for (i, p) in points.iter().enumerate().take(hi).skip(lo + 1) {
-            let (px, py) = (f64::from(p.input) - x, f64::from(p.output) - y);
-            let distance = if length == 0. {
-                (px * px + py * py).sqrt()
-            } else {
-                (dy * px - dx * py).abs() / length
-            };
-            if distance > max {
-                max = distance;
-                farthest = Some(i)
+
+    // Budgeted RDP, with the same first-maximum tie break as Go.
+    let mut kept = vec![0, points.len() - 1];
+    while kept.len() < LIMIT {
+        let mut best = 0.;
+        let mut split = None;
+        for (slot, pair) in kept.windows(2).enumerate() {
+            let (lo, hi) = (pair[0], pair[1]);
+            let (a, b) = (points[lo], points[hi]);
+            let (dx, dy) = (b.input - a.input, b.output - a.output);
+            let length = f64::from(dx * dx + dy * dy).sqrt();
+            for (i, p) in points.iter().enumerate().take(hi).skip(lo + 1) {
+                let d = f64::from((dy * (p.input - a.input) - dx * (p.output - a.output)).abs())
+                    / length;
+                if d > best {
+                    best = d;
+                    split = Some((slot + 1, i));
+                }
             }
         }
-        if let Some(i) = farthest {
-            stack.push((i, hi));
-            stack.push((lo, i));
-        } else {
-            result.push(b)
-        }
+        let Some((slot, i)) = split else { break };
+        kept.insert(slot, i);
     }
-    result
+    kept.into_iter().map(|i| points[i]).collect()
 }

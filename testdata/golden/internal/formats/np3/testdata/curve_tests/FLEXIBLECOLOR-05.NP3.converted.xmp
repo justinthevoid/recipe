@@ -70,7 +70,12 @@
       <crs:ToneCurvePV2012>
         <rdf:Seq>
           <rdf:li>0, 0</rdf:li>
+          <rdf:li>35, 35</rdf:li>
+          <rdf:li>69, 70</rdf:li>
+          <rdf:li>105, 106</rdf:li>
+          <rdf:li>134, 136</rdf:li>
           <rdf:li>168, 171</rdf:li>
+          <rdf:li>198, 200</rdf:li>
           <rdf:li>255, 255</rdf:li>
         </rdf:Seq>
       </crs:ToneCurvePV2012>

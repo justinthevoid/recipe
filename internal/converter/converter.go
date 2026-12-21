@@ -37,7 +37,7 @@ type ConvertOptions struct {
 
 	// PreserveNativeCurvePoints is a diagnostic source-fidelity export for
 	// tagged NCP0310 presets. It emits their authored graphical
-	// points without XMP's RDP simplification or black-endpoint sanitization.
+	// points without visual calibration, with diagnostics for unmapped native controls.
 	// Requires DisableXMPVisualCalibration and no competing transforms.
 	// It does NOT encode Nikon's 257 samples or native range/scalar controls.
 	PreserveNativeCurvePoints bool
