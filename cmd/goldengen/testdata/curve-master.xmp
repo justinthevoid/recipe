@@ -1,0 +1,14 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+      <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Synthetic master</rdf:li></rdf:Alt></crs:Name>
+      <crs:ToneCurvePV2012><rdf:Seq>
+        <rdf:li>0, 8</rdf:li>
+        <rdf:li>63, 49</rdf:li>
+        <rdf:li>128, 137</rdf:li>
+        <rdf:li>200, 219</rdf:li>
+        <rdf:li>255, 247</rdf:li>
+      </rdf:Seq></crs:ToneCurvePV2012>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>
