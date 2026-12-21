@@ -1,5 +1,5 @@
-import sample from "./alpine.xmp?raw";
 import type { Engine } from "./engine";
+import sample from "./harvest.xmp?raw";
 
 type Format = "xmp" | "np3";
 type Settings = Record<string, unknown>;
@@ -89,7 +89,7 @@ export async function inspect(input: Input, engine: Engine) {
 				? demo
 				: new Uint8Array(await input.arrayBuffer());
 	const source = await engine.detectFormat(bytes);
-	const file = typeof input === "string" ? `Alpine Fade.${source}` : input.name;
+	const file = typeof input === "string" ? `Harvest.${source}` : input.name;
 	if (!file.toLowerCase().endsWith(`.${source}`))
 		throw Error(
 			"The file extension doesn’t match its contents. Export a fresh copy of the preset.",

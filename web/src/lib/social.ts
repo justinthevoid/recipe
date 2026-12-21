@@ -2,27 +2,27 @@ export const cards = {
 	default: {
 		title: "Lightroom\nto Nikon",
 		subtitle: "Convert presets both ways.",
-		photo: "Sunset in the Dolomites before and after the Alpine Fade sample filter.",
+		photo: "Autumn railway tracks before and after the Harvest look.",
 	},
 	"camera-support": {
 		title: "Camera\nsupport",
 		subtitle: "Find Nikon cameras with\nFlexible Color.",
-		photo: "Sunlight on the cliffs of the Dolomites.",
+		photo: "Pink coneflowers in the Bloom look.",
 	},
 	guides: {
 		title: "Preset\nguides",
 		subtitle: "Install a look on your Nikon\nor in Lightroom.",
-		photo: "Houses on a San Francisco hillside.",
+		photo: "A brick colonial building among office towers in the Marquee look.",
 	},
 	"open-source": {
 		title: "Open\nsource",
 		subtitle: "Explore the code and CLI.",
-		photo: "Snowy peaks in black and white.",
+		photo: "A bumblebee on a flower in the black and white Silver look.",
 	},
 	studio: {
 		title: "Recipe\nStudio",
 		subtitle: "Try one look across\ndifferent scenes.",
-		photo: "A city street and two mountain scenes.",
+		photo: "The Harvest look on autumn trees, a city building and a ceiling.",
 	},
 };
 

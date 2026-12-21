@@ -5,7 +5,7 @@ import { guideGroups } from "../../lib/articles";
 <Layout title="Preset guides" description="Install presets in Lightroom, Camera Raw, NX Studio or your Nikon camera. Find the right memory card slot and troubleshoot missing looks.">
   <div class="article">
     <h1>Guides</h1>
-    <p>Start with <a href="/camera-support/">your camera model</a> or pick the app where you want to use your preset.</p>
+    <p>Start with <a href="/camera-support/">your camera model</a> or pick the app where you want to use your preset. No preset yet? Practice with one of <a href="/looks/">our free looks</a>.</p>
     {guideGroups.map(({category, guides})=><section>
       <h2>{category}</h2>
       {guides.map(({href, title})=><a class="row" href={href}>{title}<span aria-hidden="true">→</span></a>)}

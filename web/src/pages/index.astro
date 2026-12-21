@@ -2,19 +2,24 @@
 import { getImage } from "astro:assets";
 import Converter from "../components/Converter.svelte";
 import Layout from "../layouts/Layout.astro";
-import dusk from "../photos/dusk.webp";
-import snow from "../photos/snow.webp";
-import street from "../photos/street.webp";
+import { byName } from "../lib/looks";
+import mirrorBefore from "../photos/mirror-before.webp";
+import mirrorBloom from "../photos/mirror-bloom.webp";
+import riverBefore from "../photos/river-before.webp";
+import riverSilver from "../photos/river-silver.webp";
+import tracksBefore from "../photos/tracks-before.webp";
+import tracksHarvest from "../photos/tracks-harvest.webp";
 
+const resize = async (src:ImageMetadata, width:number) => (await getImage({src,width,format:"webp",quality:82})).src;
+const sizes = async (src:ImageMetadata) => ({small:await resize(src,800), large:await resize(src,1600)});
 const scenes = await Promise.all([
-  { src:dusk, name:"Evening light", alt:"Pink clouds above the Dolomites at dusk" },
-  { src:street, name:"Overcast streets", alt:"San Francisco houses on a steep hillside" },
-  { src:snow, name:"Winter sun", alt:"Snowy peaks against a clear sky" },
-].map(async ({src, name, alt}) => {
-  const resize = async (width:number) => (await getImage({src,width,format:"webp",quality:82})).src;
-  const [thumb,small,large] = await Promise.all([resize(112), resize(800), resize(1600)]);
-  return {name, alt, thumb, small, large};
-}));
+  { before:tracksBefore, after:tracksHarvest, look:"Harvest", name:"Autumn tracks", alt:"Railway tracks through autumn trees" },
+  { before:mirrorBefore, after:mirrorBloom, look:"Bloom", name:"Mountain lake", alt:"A forested mountain reflected in a still lake" },
+  { before:riverBefore, after:riverSilver, look:"Silver", name:"River bend", alt:"A rocky river bend under autumn trees" },
+].map(async ({before, after, look, name, alt}) => ({
+  name, alt, look, href:`/looks/#${byName(look).slug}`,
+  thumb:await resize(after,112), before:await sizes(before), after:await sizes(after),
+})));
 ---
 <Layout title="Lightroom XMP and Nikon NP3 preset converter" description="Convert presets between Lightroom and Nikon cameras with Flexible Color. Turn XMP into NP3 or go the other way, free and entirely in your browser.">
   <Converter client:load {scenes}/>
