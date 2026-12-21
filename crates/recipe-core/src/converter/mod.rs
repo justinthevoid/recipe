@@ -172,7 +172,8 @@ fn warnings(r: &UniversalRecipe, out: &mut Vec<String>) {
         }
     }
     let n = r.point_curve.len();
-    if n > 0 && !r.format_specific_binary.contains_key("np3_raw") {
+    let linear = r.point_curve.iter().all(|p| p.input == p.output);
+    if n > 0 && !linear && !r.format_specific_binary.contains_key("np3_raw") {
         if np3::curve::master_points(&r.point_curve).is_empty() {
             out.push(format!("NP3 conversion warning [Critical] PointCurve ({n} points): NP3 requires two distinct inputs. Master curve omitted."));
         } else {

@@ -17,7 +17,9 @@ pub(crate) fn master_points(input: &[ToneCurvePoint]) -> Vec<ToneCurvePoint> {
             })
         })
         .collect();
-    if points.len() < 2 {
+    // A linear (identity) curve is Lightroom's default; writing it would put the
+    // NP3 into curve mode and discard the five tone sliders.
+    if points.len() < 2 || points.iter().all(|p| p.input == p.output) {
         return vec![];
     }
     while points.len() > 20 {
@@ -105,6 +107,12 @@ fn gamma_bank(g: &[u8]) -> Result<[u16; 257], String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn linear_curve_is_no_curve() {
+        let p = |input, output| ToneCurvePoint { input, output };
+        assert!(master_points(&[p(0, 0), p(128, 128), p(255, 255)]).is_empty());
+        assert_eq!(master_points(&[p(0, 10), p(255, 245)]).len(), 2);
+    }
     #[test]
     fn bounds_and_scalar() {
         let mut g = [0; 578];

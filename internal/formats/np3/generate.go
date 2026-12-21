@@ -190,7 +190,7 @@ func collectConversionWarnings(recipe *models.UniversalRecipe, params *np3Parame
 		)
 	}
 
-	if len(recipe.PointCurve) > 0 && len(recipe.FormatSpecificBinary["np3_raw"]) == 0 {
+	if len(recipe.PointCurve) > 0 && len(recipe.FormatSpecificBinary["np3_raw"]) == 0 && !linearPointCurve(recipe.PointCurve) {
 		if len(params.toneCurvePoints) < 2 {
 			result.AddWarning(models.WarnCritical, "PointCurve", fmt.Sprintf("%d points", len(recipe.PointCurve)), "NP3 requires two distinct inputs. Master curve omitted.", "")
 		} else {

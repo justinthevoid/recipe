@@ -357,7 +357,7 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "fc6862e08401f131d310915724b7226dd642651f82ef9d8f5b1df63807db7d97"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -368,7 +368,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657.np3",
+            "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
             "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
@@ -1247,7 +1247,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "fc6862e08401f131d310915724b7226dd642651f82ef9d8f5b1df63807db7d97"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -1258,7 +1258,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657.np3",
+            "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
             "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
@@ -1329,7 +1329,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
-        "sha256": "20c8967891ed326aad96a4d5522b5444f778947e10a1685c61b68ef4b2e5db53"
+        "sha256": "e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c"
       },
       "variants": {
         "canonical-import": {
@@ -1340,7 +1340,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c.np3",
+            "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
             "sha256": "e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c"
           }
         },
@@ -8336,7 +8336,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
-        "sha256": "fc6862e08401f131d310915724b7226dd642651f82ef9d8f5b1df63807db7d97"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -8350,7 +8350,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657.np3",
+            "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
             "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
@@ -8536,7 +8536,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
-        "sha256": "20c8967891ed326aad96a4d5522b5444f778947e10a1685c61b68ef4b2e5db53"
+        "sha256": "e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c"
       },
       "variants": {
         "canonical-import": {
@@ -8547,7 +8547,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c.np3",
+            "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
             "sha256": "e75e7f38627fc7ac1a5b877d7ac8119ed9a9334dc8f49eab5e05671d2bb32d2c"
           }
         },
@@ -8890,7 +8890,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "fc6862e08401f131d310915724b7226dd642651f82ef9d8f5b1df63807db7d97"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -8901,7 +8901,7 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657.np3",
+            "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
             "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },

@@ -143,7 +143,11 @@ func TestRoundTrip_XMP_NP3_XMP(t *testing.T) {
 // A master curve occupies the five tone sliders in the NP3 leg.
 func expectedToneMode(t *testing.T, original, source, encoded *models.UniversalRecipe) *models.UniversalRecipe {
 	t.Helper()
-	if len(source.PointCurve) < 2 {
+	if len(source.PointCurve) < 2 || linearCurve(source.PointCurve) {
+		// A linear curve needs no NP3 curve, so the sliders survive.
+		if len(encoded.PointCurve) != 0 {
+			t.Fatalf("linear master curve was written: %v", encoded.PointCurve)
+		}
 		return original
 	}
 	if !slices.Equal(source.PointCurve, encoded.PointCurve) {
@@ -155,6 +159,15 @@ func expectedToneMode(t *testing.T, original, source, encoded *models.UniversalR
 	want := *original
 	want.Contrast, want.Highlights, want.Shadows, want.Whites, want.Blacks = 0, 0, 0, 0, 0
 	return &want
+}
+
+func linearCurve(points []models.ToneCurvePoint) bool {
+	for _, p := range points {
+		if p.Input != p.Output {
+			return false
+		}
+	}
+	return true
 }
 
 // compareRecipes compares two UniversalRecipe instances with tolerance for rounding errors

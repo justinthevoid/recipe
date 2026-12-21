@@ -177,7 +177,14 @@ fn rebuild_independent_curves_from_points_alone() {
             [0; 5]
         );
         r.format_specific_binary.clear();
-        assert_eq!(np3::generate(&r).unwrap(), original, "{name}");
+        let fresh = np3::generate(&r).unwrap();
+        if r.point_curve.iter().all(|p| p.input == p.output) {
+            // A linear curve is written as an equivalent slider-mode preset.
+            assert!(!fresh.windows(2).any(|w| w == b"I0"), "{name}");
+            assert_ne!(fresh[0x110], 1, "{name}");
+        } else {
+            assert_eq!(fresh, original, "{name}");
+        }
     }
 }
 

@@ -51,6 +51,7 @@ func commentPayload(text string) ([]byte, error) {
 }
 
 // Normalize in bounded space. The last value wins for duplicate inputs.
+// A linear (identity) curve yields no points, so the sliders stay in effect.
 // Remove the least significant interior point (smallest triangle area)
 // until the graph fits, preserving both endpoints and sharp bends.
 func masterPoints(input []models.ToneCurvePoint) []toneCurvePoint {
@@ -70,7 +71,7 @@ func masterPoints(input []models.ToneCurvePoint) []toneCurvePoint {
 			points = append(points, toneCurvePoint{value1: byte(x), value2: output[x]})
 		}
 	}
-	if len(points) < 2 {
+	if len(points) < 2 || isIdentityCurve(points) {
 		return nil
 	}
 	for len(points) > 20 {
@@ -88,6 +89,29 @@ func masterPoints(input []models.ToneCurvePoint) []toneCurvePoint {
 		points = append(points[:index], points[index+1:]...)
 	}
 	return points
+}
+
+// isIdentityCurve reports whether every point lies on the diagonal. Lightroom
+// writes a linear default curve into most presets; treating it as a custom
+// curve would put the NP3 into curve mode and discard the five tone sliders.
+func isIdentityCurve(points []toneCurvePoint) bool {
+	for _, pt := range points {
+		if pt.value1 != pt.value2 {
+			return false
+		}
+	}
+	return true
+}
+
+// linearPointCurve reports whether a Lightroom master curve is the linear
+// default, which needs no NP3 curve and no warning.
+func linearPointCurve(input []models.ToneCurvePoint) bool {
+	for _, pt := range input {
+		if pt.Input != pt.Output {
+			return false
+		}
+	}
+	return true
 }
 
 func appendRecords(data []byte, p *np3Parameters) ([]byte, error) {

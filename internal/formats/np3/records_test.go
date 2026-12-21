@@ -43,6 +43,13 @@ func TestIndependentSamples(t *testing.T) {
 			}
 			r.FormatSpecificBinary = nil
 			out, err := Generate(r)
+			if len(r.PointCurve) > 0 && linearPointCurve(r.PointCurve) {
+				// A linear curve is written as an equivalent slider-mode preset.
+				if err != nil || bytes.Contains(out, []byte("I0")) || out[OffsetContrast] == 1 {
+					t.Fatalf("linear curve kept curve mode: %v", err)
+				}
+				return
+			}
 			if err != nil || !bytes.Equal(data, out) {
 				t.Fatalf("fresh write differs: %v, size %d vs %d", err, len(out), len(data))
 			}
@@ -102,5 +109,29 @@ func TestCompactCommentCannotBecomeCurve(t *testing.T) {
 	parsed, err := Parse(data)
 	if err != nil || parsed.Description != text || len(parsed.PointCurve) != 0 || parsed.Contrast != 0 || parsed.Saturation != 0 {
 		t.Fatalf("comment or neutral controls misread: %v", err)
+	}
+}
+
+func TestLinearMasterCurveKeepsSliders(t *testing.T) {
+	r := &models.UniversalRecipe{
+		Name:       "Linear",
+		Contrast:   -18,
+		Highlights: 14,
+		PointCurve: []models.ToneCurvePoint{{Input: 0, Output: 0}, {Input: 128, Output: 128}, {Input: 255, Output: 255}},
+	}
+	data, result, err := GenerateWithWarnings(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data[OffsetContrast] == 1 || data[OffsetHighlights] == 1 {
+		t.Fatal("linear curve put the preset into curve mode")
+	}
+	if bytes.Contains(data, []byte("I0")) {
+		t.Fatal("linear curve wrote a gamma record")
+	}
+	for _, w := range result.Warnings {
+		if w.Parameter == "PointCurve" || w.Parameter == "Basic tone adjustments" {
+			t.Fatalf("unexpected warning: %+v", w)
+		}
 	}
 }
