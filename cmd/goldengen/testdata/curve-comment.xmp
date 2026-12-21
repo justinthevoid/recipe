@@ -1,0 +1,13 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:Contrast2012="15" crs:Highlights2012="-21" crs:ParametricLights="10" crs:Saturation="8">
+      <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Synthetic comment</rdf:li></rdf:Alt></crs:Name>
+      <crs:Description><rdf:Alt><rdf:li xml:lang="x-default">Sunrise &amp; 朝</rdf:li></rdf:Alt></crs:Description>
+      <crs:ToneCurvePV2012><rdf:Seq>
+        <rdf:li>0, 0</rdf:li>
+        <rdf:li>128, 145</rdf:li>
+        <rdf:li>255, 255</rdf:li>
+      </rdf:Seq></crs:ToneCurvePV2012>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>

@@ -4,6 +4,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/justinthevoid/recipe/internal/formats/np3"
@@ -73,7 +74,7 @@ func TestRoundTrip_NP3_XMP_NP3(t *testing.T) {
 			}
 
 			// Step 6: Compare with tolerance ±1
-			compareRecipesNP3Limited(t, orig, final, 1)
+			compareRecipesNP3Limited(t, expectedToneMode(t, orig, xmpRecipe, final), final, 1)
 		})
 	}
 }
@@ -134,9 +135,48 @@ func TestRoundTrip_XMP_NP3_XMP(t *testing.T) {
 			}
 
 			// Step 6: Compare with tolerance ±1
-			compareRecipesNP3Limited(t, orig, final, 1)
+			compareRecipesNP3Limited(t, expectedToneMode(t, orig, orig, np3Recipe), final, 1)
 		})
 	}
+}
+
+// A master curve occupies the five tone sliders in the NP3 leg.
+func expectedToneMode(t *testing.T, original, source, encoded *models.UniversalRecipe) *models.UniversalRecipe {
+	t.Helper()
+	if len(source.PointCurve) < 2 || linearCurve(source.PointCurve) {
+		// A linear curve needs no NP3 curve, so the sliders survive.
+		if len(encoded.PointCurve) != 0 {
+			t.Fatalf("linear master curve was written: %v", encoded.PointCurve)
+		}
+		return original
+	}
+	if !slices.Equal(source.PointCurve, encoded.PointCurve) {
+		t.Fatalf("master curve changed: %v -> %v", source.PointCurve, encoded.PointCurve)
+	}
+	if encoded.Contrast != 0 || encoded.Highlights != 0 || encoded.Shadows != 0 || encoded.Whites != 0 || encoded.Blacks != 0 {
+		t.Fatal("curve mode retained conflicting sliders")
+	}
+	want := *original
+	want.Contrast, want.Highlights, want.Shadows, want.Whites, want.Blacks = 0, 0, 0, 0, 0
+	return &want
+}
+
+// linearCurve reports Lightroom's default: the diagonal from (0,0) to (255,255).
+func linearCurve(points []models.ToneCurvePoint) bool {
+	lo, hi := false, false
+	for _, p := range points {
+		lo = lo || (p.Input == 0 && p.Output == 0)
+		hi = hi || (p.Input == 255 && p.Output == 255)
+	}
+	if !lo || !hi {
+		return false
+	}
+	for _, p := range points {
+		if p.Input != p.Output {
+			return false
+		}
+	}
+	return true
 }
 
 // compareRecipes compares two UniversalRecipe instances with tolerance for rounding errors

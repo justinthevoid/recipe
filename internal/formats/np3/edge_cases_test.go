@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"strings"
 	"testing"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/justinthevoid/recipe/internal/models"
@@ -322,23 +323,12 @@ func TestTruncateToBytes(t *testing.T) {
 	}
 }
 
-// TestGenerateMultibyteMetadata verifies that Generate handles multibyte UTF-8 characters
-// in name and description without errors, and that descriptions (which are not ASCII-filtered
-// on parse) round-trip as valid UTF-8 within byte limits.
-//
-// Note: The NP3 name field is parsed as printable ASCII only (bytes 32–126), so multibyte
-// characters in the name are stripped on round-trip — this is expected NP3 format behavior.
-// The correctness guarantee for names is at the truncateToBytes level (TestTruncateToBytes).
+// Names are limited by UTF-8 byte count, comments by UTF-16 code units.
 func TestGenerateMultibyteMetadata(t *testing.T) {
 	star := "🌟" // 4 UTF-8 bytes
 
-	// Build a description at exactly MaxDescriptionLength bytes, then one emoji over.
-	// Computed without assuming MaxDescriptionLength is a multiple of 4.
-	atLimitDesc := ""
-	for len(atLimitDesc)+len(star) <= MaxDescriptionLength {
-		atLimitDesc += star
-	}
-	overLimitDesc := atLimitDesc + star // one emoji over MaxDescriptionLength
+	atLimitDesc := strings.Repeat(star, MaxDescriptionLength/2)
+	overLimitDesc := atLimitDesc + star
 
 	tests := []struct {
 		name       string
@@ -361,8 +351,8 @@ func TestGenerateMultibyteMetadata(t *testing.T) {
 		{
 			name:       "emoji description exactly at limit round-trips correctly",
 			recipeName: "test",
-			recipeDesc: star + star + star + star + star, // 5×4 = 20 bytes, well under 256
-			wantDesc:   star + star + star + star + star,
+			recipeDesc: atLimitDesc,
+			wantDesc:   atLimitDesc,
 		},
 		{
 			name:       "emoji description over limit truncated at rune boundary",
@@ -389,31 +379,14 @@ func TestGenerateMultibyteMetadata(t *testing.T) {
 				t.Fatalf("Parse failed after Generate: %v", err)
 			}
 
-			// Name must always be valid UTF-8 and within byte limit after parse.
-			// Exact name value is not asserted: the NP3 parser reads a 40-byte window
-			// that includes header bytes, so the round-tripped name may include extra
-			// printable ASCII bytes from the binary structure. Correctness of name
-			// truncation is covered by TestTruncateToBytes.
-			if !utf8.ValidString(parsed.Name) {
-				t.Errorf("parsed name is not valid UTF-8: %q", parsed.Name)
-			}
-			if len(parsed.Name) > 40 {
-				t.Errorf("parsed name exceeds 40 bytes (parser window size): got %d bytes", len(parsed.Name))
+			if want := truncateToBytes(tc.recipeName, 19); !utf8.ValidString(parsed.Name) || parsed.Name != want || data[43] != 0 {
+				t.Errorf("name %q, want %q and a NUL in the 20-byte slot", parsed.Name, want)
 			}
 
-			// Description must be valid UTF-8 and within byte limit
-			if !utf8.ValidString(parsed.Description) {
-				t.Errorf("parsed description is not valid UTF-8: %q", parsed.Description)
+			if !utf8.ValidString(parsed.Description) || len(utf16.Encode([]rune(parsed.Description))) > MaxDescriptionLength {
+				t.Fatal("invalid description")
 			}
-			if len(parsed.Description) > MaxDescriptionLength {
-				t.Errorf("parsed description exceeds %d bytes: got %d", MaxDescriptionLength, len(parsed.Description))
-			}
-			// The generator pads odd-length descriptions with a trailing space to
-			// satisfy Nikon Imaging Cloud's even-byte-length requirement on this
-			// field. That extra space is semantically insignificant for round-trip
-			// comparison, so strip it before asserting.
-			got := strings.TrimRight(parsed.Description, " ")
-			want := strings.TrimRight(tc.wantDesc, " ")
+			got, want := parsed.Description, tc.wantDesc
 			if got != want {
 				t.Errorf("parsed description: got %q, want %q", parsed.Description, tc.wantDesc)
 			}
@@ -449,17 +422,10 @@ func TestGenerateDescriptionPadding(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		padded := desc
-		if n%2 == 1 {
-			padded += " "
-		}
-		end := OffsetDescriptionText + len(padded)
-		if len(data) <= end {
-			t.Errorf("%d bytes: file length %d leaves no terminator at offset %d", n, len(data), end)
-			continue
-		}
-		if int(binary.BigEndian.Uint32(data[OffsetDescriptionLength:])) != len(padded) ||
-			string(data[OffsetDescriptionText:end]) != padded || data[end] != 0 {
+		padded := (n + 2) &^ 1
+		end := OffsetDescriptionText + padded
+		if len(data) != end+4 || int(binary.BigEndian.Uint32(data[OffsetDescriptionLength:])) != padded ||
+			string(data[OffsetDescriptionText:OffsetDescriptionText+n]) != desc || !allZero(data[OffsetDescriptionText+n:]) {
 			t.Errorf("%d bytes: incorrect description length, text or terminator", n)
 		}
 	}

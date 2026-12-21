@@ -28,6 +28,7 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     Ok(r)
 }
 pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
+    let compact = compact(data);
     let raw = &data[20..60];
     // Go falls back to the full field if the very first byte is NUL.
     let end = raw
@@ -91,7 +92,7 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
     let mid = scaled(MID_RANGE_SHARPENING);
     let mut contrast = signed(CONTRAST);
     let mut saturation = signed(SATURATION);
-    if legacy && sharp == 0. && clarity == 0. && contrast == 0 {
+    if legacy && !compact && sharp == 0. && clarity == 0. && contrast == 0 {
         // estimateParameters uses three overlapping heuristic windows.
         let pairs = data[150..data.len().min(500)]
             .as_chunks::<2>()
@@ -143,18 +144,47 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
             };
         }
     }
+    r.description = description(data);
+    if compact {
+        r.name =
+            String::from_utf8_lossy(data[24..44].split(|&v| v == 0).next().unwrap_or_default())
+                .into_owned();
+    } else {
+        extract_tone_curve(data, &mut r);
+    }
+    r
+}
+
+pub(super) fn compact(data: &[u8]) -> bool {
+    if data.len() < DESCRIPTION_LENGTH || !data.starts_with(b"NCP\0\0\0\x01\0\0\0\0\x040310") {
+        return false;
+    }
+    match u32::from_be_bytes(data[388..392].try_into().unwrap()) {
+        0 => data.len() == 392,
+        super::native_tagged::DESCRIPTION if data.len() >= 396 => {
+            let n = u32::from_be_bytes(data[392..396].try_into().unwrap()) as usize;
+            n <= 770
+                && data
+                    .get(396 + n..)
+                    .is_some_and(|tail| tail.iter().all(|&b| b == 0))
+        }
+        _ => false,
+    }
+}
+
+pub(super) fn description(data: &[u8]) -> String {
     if let Some(len) = data
         .get(DESCRIPTION_LENGTH..DESCRIPTION_TEXT)
         .and_then(|b| b.try_into().ok())
         .map(u32::from_be_bytes)
-        .filter(|&n| n <= 256)
+        .filter(|&n| n <= 770)
         && let Some(bytes) = data.get(DESCRIPTION_TEXT..DESCRIPTION_TEXT + len as usize)
     {
         let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-        r.description = String::from_utf8_lossy(&bytes[..end]).into_owned();
+        String::from_utf8_lossy(&bytes[..end]).into_owned()
+    } else {
+        String::new()
     }
-    extract_tone_curve(data, &mut r);
-    r
 }
 
 fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {

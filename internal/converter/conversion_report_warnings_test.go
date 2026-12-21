@@ -2,6 +2,7 @@ package converter
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 )
 
 // This XMP exercises loss reporting at the public conversion boundary. The
-// original XMP stays intact; NP3 output must retain the previous generator bytes.
+// original XMP stays intact; the report must leave generator bytes unchanged.
 const reportWarningXMP = `<x:xmpmeta xmlns:x="adobe:ns:meta/">
 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
@@ -48,7 +49,7 @@ func TestConvertReportSurfacesNP3WarningsWithoutChangingBytes(t *testing.T) {
 		"NP3 conversion warning [Critical] PointCurveRed (3 points): NP3 only supports master tone curve, not per-channel curves",
 		"NP3 conversion warning [Critical] PointCurveGreen (3 points): NP3 only supports master tone curve, not per-channel curves",
 		"NP3 conversion warning [Critical] PointCurveBlue (3 points): NP3 only supports master tone curve, not per-channel curves",
-		"NP3 conversion warning [Critical] Custom Point Curves (3 points): NP3 cannot use tone curve AND basic parameters simultaneously",
+		"NP3 conversion warning [Critical] Basic tone adjustments (Contrast:12 Highlights:0 Shadows:0 Whites:0 Blacks:0 Dehaze:5): NP3 master curve replaces the five tone sliders. These adjustments and the Dehaze approximation were omitted.",
 		"NP3 conversion warning [Advisory] Parametric Curve Sliders (Shadows:9 Darks:0 Lights:0 Highlights:0): XMP parametric curve zone sliders are not supported in NP3",
 	}
 	for _, tc := range []struct {
@@ -104,5 +105,38 @@ func TestConvertReportNoNP3WarningsLeavesReportEmpty(t *testing.T) {
 	}
 	if len(out) == 0 || report != "" {
 		t.Fatalf("expected a successful conversion without diagnostics, bytes=%d report=%q", len(out), report)
+	}
+}
+
+func TestXMPMasterCurveConversion(t *testing.T) {
+	for _, tc := range []struct {
+		name, description string
+		count             int
+		warning           string
+	}{
+		{"master", "", 5, ""},
+		{"dense", "", 20, "Master curve reduced"},
+		{"comment", "Sunrise & 朝", 3, "Basic tone adjustments"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source, err := os.ReadFile("../../cmd/goldengen/testdata/curve-" + tc.name + ".xmp")
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, report, err := ConvertWithOptionsReport(source, FormatXMP, FormatNP3, ConvertOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.warning == "" && report != "" || !strings.Contains(report, tc.warning) {
+				t.Fatalf("warnings: %s", report)
+			}
+			r, err := np3.Parse(out)
+			if err != nil || len(r.PointCurve) != tc.count || r.Description != tc.description {
+				t.Fatalf("curve or description lost: %v", err)
+			}
+			if tc.name == "comment" && (r.Saturation != 8 || r.Contrast != 0 || r.Highlights != 0 || !strings.Contains(report, "Parametric Curve Sliders")) {
+				t.Fatal("incorrect adjustment handling")
+			}
+		})
 	}
 }

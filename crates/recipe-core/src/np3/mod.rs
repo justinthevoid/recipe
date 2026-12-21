@@ -1,3 +1,4 @@
+pub(crate) mod curve;
 mod generate;
 mod offsets;
 mod parse;

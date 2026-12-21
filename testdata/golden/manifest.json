@@ -7,35 +7,35 @@
     "outputs": [
       {
         "path": "testdata/golden/descriptions/00.np3",
-        "sha256": "7644873e68aa7c57b631772a84e88dfb6e1082a6ac3e7c126ab895c6a0151f78"
+        "sha256": "b506e0ceb956c6c81ec06fa52bac2bac3b31bc94e099c56624603b73a34fdc01"
       },
       {
         "path": "testdata/golden/descriptions/01.np3",
-        "sha256": "44337b0f0649ac4e652891a58f1ab4bdcbb5bbbd138938ba973fc685c043d324"
+        "sha256": "e9d98221dc92849b103d9f9d978e362f3c7a0e8de6ae98cf47f4f082701a26f6"
       },
       {
         "path": "testdata/golden/descriptions/02.np3",
-        "sha256": "79bcdf074056ac0be98ca518b81b2c964ba0c59b85f15f14f06de675930f7be9"
+        "sha256": "49a9cc96844b50227a96900b1f45bfb0778d82b6c9c9000942a64d2ad764582f"
       },
       {
         "path": "testdata/golden/descriptions/03.np3",
-        "sha256": "487feccad623280341ed0484e4b9a7ad48355afc01d89b641d563f9450c64843"
+        "sha256": "aa1a70a4ca668e0608e69a03e689e273513fe971f0fcf65fca796d3159a4afa0"
       },
       {
         "path": "testdata/golden/descriptions/04.np3",
-        "sha256": "b38ee1c5e3fd3b4b908654c6e49ffc451115561a859588c904a6a6a32a1672b3"
+        "sha256": "2a0abe3bacedc6cc0db32fec512eb847785e36e38b85bc7d8fcc95f30de82ca1"
       },
       {
         "path": "testdata/golden/descriptions/05.np3",
-        "sha256": "c8210487f69dee44270fc77f0c6f6df78841e9d64e1de03ed46fea632e6bcbb6"
+        "sha256": "a72d0c1245fc0a208e4d0883d534a20e213b839045e427616ae44ca2858fdd57"
       },
       {
         "path": "testdata/golden/descriptions/06.np3",
-        "sha256": "d65b9a8b6b5e512e52b56ff18a4d732e3e265dea5d8e02615ff768e8da3a7489"
+        "sha256": "994223a8658ba889929bf96db8da2fbf7acc25543a191932c5831b758813b0ea"
       },
       {
         "path": "testdata/golden/descriptions/07.np3",
-        "sha256": "f6c1af11c3d88a2d256f497c6fadf04b154056554428c0da701701b15744e578"
+        "sha256": "61bcbc2200c6a7a7bc8185315008a1b03e36c637ec619c64c9956a0a051eddf0"
       }
     ]
   },
@@ -51,90 +51,90 @@
       },
       "model": {
         "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.json",
-        "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+        "sha256": "d857b87aa0fd4a69beffad95be4c60fbba1a6d0e23ef95cbfb11f52eaa65bb77"
       },
       "roundtrip": {
         "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.roundtrip.np3",
-        "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+        "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-        "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+        "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3.xmp",
-            "sha256": "70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3"
+            "path": "testdata/golden/variants/4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa.xmp",
+            "sha256": "4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "color-stage-balanced": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "color-stage-soft": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "enhanced": {
-          "sha256": "43baa6402d439ff2247b464b56c78af5d3d3d04e4793f4f7bbee8db8686d209e"
+          "sha256": "61856bc55ec6b5fda6caee9e20f5785a73c0c684be457186c44d81996a29e83a"
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "identity": {
@@ -148,20 +148,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28.xmp",
-            "sha256": "21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28"
+            "path": "testdata/golden/variants/55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440.xmp",
+            "sha256": "55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710.xmp",
-            "sha256": "ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710"
+            "path": "testdata/golden/variants/07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3.xmp",
+            "sha256": "07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "preserve-native-curve-points": {
@@ -171,24 +171,24 @@
           "sha256": "5fa8bfcc8c0b6d4ca9b5d123090b115ae4bd7c5e030195f861fb738e99ffa96c"
         },
         "profile": {
-          "sha256": "b94998cf28dfc1f33b77eb872d691835a33835290b0e86c38198719dfcbaa192"
+          "sha256": "f5f9069f082cea2f88484af952ebfa1513bbae9209581d513adb6a980cb36891"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         }
       }
@@ -200,7 +200,7 @@
       },
       "model": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.json",
-        "sha256": "9f8cdf2b9b6665941ecb8e8b8d7b0020747904d6b08bad5229aac2543a0b7f9b"
+        "sha256": "f0c425913c20cf764b42f13b5b8db30c7bacfbcc49c76755bbb2150b23a36333"
       },
       "roundtrip": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.roundtrip.np3",
@@ -208,82 +208,82 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-        "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+        "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/27d3d1236f5e9ed2202edd06a3f5cd1bdda234149bd31fde8e0146b3dd8c41ac.xmp",
-            "sha256": "27d3d1236f5e9ed2202edd06a3f5cd1bdda234149bd31fde8e0146b3dd8c41ac"
+            "path": "testdata/golden/variants/0ee6c6e12f550bbff2a72ee7e721bf201a960ea96bb58c3e6855079d49c6c909.xmp",
+            "sha256": "0ee6c6e12f550bbff2a72ee7e721bf201a960ea96bb58c3e6855079d49c6c909"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "color-stage-balanced": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "color-stage-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "enhanced": {
-          "sha256": "2b6c06bda90bdc4f5f115df9a8b1308a27c2a3b362ad0774923f25eda5c6d4d9"
+          "sha256": "b8840f9970eb95eea31fe245215ef0fc0121903df3ffd8122225f36cc34810e0"
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "identity": {
@@ -297,20 +297,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/8f485cbeb94c25e2cc40aba31741b0ce441d8b31083d593bbf587d219b6ef01b.xmp",
-            "sha256": "8f485cbeb94c25e2cc40aba31741b0ce441d8b31083d593bbf587d219b6ef01b"
+            "path": "testdata/golden/variants/7743d69a4b071c42528f28353e95e1a20b36ca39943c2aad542cbd0c8e386fae.xmp",
+            "sha256": "7743d69a4b071c42528f28353e95e1a20b36ca39943c2aad542cbd0c8e386fae"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/34efcb5ac0cb4aa2485e3c134df7ee71c01162111097271801daed371f27527c.xmp",
-            "sha256": "34efcb5ac0cb4aa2485e3c134df7ee71c01162111097271801daed371f27527c"
+            "path": "testdata/golden/variants/ff3b329746c0715698593171337ebc2f196c2d15693b2fa60d96eaa81b5f45e6.xmp",
+            "sha256": "ff3b329746c0715698593171337ebc2f196c2d15693b2fa60d96eaa81b5f45e6"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "preserve-native-curve-points": {
@@ -320,24 +320,24 @@
           "sha256": "69b515a9c3690f7cca2c874ec586d27ebde3387d13be6cd21b6b9b2afb77460f"
         },
         "profile": {
-          "sha256": "f05e0fd46829e902340645cb175259373d3fcaabc6e995d7d2b47c28f5ebf56c"
+          "sha256": "ead1120b3c41410da0c2ce8d3bb35c629cc2348ff585291fc08634d387b18e05"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57.xmp",
-            "sha256": "a066f63df1484c8ebc10aac225368602375368043182f8bc94f5ec1c509fac57"
+            "path": "testdata/golden/variants/09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6.xmp",
+            "sha256": "09b8744f6c54e443750f38e1fe05b3a2888c3e2bcc48d8ab340bafe3ec6264b6"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.np3.converted.xmp",
-            "sha256": "5355adc4efaea0106c6131494a4007dfe593615df029862aae010796750c7d85"
+            "sha256": "c5c3733547a0b62e38ca1b8bbeb73f68d009f3f9f6688fa851d5df68a1033d52"
           }
         }
       }
@@ -357,7 +357,7 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -369,7 +369,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
         "lut": {
@@ -398,7 +398,7 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-2.xmp.converted.np3",
-        "sha256": "a60e7428c1fa71dfc6df0deae47518a9b912dcc73645b9f9a2ed74bc6e2ecf78"
+        "sha256": "34caa26f8d8c7fdf7052c46d3dd519255358d61f912edcb899a7afca7f5f76f2"
       },
       "variants": {
         "canonical-import": {
@@ -409,8 +409,8 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb.np3",
-            "sha256": "05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb"
+            "path": "testdata/golden/variants/c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942.np3",
+            "sha256": "c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942"
           }
         },
         "lut": {
@@ -439,13 +439,13 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/goldengen/testdata/canonical.xmp.converted.np3",
-        "sha256": "a77fe9e9216b57574ef9a66f757acdf8ec2810a3dec8783573ac595c056d2a2a"
+        "sha256": "d0bcb669c3dbe923da36390602bb77c49dd86faf6e8dac3bded7b3c06ad7c0b8"
       },
       "variants": {
         "canonical-import": {
           "output": {
             "path": "testdata/golden/cmd/goldengen/testdata/canonical.xmp.converted.np3",
-            "sha256": "a77fe9e9216b57574ef9a66f757acdf8ec2810a3dec8783573ac595c056d2a2a"
+            "sha256": "d0bcb669c3dbe923da36390602bb77c49dd86faf6e8dac3bded7b3c06ad7c0b8"
           }
         },
         "enhanced": {
@@ -453,8 +453,8 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/8394de0b43133e5d1d8c5b8516c7096c9e6b53bd21692397c99a1ad28f661a2c.np3",
-            "sha256": "8394de0b43133e5d1d8c5b8516c7096c9e6b53bd21692397c99a1ad28f661a2c"
+            "path": "testdata/golden/variants/703f2dafd060525cc67708bc86c5563baf1d923e953e24c2d8151e0fbe63d319.np3",
+            "sha256": "703f2dafd060525cc67708bc86c5563baf1d923e953e24c2d8151e0fbe63d319"
           }
         },
         "lut": {
@@ -465,6 +465,129 @@
         },
         "profile": {
           "sha256": "f476e97e7ced3b6d0b008544371e0d3e4e79ed2ec4f5d4af52f9d5570a45e296"
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "cmd/goldengen/testdata/curve-comment.xmp",
+        "sha256": "85f01e8c25e680ae30d4f5bd999ba5f45b259485836d0180491493cdba844715"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-comment.xmp.json",
+        "sha256": "2808aa1a1af599e5cd1bba25328785b71c91bc0c9fea4a0d6b507645fd2c6f51"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-comment.xmp.roundtrip.xmp",
+        "sha256": "605236c6b41f907d7bc36fddde1f6f416fa3e6c79a75a90f4f711faee4da81e7"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-comment.xmp.converted.np3",
+        "sha256": "4ce1d2ba0cd56d4365e35bac597f77d64cbdaa7a2f474d16b9128e08b04aa053"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container"
+        },
+        "enhanced": {
+          "sha256": "6f34440265c37d9ed1211ff99273d953453eaecd97149cfb62243fbc9906201c"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/1f4a9bc638b6e8b71742ba9b889b1b0badd5442760aecd133c8c455b5c0a5e24.np3",
+            "sha256": "1f4a9bc638b6e8b71742ba9b889b1b0badd5442760aecd133c8c455b5c0a5e24"
+          }
+        },
+        "lut": {
+          "sha256": "19c76815784d1d0d0a35d5f8fe1c1839bb940ac8fc79d9c532e0d07ebdc65059"
+        },
+        "preview": {
+          "sha256": "d4515747e7f847d34b7aef95a9180485a5c92f041da5913d3d32611b6bc59ec3"
+        },
+        "profile": {
+          "sha256": "5def3b709bf6b33ad88f87d281dab9250bc2c7c3d693b2851c7ee9129586e20a"
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "cmd/goldengen/testdata/curve-dense.xmp",
+        "sha256": "bd6eb6ef5943540512689b71467d500aff0437de67c80b0e6c254c15a7f1c09c"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-dense.xmp.json",
+        "sha256": "b08ea3bfd046664b1b9d22b6a86d1dfd253396348c8280d9e38d7129a2016e2c"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-dense.xmp.roundtrip.xmp",
+        "sha256": "acba88a382b20338645aa69b241803cb9e707faa2b70e7e9f012dbf1c6d36a1a"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-dense.xmp.converted.np3",
+        "sha256": "c2282d419ed01697402ed047327f506abfd78f37b7ca0b062ac26218f85517c4"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (SplitToningHighlightHue): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+        },
+        "enhanced": {
+          "sha256": "1e38b9ac1067435e842efc2231f863f41782427d04ad35e552cafd4f89f5e859"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/b38cda67f611bf99ce3eef86e0d5b0df1ee6bcf709db79a281baebbc223dbdb3.np3",
+            "sha256": "b38cda67f611bf99ce3eef86e0d5b0df1ee6bcf709db79a281baebbc223dbdb3"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "18d5024bf0a538ed1495459722d00f32f38fb299fc501233589ac233f401f445"
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "cmd/goldengen/testdata/curve-master.xmp",
+        "sha256": "f7ee589af10d7877f00dd96e49289b3649e761d9a128ed0eb6f4c94ed5420b6b"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-master.xmp.json",
+        "sha256": "d93b8734faf2070d7006e5f872162bc762651255c0cd53ea2970104cb907d051"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-master.xmp.roundtrip.xmp",
+        "sha256": "da6b23275ab507a744b852b72f143da20169c195162b83eb93d3bece73418650"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/curve-master.xmp.converted.np3",
+        "sha256": "f7e9e7e80b86a945bd66db31424d6dc21e1949e5d44b08aaa4009687de7249f3"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (SplitToningHighlightHue): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+        },
+        "enhanced": {
+          "sha256": "d93bf9cf5fa0a5efe59481a050a9a15f3dcc4fdcb954042c2b18a6d087ef1cef"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/670d62e905774c998d7e25f130e3b0f369a66900ee986ab147bb5f9117dd9b52.np3",
+            "sha256": "670d62e905774c998d7e25f130e3b0f369a66900ee986ab147bb5f9117dd9b52"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "b71cc9df087bea0d0d89114db2fb94d4d6943c45c413672d6fef77acbd3d1628"
         }
       }
     },
@@ -483,7 +606,7 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.converted.np3",
-        "sha256": "631bfe6918d931e01ba73c8b9bc33a706c7374a2c201123f8390da3210848383"
+        "sha256": "d2398cf23b3b9a280d40b40c019c31ee9f1497a23d28ce0a83436c29630ff1b4"
       },
       "variants": {
         "canonical-import": {
@@ -495,7 +618,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.converted.np3",
-            "sha256": "631bfe6918d931e01ba73c8b9bc33a706c7374a2c201123f8390da3210848383"
+            "sha256": "d2398cf23b3b9a280d40b40c019c31ee9f1497a23d28ce0a83436c29630ff1b4"
           }
         },
         "lut": {
@@ -524,13 +647,13 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
-        "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+        "sha256": "3c7fd2314618ccc8d2312b6b721e32f335d0d7d41cafa0e2168691d7fcbf6e83"
       },
       "variants": {
         "canonical-import": {
           "output": {
             "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
-            "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+            "sha256": "3c7fd2314618ccc8d2312b6b721e32f335d0d7d41cafa0e2168691d7fcbf6e83"
           }
         },
         "enhanced": {
@@ -539,7 +662,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
-            "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+            "sha256": "3c7fd2314618ccc8d2312b6b721e32f335d0d7d41cafa0e2168691d7fcbf6e83"
           }
         },
         "lut": {
@@ -560,90 +683,90 @@
       },
       "model": {
         "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.json",
-        "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+        "sha256": "d857b87aa0fd4a69beffad95be4c60fbba1a6d0e23ef95cbfb11f52eaa65bb77"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.roundtrip.np3",
-        "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+        "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-        "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+        "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3.xmp",
-            "sha256": "70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3"
+            "path": "testdata/golden/variants/4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa.xmp",
+            "sha256": "4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "color-stage-balanced": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "color-stage-soft": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "enhanced": {
-          "sha256": "43baa6402d439ff2247b464b56c78af5d3d3d04e4793f4f7bbee8db8686d209e"
+          "sha256": "61856bc55ec6b5fda6caee9e20f5785a73c0c684be457186c44d81996a29e83a"
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "identity": {
@@ -657,20 +780,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28.xmp",
-            "sha256": "21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28"
+            "path": "testdata/golden/variants/55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440.xmp",
+            "sha256": "55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710.xmp",
-            "sha256": "ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710"
+            "path": "testdata/golden/variants/07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3.xmp",
+            "sha256": "07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "preserve-native-curve-points": {
@@ -680,24 +803,24 @@
           "sha256": "5fa8bfcc8c0b6d4ca9b5d123090b115ae4bd7c5e030195f861fb738e99ffa96c"
         },
         "profile": {
-          "sha256": "b94998cf28dfc1f33b77eb872d691835a33835290b0e86c38198719dfcbaa192"
+          "sha256": "f5f9069f082cea2f88484af952ebfa1513bbae9209581d513adb6a980cb36891"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         }
       }
@@ -1209,7 +1332,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -1221,7 +1344,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
         "lut": {
@@ -1250,7 +1373,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-2.xmp.converted.np3",
-        "sha256": "a60e7428c1fa71dfc6df0deae47518a9b912dcc73645b9f9a2ed74bc6e2ecf78"
+        "sha256": "34caa26f8d8c7fdf7052c46d3dd519255358d61f912edcb899a7afca7f5f76f2"
       },
       "variants": {
         "canonical-import": {
@@ -1261,8 +1384,8 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb.np3",
-            "sha256": "05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb"
+            "path": "testdata/golden/variants/c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942.np3",
+            "sha256": "c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942"
           }
         },
         "lut": {
@@ -1291,7 +1414,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
-        "sha256": "ae7678bc38a319092b076f80736e6d2c6404ecbcceee24a5925b1cf26aa62549"
+        "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
       },
       "variants": {
         "canonical-import": {
@@ -1303,7 +1426,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
-            "sha256": "ae7678bc38a319092b076f80736e6d2c6404ecbcceee24a5925b1cf26aa62549"
+            "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
           }
         },
         "lut": {
@@ -1504,7 +1627,7 @@
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.roundtrip.np3",
-        "sha256": "6aef47db2512bf03694efd7ed24558c01bee9747dd363b35f0c8342cc3724058"
+        "sha256": "3ef366f96a128cdbd0af7b202eff2ae01af0f858d4ec0d8b58e5447ae0e99492"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
@@ -1993,7 +2116,7 @@
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.roundtrip.np3",
-        "sha256": "f76d6a3d8b0ff075323d175d597e4b88e2da2d4ac907ed786e2ba3098419377c"
+        "sha256": "a78504e6ab957dd7461736716c04ad5113e2b474d8f70aeed47aa907d01fb2b4"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
@@ -2142,7 +2265,7 @@
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.roundtrip.np3",
-        "sha256": "0f6b20a2a267a8963d62309a8b547828ca87d77a033877a88a1769af8f53daa1"
+        "sha256": "63214848e390923c4eec93d7cc3f92bd1c81d718e56a11d4e1e62f96a70173c3"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
@@ -2319,7 +2442,7 @@
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.roundtrip.np3",
-        "sha256": "6aef47db2512bf03694efd7ed24558c01bee9747dd363b35f0c8342cc3724058"
+        "sha256": "3ef366f96a128cdbd0af7b202eff2ae01af0f858d4ec0d8b58e5447ae0e99492"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
@@ -5643,90 +5766,90 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.json",
-        "sha256": "9f27984614aa6c2ff5aa7efe68dd48a5935f721e97e8309d463cbd114e71143c"
+        "sha256": "1e85060d2846711a7220fe7e82f69b64bd1fdd0e9eff69b0db8adcbacee17665"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.roundtrip.np3",
-        "sha256": "dd2af1ac8ee2193390c0831571ac3c515466132a07ec5fe751f6ebf31b14fdc9"
+        "sha256": "40bbae6961ca9f517c508b8991c3e8db7d68d7eea79c022f9a8cd2ea1155eb37"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-        "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+        "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-            "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+            "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
           }
         },
         "basic-soft": {
           "output": {
-            "path": "testdata/golden/variants/d9f8256a134a2aca91035efa2fa3ffda56788514862033780956089769820131.xmp",
-            "sha256": "d9f8256a134a2aca91035efa2fa3ffda56788514862033780956089769820131"
+            "path": "testdata/golden/variants/aefd8d6edb41bc9c3fa81650dc77adf00d57f341bed5722f9558e9d3c535aeba.xmp",
+            "sha256": "aefd8d6edb41bc9c3fa81650dc77adf00d57f341bed5722f9558e9d3c535aeba"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/21713853554a76939142871e0dc733c9ade8d2ab5f4382744b66d9f441314fe2.xmp",
-            "sha256": "21713853554a76939142871e0dc733c9ade8d2ab5f4382744b66d9f441314fe2"
+            "path": "testdata/golden/variants/8897c763d9fcc6e8896f0306b60a4e876cef00bdac5d1a879ff822ecc780683f.xmp",
+            "sha256": "8897c763d9fcc6e8896f0306b60a4e876cef00bdac5d1a879ff822ecc780683f"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-            "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+            "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
           }
         },
         "color-stage-balanced": {
           "output": {
-            "path": "testdata/golden/variants/33042b1871f0342d83e2ab0f4c9ddc14e5359f7b22a391a77796888a28bb4495.xmp",
-            "sha256": "33042b1871f0342d83e2ab0f4c9ddc14e5359f7b22a391a77796888a28bb4495"
+            "path": "testdata/golden/variants/5260c377a22b4543710afb600a157e047c9f35e488a32ccd324b6f776dc0f141.xmp",
+            "sha256": "5260c377a22b4543710afb600a157e047c9f35e488a32ccd324b6f776dc0f141"
           }
         },
         "color-stage-soft": {
           "output": {
-            "path": "testdata/golden/variants/a3c26c3befdada99a0a3a918fe81b8c3c5be516f3810421abe386270a3f15018.xmp",
-            "sha256": "a3c26c3befdada99a0a3a918fe81b8c3c5be516f3810421abe386270a3f15018"
+            "path": "testdata/golden/variants/c1fbe33b754d8784ea78e87aa5fc88c17b7510def0dfa6d824f40f45db7b4cfd.xmp",
+            "sha256": "c1fbe33b754d8784ea78e87aa5fc88c17b7510def0dfa6d824f40f45db7b4cfd"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-            "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+            "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
           }
         },
         "enhanced": {
-          "sha256": "04a265f0c4ed61262b368ee14433c0bd0a86961369910270e1a0e03ec34a2a63"
+          "sha256": "82fb5431ef3cb2518b2665e5f5f1505c8b0dcaf2dffa8ea2e509f48481dc03de"
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-            "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+            "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962.xmp",
-            "sha256": "dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962"
+            "path": "testdata/golden/variants/df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28.xmp",
+            "sha256": "df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962.xmp",
-            "sha256": "dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962"
+            "path": "testdata/golden/variants/df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28.xmp",
+            "sha256": "df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/6506ffe91441d2ee19ec0667daeab9093dd23606fb55cb0deb369aed17f7f11b.xmp",
-            "sha256": "6506ffe91441d2ee19ec0667daeab9093dd23606fb55cb0deb369aed17f7f11b"
+            "path": "testdata/golden/variants/426dce7e5bc5689b87650adcedbc4d13b67ea19ae6ec2c1494e0b911ccd5601c.xmp",
+            "sha256": "426dce7e5bc5689b87650adcedbc4d13b67ea19ae6ec2c1494e0b911ccd5601c"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/772dd39ba808c25ec48defa112a72060195669abc504bfcf13e4b2ac0a0ef16d.xmp",
-            "sha256": "772dd39ba808c25ec48defa112a72060195669abc504bfcf13e4b2ac0a0ef16d"
+            "path": "testdata/golden/variants/099566e20b3a56fbe01ddbe502b85020d4f5753e11bda5f7d2805a40a597653b.xmp",
+            "sha256": "099566e20b3a56fbe01ddbe502b85020d4f5753e11bda5f7d2805a40a597653b"
           }
         },
         "identity": {
@@ -5740,20 +5863,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/5d4270b9c0507a8d1a31559c6c3819d3e18e69efddb31393a1aef8277cd62b4c.xmp",
-            "sha256": "5d4270b9c0507a8d1a31559c6c3819d3e18e69efddb31393a1aef8277cd62b4c"
+            "path": "testdata/golden/variants/d2c5b20170767b35a5ac271f1defbbc23eed5f341960f8730d4aae40f3e4ed96.xmp",
+            "sha256": "d2c5b20170767b35a5ac271f1defbbc23eed5f341960f8730d4aae40f3e4ed96"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/05f74d2f0861194047b9c81f76d2c43d23ae065c9a9ba3550f525c471a187533.xmp",
-            "sha256": "05f74d2f0861194047b9c81f76d2c43d23ae065c9a9ba3550f525c471a187533"
+            "path": "testdata/golden/variants/729d1c03d08de93de4e1ba5dff5bd10a6917f7c6cadcc529779a7a65ea35a1be.xmp",
+            "sha256": "729d1c03d08de93de4e1ba5dff5bd10a6917f7c6cadcc529779a7a65ea35a1be"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962.xmp",
-            "sha256": "dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962"
+            "path": "testdata/golden/variants/df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28.xmp",
+            "sha256": "df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28"
           }
         },
         "preserve-native-curve-points": {
@@ -5763,24 +5886,24 @@
           "sha256": "e3d4e6a7d909d00c2a2ccd5d4d0282637f4ad62636edf8714d0c9c9a2a6d7a45"
         },
         "profile": {
-          "sha256": "09708462b4bf49d6baac3e26720aa587ea62d8d6e0c7e8702b86bd5dfeb3d927"
+          "sha256": "c14b3a0a96ea723b4d2d34d85c9dc0625073f62567d180493438dff1b3614654"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962.xmp",
-            "sha256": "dc4bb6462163c280c57d7b6c8c85244e6380a1b390e3f44bf1d3f2a50a685962"
+            "path": "testdata/golden/variants/df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28.xmp",
+            "sha256": "df87800a20a0d3d510cdb71ca1526a5649d4831dd39cea2e00074a60f156aa28"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/invalid-1.NP3.converted.xmp",
-            "sha256": "631560ffd2200d220efb87cddc6924e01cac73ed8e345f7026c2ce0eaae90d46"
+            "sha256": "603459c79736dc96b550038e57ca9344be94201f6a2f12d807853fc5af9c677d"
           }
         },
         "tone-soft": {
           "output": {
-            "path": "testdata/golden/variants/d9f8256a134a2aca91035efa2fa3ffda56788514862033780956089769820131.xmp",
-            "sha256": "d9f8256a134a2aca91035efa2fa3ffda56788514862033780956089769820131"
+            "path": "testdata/golden/variants/aefd8d6edb41bc9c3fa81650dc77adf00d57f341bed5722f9558e9d3c535aeba.xmp",
+            "sha256": "aefd8d6edb41bc9c3fa81650dc77adf00d57f341bed5722f9558e9d3c535aeba"
           }
         }
       }
@@ -5792,93 +5915,93 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.json",
-        "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+        "sha256": "d857b87aa0fd4a69beffad95be4c60fbba1a6d0e23ef95cbfb11f52eaa65bb77"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.roundtrip.np3",
-        "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+        "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-        "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+        "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3.xmp",
-            "sha256": "70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3"
+            "path": "testdata/golden/variants/4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa.xmp",
+            "sha256": "4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "color-stage-balanced": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "color-stage-soft": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "enhanced": {
           "output": {
-            "path": "testdata/golden/variants/43baa6402d439ff2247b464b56c78af5d3d3d04e4793f4f7bbee8db8686d209e.xmp",
-            "sha256": "43baa6402d439ff2247b464b56c78af5d3d3d04e4793f4f7bbee8db8686d209e"
+            "path": "testdata/golden/variants/61856bc55ec6b5fda6caee9e20f5785a73c0c684be457186c44d81996a29e83a.xmp",
+            "sha256": "61856bc55ec6b5fda6caee9e20f5785a73c0c684be457186c44d81996a29e83a"
           }
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "identity": {
@@ -5895,20 +6018,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28.xmp",
-            "sha256": "21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28"
+            "path": "testdata/golden/variants/55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440.xmp",
+            "sha256": "55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710.xmp",
-            "sha256": "ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710"
+            "path": "testdata/golden/variants/07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3.xmp",
+            "sha256": "07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "preserve-native-curve-points": {
@@ -5922,26 +6045,26 @@
         },
         "profile": {
           "output": {
-            "path": "testdata/golden/variants/b94998cf28dfc1f33b77eb872d691835a33835290b0e86c38198719dfcbaa192.xmp",
-            "sha256": "b94998cf28dfc1f33b77eb872d691835a33835290b0e86c38198719dfcbaa192"
+            "path": "testdata/golden/variants/f5f9069f082cea2f88484af952ebfa1513bbae9209581d513adb6a980cb36891.xmp",
+            "sha256": "f5f9069f082cea2f88484af952ebfa1513bbae9209581d513adb6a980cb36891"
           }
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         }
       }
@@ -6440,6 +6563,2015 @@
     },
     {
       "input": {
+        "path": "internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3",
+        "sha256": "b5276fb5dcb9c6142549d8fe167d600a76cf0cf53fcd90446dd36c58668940c5"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.json",
+        "sha256": "a849d083884bfb54fec5be0f8ff9de6e027a98cf4854232946e7a450565f97af"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.roundtrip.np3",
+        "sha256": "b5276fb5dcb9c6142549d8fe167d600a76cf0cf53fcd90446dd36c58668940c5"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+        "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/64357f38eabaaa26765c96c77d16d00e90a8d4016ce0bbdfeb7d4a20a61f67d9.xmp",
+            "sha256": "64357f38eabaaa26765c96c77d16d00e90a8d4016ce0bbdfeb7d4a20a61f67d9"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/variants/ee87c439f565e92bc2aba249203b168d9b4b7b69df52f173feec0bacb1743978.xmp",
+            "sha256": "ee87c439f565e92bc2aba249203b168d9b4b7b69df52f173feec0bacb1743978"
+          }
+        },
+        "enhanced": {
+          "sha256": "ae6c8a8ea3a797944f45f7c59c40b5b36c994e85bc0e866096fee27d7b9e6b14"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/d7c59d80c24ca34d6107f67f7ab59727a35694fddc3cd8e41e454e61956fabce.xmp",
+            "sha256": "d7c59d80c24ca34d6107f67f7ab59727a35694fddc3cd8e41e454e61956fabce"
+          }
+        },
+        "gamma": {
+          "output": {
+            "path": "testdata/golden/variants/668e347f1241ef386722da7d7dfde284f7579b34fb9a2740815abe6971b26fb9.json",
+            "sha256": "668e347f1241ef386722da7d7dfde284f7579b34fb9a2740815abe6971b26fb9"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/ed909190f235659b7a785dd7e3c4b96af5524a1c9f34563f71987502462763ae.xmp",
+            "sha256": "ed909190f235659b7a785dd7e3c4b96af5524a1c9f34563f71987502462763ae"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "native-edit": {
+          "output": {
+            "path": "testdata/golden/variants/5f9565feab23cd2ffaf212a9a2bf4b2390d18405021a5a5d7b8c4c5f3eb4f906.np3",
+            "sha256": "5f9565feab23cd2ffaf212a9a2bf4b2390d18405021a5a5d7b8c4c5f3eb4f906"
+          }
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/00fbb9e6e63b1575df29465ed01d575d971f2806e430b1a3737a750cb0d7cd56.xmp",
+            "sha256": "00fbb9e6e63b1575df29465ed01d575d971f2806e430b1a3737a750cb0d7cd56"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/3351cebcf4c069cec4aff0cd7ac47ff4a7ccfeeca1958c8e0fea0de32ec15702.xmp",
+            "sha256": "3351cebcf4c069cec4aff0cd7ac47ff4a7ccfeeca1958c8e0fea0de32ec15702"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "preserve-native-curve-points": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "0f21a345d79b1398075a421bdf9ed8d97ccb382e22172ddf549947ffe9d5860b"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3.converted.xmp",
+            "sha256": "18c2989ec7bd205523564d191a47481af14d75da9175c54e0a8022080a46a527"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/comment-a.NP3",
+        "sha256": "7dbd632bded3cce04052f729c154d85f2d1bf08a45effc46de9828d9161600fc"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.json",
+        "sha256": "64a05531947b026d6b6c4aafabeecd7576fb0379f766a5e5d82cdd08792fb09f"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.roundtrip.np3",
+        "sha256": "7dbd632bded3cce04052f729c154d85f2d1bf08a45effc46de9828d9161600fc"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+        "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/5de64c01512d799ab687d2baa2783d47b06c82c035b8481e2fdd0113f5daaa22.xmp",
+            "sha256": "5de64c01512d799ab687d2baa2783d47b06c82c035b8481e2fdd0113f5daaa22"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "enhanced": {
+          "sha256": "ebf177920038e5bfd38e83260196e37ac70c938266292d52de0500a702893a40"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/d8fa94714b3cd62916015d1c58a4e499ffe24b40ffa2f6b0c6599e244c5921b1.xmp",
+            "sha256": "d8fa94714b3cd62916015d1c58a4e499ffe24b40ffa2f6b0c6599e244c5921b1"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/22aef79b764d8c3c848d6b7ff425591b209f6cf2016af3cc435540d04cf55208.xmp",
+            "sha256": "22aef79b764d8c3c848d6b7ff425591b209f6cf2016af3cc435540d04cf55208"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "b5fdee53cb9036c70501107df38b0f436a2a539c5e1aded7a0a890e930699ef3"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-a.NP3.converted.xmp",
+            "sha256": "29c9bc0d3ae1dda9c29abe90681dd51759731f1035408c1b7c73ce3c49a8029c"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/comment-ab.NP3",
+        "sha256": "e6aec7d9f8a8888800f4b263597275964cd765138badeaf87de2757e996b4d6f"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.json",
+        "sha256": "d7aa264dc504b98f5b0ffe0adc3c8c4181a41f3f48c5a40ca438216408641016"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.roundtrip.np3",
+        "sha256": "e6aec7d9f8a8888800f4b263597275964cd765138badeaf87de2757e996b4d6f"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+        "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/009c00b24462631186f0ed3a6ab4529dbd4273d2541cbdf823d4b66914af9146.xmp",
+            "sha256": "009c00b24462631186f0ed3a6ab4529dbd4273d2541cbdf823d4b66914af9146"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "enhanced": {
+          "sha256": "41ae7dd9b0d54b285f507f9a3fc92c2e25aab753bd965f653341e6b3c30f9434"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/c9ff290be4767ef280dd51a73dfce29020c7fab8b6c53f6672ca99a5ca612eff.xmp",
+            "sha256": "c9ff290be4767ef280dd51a73dfce29020c7fab8b6c53f6672ca99a5ca612eff"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/911b3cccbac0dfbed50c5aa2784ca4e2065ac873bb0ec0d6bfd31dfcc17d50c1.xmp",
+            "sha256": "911b3cccbac0dfbed50c5aa2784ca4e2065ac873bb0ec0d6bfd31dfcc17d50c1"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "cc99e9829660b986d1bb15f9be0fba83ad55da038a3bd60c4324e4554369085c"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-ab.NP3.converted.xmp",
+            "sha256": "84bbf74e1ac32c56842701195df1007aeb27b9abd7253115cb32cf249397931b"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/comment-abcde.NP3",
+        "sha256": "d8502700a92fe21fbd5108857e3835f912bdfa44a9827e19984e7fb4d19ba6c9"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.json",
+        "sha256": "449657e5911170a9d8edc2b662a288fada35ffcf536bfd21474ac28768d69d9b"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.roundtrip.np3",
+        "sha256": "d8502700a92fe21fbd5108857e3835f912bdfa44a9827e19984e7fb4d19ba6c9"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+        "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/0598bc1de890e474a55855d0af8594202142d47332ebe635545712ad92dfd284.xmp",
+            "sha256": "0598bc1de890e474a55855d0af8594202142d47332ebe635545712ad92dfd284"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "enhanced": {
+          "sha256": "97d7c648940ad904fe37728d2c2c7d601a7de9f2824292e48cd59ddb08a8ce36"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/151f876913d5bb6283ad9dea86a4ae795d18aa8726d0efc3d014631e060113c3.xmp",
+            "sha256": "151f876913d5bb6283ad9dea86a4ae795d18aa8726d0efc3d014631e060113c3"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/a44dccf7a05460be0a06dedd1929d45e1e4711b48abe0164874c6301be3ed6a9.xmp",
+            "sha256": "a44dccf7a05460be0a06dedd1929d45e1e4711b48abe0164874c6301be3ed6a9"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "591f44c472e7ebe7d2b0da676932a6013c024dc7e56ebd4286a459a3fbb015cf"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-abcde.NP3.converted.xmp",
+            "sha256": "7c976173165b12349c7979a08b3bb2053f4bdc46c4c2df1720fa415f94dd46cf"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3",
+        "sha256": "135f55d376302355857b486a8489a839ca26c049f54c837118a2e3d112f9b2df"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.json",
+        "sha256": "1fe68feda43075548712a3c45fab5c808f1867a97c12be8e46a1e4c1c86ac0e5"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.roundtrip.np3",
+        "sha256": "135f55d376302355857b486a8489a839ca26c049f54c837118a2e3d112f9b2df"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+        "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/7b85dba20cfc1f50096ea208c54e1fafb24759e1d555e464a439c0f510c9222a.xmp",
+            "sha256": "7b85dba20cfc1f50096ea208c54e1fafb24759e1d555e464a439c0f510c9222a"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "enhanced": {
+          "sha256": "863c7f737cee8979f77f077c0ba973c8135ea0a8a64f3baa897e95493e453010"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/560bf70de7a354de306d29e85594807bb7b4d264b3727aeb28e199196484c614.xmp",
+            "sha256": "560bf70de7a354de306d29e85594807bb7b4d264b3727aeb28e199196484c614"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/2bdfa445507ab3979af8804ce88b108d6e5d067ac4810e0c89260af5e1f9514f.xmp",
+            "sha256": "2bdfa445507ab3979af8804ce88b108d6e5d067ac4810e0c89260af5e1f9514f"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "c0bd4496d61e4638c67e29aa4363d4a68d31cb885bdd7bb5cf9e2e1f7020b539"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3.converted.xmp",
+            "sha256": "7709fbcc42a080fa585d4931acdda88457ee5fe67432a44f5d69e246073698b6"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3",
+        "sha256": "15a7e73a621a474aca516d754deab7132abc6fc3c35b98e713cb3e1b093203fe"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.json",
+        "sha256": "eebb04c7b1a39a5474f6d9f44a364b2931ccbb6f902b97ea53da31156c14bb98"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.roundtrip.np3",
+        "sha256": "15a7e73a621a474aca516d754deab7132abc6fc3c35b98e713cb3e1b093203fe"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+        "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/b888d210e430bed2d90c85dc6de2a131a38c341d474144a0feb28ac679849e87.xmp",
+            "sha256": "b888d210e430bed2d90c85dc6de2a131a38c341d474144a0feb28ac679849e87"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "enhanced": {
+          "sha256": "525b70aca32e0768ac4dd13cebda2d70f5c925ded7cb86a8df2c11d5351a1f3f"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/4c6ed4e10eb3b4265c4d08dc2cc4cd2a6eb4a93b757ef951fe30d4c949f16c51.xmp",
+            "sha256": "4c6ed4e10eb3b4265c4d08dc2cc4cd2a6eb4a93b757ef951fe30d4c949f16c51"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/7ba66da7d0d122b9825ff953181d58ded2038ae9df04652c38b36abd7e3042ff.xmp",
+            "sha256": "7ba66da7d0d122b9825ff953181d58ded2038ae9df04652c38b36abd7e3042ff"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "27152ef4fdfd4d882ba01fac0b9e292f970061633b5c40f0d7c1b02089770148"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3.converted.xmp",
+            "sha256": "2a450591c33e512eb0cbee4b73c29bd7a94e1f173a3ece26f02c13edc38e034c"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3",
+        "sha256": "e8e2da7015cfefa0224d6a7acc14ad6a4f4be0d71f22ca60228574ef21dc59a2"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.json",
+        "sha256": "3e91cc97eb106ded5d29ad4efda5a678202fb83ec46c7d6818ac45a3c1a76cfc"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.roundtrip.np3",
+        "sha256": "e8e2da7015cfefa0224d6a7acc14ad6a4f4be0d71f22ca60228574ef21dc59a2"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+        "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/07ad5660dda0019a3a9fa7394f323aa26c9988f678a059154d9b4694a544305c.xmp",
+            "sha256": "07ad5660dda0019a3a9fa7394f323aa26c9988f678a059154d9b4694a544305c"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "enhanced": {
+          "sha256": "9a3ac5e3df81f5f32ce441597bae8b815ead6af42dbba1bf2351387dae56d813"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/28861fea088cbf576af5b910f68628c9a2f574eca210136e7473fea16076f60f.xmp",
+            "sha256": "28861fea088cbf576af5b910f68628c9a2f574eca210136e7473fea16076f60f"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/c0e7fab6dbaeb16bb95e14615a746bcbedc1c9190702302bc4f9728383c8093f.xmp",
+            "sha256": "c0e7fab6dbaeb16bb95e14615a746bcbedc1c9190702302bc4f9728383c8093f"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "4c88bc462dc7a7a155927b920cb8d0f8acf49b12fa0d99b4da6fceb76ba34473"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3.converted.xmp",
+            "sha256": "b06e64f3d410520ddfbc23481391710be987844f3cbe47aadf900c3ebdba1e53"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/longest-comment.NP3",
+        "sha256": "32ec54094a1151f446a23f58e1d3271f69960fbec5a150949778fc1e3841c880"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.json",
+        "sha256": "f83aed9dd64d7b57253b44d2e6bbf24ab04490ee6b875e8fa14aca4a8049120f"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.roundtrip.np3",
+        "sha256": "32ec54094a1151f446a23f58e1d3271f69960fbec5a150949778fc1e3841c880"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+        "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/5e5600ab1ebf54b41dbbcd9b0ceab156046fabe8a6e84aa9420b83a444858a89.xmp",
+            "sha256": "5e5600ab1ebf54b41dbbcd9b0ceab156046fabe8a6e84aa9420b83a444858a89"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "enhanced": {
+          "sha256": "3cda2ed84d8325140c4e184f0d095354af4977f9fe60e7d437531cb5aac6430e"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/83de39372ffd999310b9a2110bcf1afbe97356d883233abdf69e9841858fb56f.xmp",
+            "sha256": "83de39372ffd999310b9a2110bcf1afbe97356d883233abdf69e9841858fb56f"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/0c835cd337e8efc90288a6f34f7c2383fbcf56b85350b69c0e1f35746a9485a1.xmp",
+            "sha256": "0c835cd337e8efc90288a6f34f7c2383fbcf56b85350b69c0e1f35746a9485a1"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "c78736db89d76afe1f890e210c79671b6c65e5707020f5572f58d9542d77560b"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/longest-comment.NP3.converted.xmp",
+            "sha256": "d126fc5de7fe255a119f80b15420791603097926255d2b326bdf6af5f0d37c38"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/tonecurve-black.NP3",
+        "sha256": "b88a2c6f8aaf4efe6e4581d596ab5505ee0f8b6454292e4f25e0fd64fcad29b6"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.json",
+        "sha256": "42c174432b794b9a2ed76d188e6690cb5414b4ab6cc8c82aa85464f05c4bb425"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.roundtrip.np3",
+        "sha256": "b88a2c6f8aaf4efe6e4581d596ab5505ee0f8b6454292e4f25e0fd64fcad29b6"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+        "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/fdc38d627d72ba5a69566e1ff31ecea2121d4e36a7bd203d67f31441f8f9ed27.xmp",
+            "sha256": "fdc38d627d72ba5a69566e1ff31ecea2121d4e36a7bd203d67f31441f8f9ed27"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/variants/d0f3b7e1c860f0fa1282ce7f0f8f61062af1ee1e4ee7b47af61689968af7b5e4.xmp",
+            "sha256": "d0f3b7e1c860f0fa1282ce7f0f8f61062af1ee1e4ee7b47af61689968af7b5e4"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/variants/d0f3b7e1c860f0fa1282ce7f0f8f61062af1ee1e4ee7b47af61689968af7b5e4.xmp",
+            "sha256": "d0f3b7e1c860f0fa1282ce7f0f8f61062af1ee1e4ee7b47af61689968af7b5e4"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/variants/81702e8ad35698434722897ca6e054a21872469345ec0651e49ec544ef0242d7.xmp",
+            "sha256": "81702e8ad35698434722897ca6e054a21872469345ec0651e49ec544ef0242d7"
+          }
+        },
+        "enhanced": {
+          "sha256": "2dccdd9324d7e79a48190405175e43da0b8315640efe836aa18533f9f4aeee25"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/d9217c63d1e3b8a94592659cbe349ff8e0508f8dbc71b9602a31b8b6ff17268e.xmp",
+            "sha256": "d9217c63d1e3b8a94592659cbe349ff8e0508f8dbc71b9602a31b8b6ff17268e"
+          }
+        },
+        "gamma": {
+          "output": {
+            "path": "testdata/golden/variants/2e9c7a0be7da6667a26390a00fe2ef06a49724c4ff59427899c6e9ac66c61abf.json",
+            "sha256": "2e9c7a0be7da6667a26390a00fe2ef06a49724c4ff59427899c6e9ac66c61abf"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4991ac7a5c3da5bb867c7a611a0608931fd38156d6ec116681c1c0fa3ca52e28.xmp",
+            "sha256": "4991ac7a5c3da5bb867c7a611a0608931fd38156d6ec116681c1c0fa3ca52e28"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "native-edit": {
+          "output": {
+            "path": "testdata/golden/variants/313e59580ef47f768df6d6e238d790455accce2a75aa7e220ccdb0a08eb3cd6c.np3",
+            "sha256": "313e59580ef47f768df6d6e238d790455accce2a75aa7e220ccdb0a08eb3cd6c"
+          }
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/75e62ee7b978e08f4ee51ecc45aa9ec19a762aae6521e1f403a41a37d76f4d5b.xmp",
+            "sha256": "75e62ee7b978e08f4ee51ecc45aa9ec19a762aae6521e1f403a41a37d76f4d5b"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/59d3b912a35192845589f1a2c782c4b851ad7de4ee90f89e1449dc161ed7f3a5.xmp",
+            "sha256": "59d3b912a35192845589f1a2c782c4b851ad7de4ee90f89e1449dc161ed7f3a5"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/variants/43770f13152165b5436684f3ecd05b0b2e2eef7e61e19938e4870633d0aa346f.xmp",
+            "sha256": "43770f13152165b5436684f3ecd05b0b2e2eef7e61e19938e4870633d0aa346f"
+          }
+        },
+        "preserve-native-curve-points": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "513f8dc29382ed67a842b2992ab3390a03414698eeb1ff7453ae6684540fcca2"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-black.NP3.converted.xmp",
+            "sha256": "d55233cbf7c484d4febca9663c8c90cbd03ffdeb3142d7cbe1b943e472da5035"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3",
+        "sha256": "97d53c0ef90483e72b1aae1eff1cf5294c3c404579e24100729957429740047d"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.json",
+        "sha256": "e7fe8ac68d3497e21919d95ca298ac5706864c1169a7a4de181dd3e55eebae1e"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.roundtrip.np3",
+        "sha256": "97d53c0ef90483e72b1aae1eff1cf5294c3c404579e24100729957429740047d"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+        "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/bed5b109a7ee3e0f6ce08cbc7e2fafbc38666cd8753e65c070cfc2595585a399.xmp",
+            "sha256": "bed5b109a7ee3e0f6ce08cbc7e2fafbc38666cd8753e65c070cfc2595585a399"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/variants/ca3ff959efb974065c2c6e21a59d766a3ca6fc90d52c9ac93991d937c3519053.xmp",
+            "sha256": "ca3ff959efb974065c2c6e21a59d766a3ca6fc90d52c9ac93991d937c3519053"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/variants/ca3ff959efb974065c2c6e21a59d766a3ca6fc90d52c9ac93991d937c3519053.xmp",
+            "sha256": "ca3ff959efb974065c2c6e21a59d766a3ca6fc90d52c9ac93991d937c3519053"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/variants/a75ea951202ad139cba953bd0378ae1fcf36cfc9aded88c102266abd849dcc84.xmp",
+            "sha256": "a75ea951202ad139cba953bd0378ae1fcf36cfc9aded88c102266abd849dcc84"
+          }
+        },
+        "enhanced": {
+          "sha256": "4005d75b133da8802d2f7bae74a1251bb934d6771dc5e9a707bbbc7a4837f0fa"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/30a4df82f6293dd3312572f880c88f5f5383e7c6b458e011f316c18d105036a5.xmp",
+            "sha256": "30a4df82f6293dd3312572f880c88f5f5383e7c6b458e011f316c18d105036a5"
+          }
+        },
+        "gamma": {
+          "output": {
+            "path": "testdata/golden/variants/991c256f6ef0bff19d24e9c80d03985cd0c0be2d30b54e6faee80c93ac266f7b.json",
+            "sha256": "991c256f6ef0bff19d24e9c80d03985cd0c0be2d30b54e6faee80c93ac266f7b"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/6c88209fd17ab58e120aa53ea419fb761c464f0e90bcbb3053d372b397a458a4.xmp",
+            "sha256": "6c88209fd17ab58e120aa53ea419fb761c464f0e90bcbb3053d372b397a458a4"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "native-edit": {
+          "output": {
+            "path": "testdata/golden/variants/00fcc968c43349b8476622cc97e8aadca427f1bc8865df4c7e19636fab210760.np3",
+            "sha256": "00fcc968c43349b8476622cc97e8aadca427f1bc8865df4c7e19636fab210760"
+          }
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/a3eb36851156d03a101862b9ee6e7c562be4354d1da74815d33d3919112e1c0e.xmp",
+            "sha256": "a3eb36851156d03a101862b9ee6e7c562be4354d1da74815d33d3919112e1c0e"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/abccd8bc12ef6c73a41354b131b1aaa3c9060bd764d5c17167ec1ea633f16476.xmp",
+            "sha256": "abccd8bc12ef6c73a41354b131b1aaa3c9060bd764d5c17167ec1ea633f16476"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/variants/065e96b6d53e34252331aaf897ecc7358038c527cbc786325c3ec731370b02df.xmp",
+            "sha256": "065e96b6d53e34252331aaf897ecc7358038c527cbc786325c3ec731370b02df"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "250b5f75629796b2f7ffad6a6e292fe545b18362e3b74534bea16b0f6dd3ecc0"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3.converted.xmp",
+            "sha256": "72fdb7f95224cd371d83d6720f0498b8a187213b81948aab422a9029c0a32d12"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3",
+        "sha256": "0ac44780b31751d8f4265bfff988df4ed5320086f0c3a540948fdaf8b6982987"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.json",
+        "sha256": "0533439332de91ddb7879bda7df3be04f11f21edc32f620f3fb7c4ad4610b6c4"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.roundtrip.np3",
+        "sha256": "0ac44780b31751d8f4265bfff988df4ed5320086f0c3a540948fdaf8b6982987"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+        "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/c5bfceabeb7a536c7b5d7b1305b20963845500c19820e3afc53838456d2ff148.xmp",
+            "sha256": "c5bfceabeb7a536c7b5d7b1305b20963845500c19820e3afc53838456d2ff148"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/variants/e5e86097320e281b222f60d05c47611a11710b8b97572737f83f3d30c3efe1ab.xmp",
+            "sha256": "e5e86097320e281b222f60d05c47611a11710b8b97572737f83f3d30c3efe1ab"
+          }
+        },
+        "enhanced": {
+          "sha256": "37ac6c396d5b4ccf45751b9ad1df8ec1888a415ee11b2b8e2692ffe7c21f0660"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/d4462c628daad70a591764531a818bf5969ec785d9885004400b99273864f8c2.xmp",
+            "sha256": "d4462c628daad70a591764531a818bf5969ec785d9885004400b99273864f8c2"
+          }
+        },
+        "gamma": {
+          "output": {
+            "path": "testdata/golden/variants/668e347f1241ef386722da7d7dfde284f7579b34fb9a2740815abe6971b26fb9.json",
+            "sha256": "668e347f1241ef386722da7d7dfde284f7579b34fb9a2740815abe6971b26fb9"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/ed909190f235659b7a785dd7e3c4b96af5524a1c9f34563f71987502462763ae.xmp",
+            "sha256": "ed909190f235659b7a785dd7e3c4b96af5524a1c9f34563f71987502462763ae"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "native-edit": {
+          "output": {
+            "path": "testdata/golden/variants/9149189c6a2f5ce21acce5558976ac9f6c172aa67ee736653b7f9838cfbc3ef5.np3",
+            "sha256": "9149189c6a2f5ce21acce5558976ac9f6c172aa67ee736653b7f9838cfbc3ef5"
+          }
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/1f18513cbbdf5dff404684bfe1a10b827014809640e42d8dcd40627a96de39df.xmp",
+            "sha256": "1f18513cbbdf5dff404684bfe1a10b827014809640e42d8dcd40627a96de39df"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/33f62944c0ee9fdc864cf86b9e90f9322aa4f9a32538b836626be547cdabf9f9.xmp",
+            "sha256": "33f62944c0ee9fdc864cf86b9e90f9322aa4f9a32538b836626be547cdabf9f9"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "preserve-native-curve-points": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "1fcf9f37344e9a94e8241f57470d71a20c5cce38c6681df0e0076993b6edb6db"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3.converted.xmp",
+            "sha256": "1540404341d4c6af93f8e603de5b43efbdb9e6d3d614290b735474349aa49f65"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/tonecurve-white.NP3",
+        "sha256": "5fdc8c4b4d2025b39f9166b3cf4ba763231b2da1a0aee85e5409d935f372e188"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.json",
+        "sha256": "59bd26bee6905447f51ac26b5c80cbe26c960f4414f708650ba58ccbf0e020ed"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.roundtrip.np3",
+        "sha256": "5fdc8c4b4d2025b39f9166b3cf4ba763231b2da1a0aee85e5409d935f372e188"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+        "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/04e79c9b77371f4ccc04903fb79dd8d1e0f8cf13f83dcd8cd14ef1eed91ac2aa.xmp",
+            "sha256": "04e79c9b77371f4ccc04903fb79dd8d1e0f8cf13f83dcd8cd14ef1eed91ac2aa"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/variants/a9757f5bd8837763fbd5f2a37a306858bda791b4eeb33b091dd2849e2340ed86.xmp",
+            "sha256": "a9757f5bd8837763fbd5f2a37a306858bda791b4eeb33b091dd2849e2340ed86"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/variants/a9757f5bd8837763fbd5f2a37a306858bda791b4eeb33b091dd2849e2340ed86.xmp",
+            "sha256": "a9757f5bd8837763fbd5f2a37a306858bda791b4eeb33b091dd2849e2340ed86"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/variants/c417d8cb2279d63214115a38451a262d9091931c28181f18c320729fbd4020a4.xmp",
+            "sha256": "c417d8cb2279d63214115a38451a262d9091931c28181f18c320729fbd4020a4"
+          }
+        },
+        "enhanced": {
+          "sha256": "e263316b64774fe747f254ab662f214289bb7b825c4e442d28b21c4789ac10c8"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/decdca24cfa491d7cd18b085c87193aa6a4e42c7b9bbb37efc71a2017923539d.xmp",
+            "sha256": "decdca24cfa491d7cd18b085c87193aa6a4e42c7b9bbb37efc71a2017923539d"
+          }
+        },
+        "gamma": {
+          "output": {
+            "path": "testdata/golden/variants/900dfcf439da98514488c6e92ffab5d9bb4b96c18fc65520782ab3e198c60372.json",
+            "sha256": "900dfcf439da98514488c6e92ffab5d9bb4b96c18fc65520782ab3e198c60372"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/44906ebbcba0cfafb50b74b9e099e0b669b02f76aaac144891c90af78b746731.xmp",
+            "sha256": "44906ebbcba0cfafb50b74b9e099e0b669b02f76aaac144891c90af78b746731"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "native-edit": {
+          "output": {
+            "path": "testdata/golden/variants/71facd83ea08437746118a7a75569fe3db1df257062cd185cd202602ef73f51d.np3",
+            "sha256": "71facd83ea08437746118a7a75569fe3db1df257062cd185cd202602ef73f51d"
+          }
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/28924b42e886b6d667e8c6b6023bc3ea1adf87cf6792459cbe9f401352953295.xmp",
+            "sha256": "28924b42e886b6d667e8c6b6023bc3ea1adf87cf6792459cbe9f401352953295"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/c0d64f730687397c82c0265ac4f70900249b41eb50b36f1a8dce1ce6617a589b.xmp",
+            "sha256": "c0d64f730687397c82c0265ac4f70900249b41eb50b36f1a8dce1ce6617a589b"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/variants/f7cca4ce97e3114ff8686b7bb1e4255d6c5293b8d137ffd1eff122d877ac2bb1.xmp",
+            "sha256": "f7cca4ce97e3114ff8686b7bb1e4255d6c5293b8d137ffd1eff122d877ac2bb1"
+          }
+        },
+        "preserve-native-curve-points": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "880e35f18da7438b6b2f681b9d4817bc0c1805fb1daaa4b3aedfc9333b3f06b9"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/tonecurve-white.NP3.converted.xmp",
+            "sha256": "b14426158f3dc93f764c13390840af08ee1f9ffc163f23f7f0b3c93e39fce13d"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "internal/formats/np3/testdata/ssssota/vanilla.NP3",
+        "sha256": "1199d1e5ca7a1d0b39273e70be05d590ce1ee9fb6378f12e73aa91320d064483"
+      },
+      "model": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.json",
+        "sha256": "28684454ce00c8f7d50d175fa386ff4c24bc201caef3bec6ee4f10208445f4f1"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.roundtrip.np3",
+        "sha256": "1199d1e5ca7a1d0b39273e70be05d590ce1ee9fb6378f12e73aa91320d064483"
+      },
+      "converted": {
+        "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+        "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+      },
+      "variants": {
+        "auto": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "basic-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "camera-profile": {
+          "output": {
+            "path": "testdata/golden/variants/eddefcb826ed0e442249bce9c284596a78854605a53d24383e34f849d8377f3b.xmp",
+            "sha256": "eddefcb826ed0e442249bce9c284596a78854605a53d24383e34f849d8377f3b"
+          }
+        },
+        "canonical-export": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "color-stage-balanced": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "color-stage-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "densify": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "enhanced": {
+          "sha256": "5af51bc082c705ed9e5372e5e8f47b2b522b3d50525c9c3413c7f20cbdc7cd2e"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "heavy-flexible-color": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "hsl-color-restore": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "hsl-luma-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "hsl-luma-strong": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "identity": {
+          "output": {
+            "path": "testdata/golden/variants/4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a.xmp",
+            "sha256": "4b05e5cb3822aa7761aa298f2a8e9c342e5ade04807d13a24fa127a089a8c44a"
+          }
+        },
+        "lut": {
+          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
+        },
+        "optics-off-on": {
+          "output": {
+            "path": "testdata/golden/variants/0ff96d7ecd8be134fe316897e939f3e166f0e57cb7f7abb8043cfa8a200ca6d1.xmp",
+            "sha256": "0ff96d7ecd8be134fe316897e939f3e166f0e57cb7f7abb8043cfa8a200ca6d1"
+          }
+        },
+        "optics-on-off": {
+          "output": {
+            "path": "testdata/golden/variants/4c39f97a72c71f0a2e03fda2df91b0c8dc3c0528d79f65b3e71edcc42f1140a2.xmp",
+            "sha256": "4c39f97a72c71f0a2e03fda2df91b0c8dc3c0528d79f65b3e71edcc42f1140a2"
+          }
+        },
+        "pointcurve-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "preserve-native-curve-points": {
+          "error": "validate np3: source-curve reference export requires a tagged native graphical curve with 2..16 points and no competing parametric curve"
+        },
+        "preview": {
+          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
+        },
+        "profile": {
+          "sha256": "a32741c38d64fc5540fb079357894dfaf9e52b9da10c97fee33a764547217c67"
+        },
+        "raw-stat-transfer": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "tone-hsl-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        },
+        "tone-soft": {
+          "output": {
+            "path": "testdata/golden/internal/formats/np3/testdata/ssssota/vanilla.NP3.converted.xmp",
+            "sha256": "b6d3b7a0c49144263c12662f36bf0171aaa091b0b9177e0ec7a80b9ce8968908"
+          }
+        }
+      }
+    },
+    {
+      "input": {
         "path": "internal/formats/xmp/testdata/preset-1.xmp",
         "sha256": "aeb7d431ebdc007e8fa7ccd64924b3d3d9ca016b8a7163e9b9de5cdd244acfad"
       },
@@ -6453,7 +8585,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
-        "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -6468,7 +8600,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
-            "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
         "lut": {
@@ -6506,7 +8638,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-2.xmp.converted.np3",
-        "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+        "sha256": "00ee67c73565ceed7d874fb5728834c80cc3e67e6e7dc59e4a29ca7caa096e9d"
       },
       "variants": {
         "canonical-import": {
@@ -6521,7 +8653,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-2.xmp.converted.np3",
-            "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+            "sha256": "00ee67c73565ceed7d874fb5728834c80cc3e67e6e7dc59e4a29ca7caa096e9d"
           }
         },
         "lut": {
@@ -6559,7 +8691,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-3.xmp.converted.np3",
-        "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+        "sha256": "00ee67c73565ceed7d874fb5728834c80cc3e67e6e7dc59e4a29ca7caa096e9d"
       },
       "variants": {
         "canonical-import": {
@@ -6571,7 +8703,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-3.xmp.converted.np3",
-            "sha256": "6dbc665988242f1981f0db067599dc4d90cfb94598c676dd2f64f5f22439b926"
+            "sha256": "00ee67c73565ceed7d874fb5728834c80cc3e67e6e7dc59e4a29ca7caa096e9d"
           }
         },
         "lut": {
@@ -6600,7 +8732,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-4.xmp.converted.np3",
-        "sha256": "a60e7428c1fa71dfc6df0deae47518a9b912dcc73645b9f9a2ed74bc6e2ecf78"
+        "sha256": "34caa26f8d8c7fdf7052c46d3dd519255358d61f912edcb899a7afca7f5f76f2"
       },
       "variants": {
         "canonical-import": {
@@ -6614,8 +8746,8 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb.np3",
-            "sha256": "05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb"
+            "path": "testdata/golden/variants/c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942.np3",
+            "sha256": "c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942"
           }
         },
         "lut": {
@@ -6653,7 +8785,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
-        "sha256": "ae7678bc38a319092b076f80736e6d2c6404ecbcceee24a5925b1cf26aa62549"
+        "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
       },
       "variants": {
         "canonical-import": {
@@ -6665,7 +8797,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
-            "sha256": "ae7678bc38a319092b076f80736e6d2c6404ecbcceee24a5925b1cf26aa62549"
+            "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
           }
         },
         "lut": {
@@ -6686,90 +8818,90 @@
       },
       "model": {
         "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.json",
-        "sha256": "3cfce71bbb6f9b88b189fb37ee3c84a5cd0dfcf0a7aedbc3cfb9e414324a7287"
+        "sha256": "d857b87aa0fd4a69beffad95be4c60fbba1a6d0e23ef95cbfb11f52eaa65bb77"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.roundtrip.np3",
-        "sha256": "61b293ea6b6030779507258885fbcba0321cd0c0db6559c832e3fc22333aa59b"
+        "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
       },
       "converted": {
         "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-        "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+        "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3.xmp",
-            "sha256": "70bbd888b4153ed787c0a06366b778f79ddec4eab024ffb43d77ce33d8b3d9b3"
+            "path": "testdata/golden/variants/4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa.xmp",
+            "sha256": "4c9f93f181bf699ba3106ec21cbac1d8fb83d13180e328a508fda5ba586ab2fa"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "color-stage-balanced": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "color-stage-soft": {
           "output": {
-            "path": "testdata/golden/variants/70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b.xmp",
-            "sha256": "70ca3fda20100227947f60f9d4173b207898953f78a2fe4e424fd60c57788b2b"
+            "path": "testdata/golden/variants/c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e.xmp",
+            "sha256": "c1d508745f8f7a27bce8af489f6377a807ce4851b298b9b8edc8c3a6ee57330e"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "enhanced": {
-          "sha256": "43baa6402d439ff2247b464b56c78af5d3d3d04e4793f4f7bbee8db8686d209e"
+          "sha256": "61856bc55ec6b5fda6caee9e20f5785a73c0c684be457186c44d81996a29e83a"
         },
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "identity": {
@@ -6783,20 +8915,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28.xmp",
-            "sha256": "21b7b7084997a4dea47bcf92384ad66aca12e21740f4f2aa4721d181f423cf28"
+            "path": "testdata/golden/variants/55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440.xmp",
+            "sha256": "55ab767362e37e31a3d368face00452a9ef2385387a79b78da826b1f4433c440"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710.xmp",
-            "sha256": "ae0fc772be2d3437c66a77974e688aed198ba358d048ddc5ae5460894f495710"
+            "path": "testdata/golden/variants/07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3.xmp",
+            "sha256": "07a117f1dca8467bb662ff51b11b69c620ee2bf42e45a05274ca5d9c242b10a3"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "preserve-native-curve-points": {
@@ -6806,24 +8938,24 @@
           "sha256": "5fa8bfcc8c0b6d4ca9b5d123090b115ae4bd7c5e030195f861fb738e99ffa96c"
         },
         "profile": {
-          "sha256": "b94998cf28dfc1f33b77eb872d691835a33835290b0e86c38198719dfcbaa192"
+          "sha256": "f5f9069f082cea2f88484af952ebfa1513bbae9209581d513adb6a980cb36891"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a.xmp",
-            "sha256": "fe4720e4c053ffa75fbccd9302ddb08cc897a8c1c3da5bd70285f97596c6b08a"
+            "path": "testdata/golden/variants/2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a.xmp",
+            "sha256": "2051cab879b5e878a752ae39156bab3d8c88f7d87c3084a89c22e5770b4c7f2a"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/np3/preset-1.np3.converted.xmp",
-            "sha256": "c4f97fe2cafafb97b1a0f036d5050aeb3650048a45ce1063ff6f5896735f4dc2"
+            "sha256": "405c7b55d46c8b7f01bc9e4c98cffcff4c8fb436a52d0838a36824cac0b745f3"
           }
         }
       }
@@ -7007,7 +9139,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
       },
       "variants": {
         "canonical-import": {
@@ -7019,7 +9151,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "bc319e0969343b164ad219a589f418890eeed506c93af4ddd65bea73e5a395d7"
+            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
           }
         },
         "lut": {
@@ -7048,7 +9180,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-2.xmp.converted.np3",
-        "sha256": "a60e7428c1fa71dfc6df0deae47518a9b912dcc73645b9f9a2ed74bc6e2ecf78"
+        "sha256": "34caa26f8d8c7fdf7052c46d3dd519255358d61f912edcb899a7afca7f5f76f2"
       },
       "variants": {
         "canonical-import": {
@@ -7059,8 +9191,8 @@
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb.np3",
-            "sha256": "05ec362d2656e250144d6dc84d78f0410cd9ebd7c8228534de5acfae525c2fdb"
+            "path": "testdata/golden/variants/c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942.np3",
+            "sha256": "c1402f3d8f31d4b8ef8dd16be44eac4a4435c33bff728194d66382b699207942"
           }
         },
         "lut": {

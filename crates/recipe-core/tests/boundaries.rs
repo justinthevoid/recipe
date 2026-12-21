@@ -150,13 +150,63 @@ fn new_np3_preserves_padded_description_and_terminator() {
             ..Default::default()
         };
         let bytes = np3::generate(&r).unwrap();
-        let padded = n.next_multiple_of(2);
+        let padded = (n + 1).next_multiple_of(2);
         let len = u32::from_be_bytes(bytes[392..396].try_into().unwrap()) as usize;
         assert_eq!(len, padded, "description of {n} bytes");
         assert_eq!(&bytes[396..396 + n], r.description.as_bytes());
-        if n % 2 == 1 {
-            assert_eq!(bytes[396 + n], b' ');
-        }
-        assert_eq!(bytes.get(396 + padded), Some(&0));
+        assert_eq!(bytes.len(), 396 + padded + 4);
+        assert!(bytes[396 + n..].iter().all(|&b| b == 0));
     }
+}
+
+#[test]
+fn rebuild_independent_curves_from_points_alone() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../internal/formats/np3/testdata/ssssota");
+    for name in [
+        "tonecurve-black",
+        "tonecurve-white",
+        "tonecurve-noop",
+        "tonecurve-max-point",
+        "comment-a-tonecurve",
+    ] {
+        let original = std::fs::read(root.join(format!("{name}.NP3"))).unwrap();
+        let mut r = np3::parse(&original).unwrap();
+        assert_eq!(
+            [r.contrast, r.highlights, r.shadows, r.whites, r.blacks],
+            [0; 5]
+        );
+        r.format_specific_binary.clear();
+        let fresh = np3::generate(&r).unwrap();
+        let ends = (r.point_curve.first(), r.point_curve.last());
+        let full_range = matches!(ends, (Some(a), Some(b)) if (a.input, a.output, b.input, b.output) == (0, 0, 255, 255));
+        if full_range && r.point_curve.iter().all(|p| p.input == p.output) {
+            // A linear curve is written as an equivalent slider-mode preset.
+            assert!(!fresh.windows(2).any(|w| w == b"I0"), "{name}");
+            assert_ne!(fresh[0x110], 1, "{name}");
+        } else {
+            assert_eq!(fresh, original, "{name}");
+        }
+    }
+}
+
+#[test]
+fn master_curve_takes_precedence_and_preserves_unicode() {
+    use recipe_core::models::ToneCurvePoint;
+    let point = |input, output| ToneCurvePoint { input, output };
+    let r = UniversalRecipe {
+        point_curve: vec![point(255, 300), point(-1, 4), point(0, -5), point(60, 100)],
+        contrast: 20,
+        saturation: 7,
+        description: "🌟".repeat(129),
+        ..Default::default()
+    };
+    let output = np3::generate(&r).unwrap();
+    let parsed = np3::parse(&output).unwrap();
+    assert_eq!(
+        parsed.point_curve,
+        [point(0, 0), point(60, 100), point(255, 255)]
+    );
+    assert_eq!(parsed.description, "🌟".repeat(128));
+    assert_eq!((parsed.contrast, parsed.saturation), (0, 7));
 }

@@ -91,6 +91,14 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
         name,
+        description: desc
+            .children()
+            .find(|n| n.has_tag_name((CRS, "Description")))
+            .and_then(|n| child(n, "Alt"))
+            .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
+            .and_then(|n| n.text())
+            .unwrap_or_default()
+            .to_owned(),
         exposure: float("Exposure2012")?,
         sharpness_radius: float("SharpenRadius")?,
         contrast: int("Contrast2012")?,

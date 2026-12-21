@@ -205,7 +205,7 @@ func TestJSONWithVerbose(t *testing.T) {
 	inputFile := filepath.Join("testdata", "xmp", "preset-1.xmp")
 
 	cmd := exec.Command("./recipe-test.exe", "convert", inputFile,
-		"--to", "np3", "--json", "--verbose", "--overwrite")
+		"--to", "np3", "--json", "--verbose", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
 	cmd.Dir = "."
 
 	// Capture stdout and stderr separately
@@ -269,7 +269,7 @@ func TestJSONFieldNamingConvention(t *testing.T) {
 	inputFile := filepath.Join("testdata", "xmp", "preset-1.xmp")
 
 	cmd := exec.Command("./recipe-test.exe", "convert", inputFile,
-		"--to", "np3", "--json", "--overwrite")
+		"--to", "np3", "--json", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("convert with --json failed: %v", err)

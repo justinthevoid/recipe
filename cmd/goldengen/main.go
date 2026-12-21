@@ -197,8 +197,7 @@ func generate(name, format string) fixture {
 	return f
 }
 
-// Exercise new NP3 allocation directly. Parsed NP3s preserve their raw buffer,
-// and XMP conversion does not populate the description field.
+// Exercise description length boundaries independently of XMP parsing.
 func descriptions() any {
 	const name = "cmd/goldengen/testdata/descriptions.json"
 	data, err := os.ReadFile(name)

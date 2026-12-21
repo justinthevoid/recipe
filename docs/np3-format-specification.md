@@ -161,6 +161,8 @@ Flexible Color Picture Control - NP3-specific feature with 3 tonal zones.
 | **Midtone** | 372 (0x174) | 374 (0x176) | 375 (0x177) |
 | **Highlights** | 376 (0x178) | 378 (0x17A) | 379 (0x17B) |
 
+The zones are stored shadows first. Some third-party tools, including ssssota/nikon-flexible-color-picture-control, put highlights at 0x170; that is reversed. Keep Recipe's order. Verified 2026-12-20 with NX Studio's own renderer: strong blue in the 0x170 block shifts only the darkest fifth of the image, and the same setting in the 0x178 block shifts only the brightest fifth.
+
 **Encoding**:
 - **Hue**: 2 bytes (12-bit) → `((byte[0] & 0x0F) << 8) | byte[1]` → 0-360°
 - **Chroma**: 1 byte → `byte - 0x80` → -100 to +100
@@ -170,18 +172,27 @@ Flexible Color Picture Control - NP3-specific feature with 3 tonal zones.
 
 | Parameter | Offset | Formula | Range | Notes |
 |-----------|--------|---------|-------|-------|
-| **Blending** | 384 (0x180) | `byte` (no bias) | 0 to 100 | Transition smoothness |
+| **Blending** | 384 (0x180) | `byte - 0x80` | 0 to 100 | Transition smoothness |
 | **Balance** | 386 (0x182) | `byte - 0x80` | -100 to +100 | Highlight/shadow shift |
 
-### Tone Curve (Offsets 404+)
+### Tagged NCP0310 comments and tone curves
 
-| Parameter | Offset | Size | Format | Range |
-|-----------|--------|------|--------|-------|
-| **Point Count** | 404 (0x194) | 1 byte | Direct value | 0-255 |
-| **Control Points** | 405 (0x195) | Variable | 2 bytes per point (x, y) | 0-255 each |
-| **Raw Curve** | 460 (0x1CC) | 514 bytes | 257 × 16-bit big-endian | 0-32767 per point |
+The first optional tag starts at 0x184 after the fixed controls. Each record has a four-byte big-endian tag, a four-byte big-endian payload length and the payload. A four-byte zero tag ends the document.
 
-**Note**: Standard 480-byte files cannot contain the full 514-byte raw curve. Extended formats may use larger file sizes.
+- Comment tag **0x00010100** precedes the curve when present. The length includes the UTF-8 text, its NUL terminator and any zero byte needed for even length. Nikon limits the text to 256 UTF-16 code units. A comment shifts the curve by eight bytes plus the payload length.
+- Curve tag **0x00000002** carries a 578-byte payload. Without a comment, the tag ends at 0x187 and the payload starts at 0x18C. The apparent B in BI0 is the last byte of the length 0x0242.
+- In a new curve preset the five tone controls at 0x110, 0x11A, 0x124, 0x12E and 0x138 contain 0x01. They decode as inactive. Saturation at 0x142 remains independent.
+
+| Payload offset | Field | Fresh preset |
+|---|---|---|
+| 0–1 | Signature | ASCII I0 |
+| 2–5 | Input and output bounds | 0, 255, 0, 255 |
+| 6–7 | Scalar in whole units and hundredths | 1, 0 |
+| 8 | Graph point count | 2–20 |
+| 9–63 | Byte pairs followed by zero padding | Strictly increasing inputs |
+| 64–577 | 257 big-endian unsigned words | 0–32767 |
+
+Recipe derives both representations from the same graph. It fits a natural cubic spline, applies the scalar correction over the authored knot span and rounds after scaling to the output bounds. Existing tagged files keep their original bank on save. Matching the stored representation does not establish visual equivalence between Lightroom and Nikon.
 
 ---
 
@@ -464,10 +475,10 @@ Offset  Size  Description
 0x181   1     Type indicator for Blending (0x01)
 0x182   1     Balance value
 0x183   1     Type indicator for Balance (0x01)
-0x184-0x185   2     Padding (0x00 0x00)
+0x184-0x187   4     First optional tag or zero footer
 ```
 
-**Color Grading Zone Structure** (12 bytes at 0x170-0x17B):
+**Color Grading Zone Structure** (12 bytes at 0x170-0x17B, shadows first):
 - Shadows: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
 - Midtone: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
 - Highlights: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
