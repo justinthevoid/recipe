@@ -21,9 +21,15 @@
   "clarity": -7,
   "colorGrading": {
     "blending": 50,
-    "highlights": {},
+    "highlights": {
+      "chroma": 14,
+      "hue": 55
+    },
     "midtone": {},
-    "shadows": {}
+    "shadows": {
+      "chroma": 9,
+      "hue": 164
+    }
   },
   "grainAmount": 12,
   "grainRoughness": 45,
@@ -97,10 +103,6 @@
   },
   "shadows": 19,
   "sourceFormat": "xmp",
-  "splitHighlightHue": 55,
-  "splitHighlightSaturation": 14,
-  "splitShadowHue": 164,
-  "splitShadowSaturation": 9,
   "texture": 9,
   "toneCurveDarks": 17,
   "toneCurveHighlightSplit": 75,
@@ -110,6 +112,7 @@
   "toneCurveShadowSplit": 25,
   "toneCurveShadows": -7,
   "whites": 8,
+  "xmpCanonicalColorGrading": true,
   "yellow": {
     "hue": 0,
     "luminance": 0,

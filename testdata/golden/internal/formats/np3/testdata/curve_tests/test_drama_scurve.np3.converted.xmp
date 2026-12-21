@@ -55,19 +55,15 @@
      crs:HueAdjustmentMagenta="20"
      crs:SaturationAdjustmentMagenta="15"
      crs:LuminanceAdjustmentMagenta="0"
-     crs:SplitToningShadowHue="0"
-     crs:SplitToningShadowSaturation="0"
-     crs:SplitToningHighlightHue="0"
-     crs:SplitToningHighlightSaturation="0"
-     crs:SplitToningBalance="0"
-     crs:ColorGradeHighlightHue="80"
-     crs:ColorGradeHighlightSat="10"
+     crs:SplitToningShadowHue="255"
+     crs:SplitToningShadowSaturation="7"
+     crs:SplitToningHighlightHue="80"
+     crs:SplitToningHighlightSaturation="10"
+     crs:SplitToningBalance="5"
      crs:ColorGradeHighlightLum="-40"
      crs:ColorGradeMidtoneHue="45"
      crs:ColorGradeMidtoneSat="15"
      crs:ColorGradeMidtoneLum="5"
-     crs:ColorGradeShadowHue="255"
-     crs:ColorGradeShadowSat="7"
      crs:ColorGradeShadowLum="-8"
      crs:ColorGradeBlending="45"
      crs:ToneCurveName2012="Custom">
@@ -76,6 +72,8 @@
           <rdf:li>0, 0</rdf:li>
           <rdf:li>35, 80</rdf:li>
           <rdf:li>69, 120</rdf:li>
+          <rdf:li>105, 150</rdf:li>
+          <rdf:li>134, 175</rdf:li>
           <rdf:li>168, 200</rdf:li>
           <rdf:li>198, 230</rdf:li>
           <rdf:li>255, 255</rdf:li>

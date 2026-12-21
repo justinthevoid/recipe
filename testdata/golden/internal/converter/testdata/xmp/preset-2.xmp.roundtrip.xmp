@@ -61,14 +61,10 @@
      crs:SplitToningHighlightHue="42"
      crs:SplitToningHighlightSaturation="7"
      crs:SplitToningBalance="-14"
-     crs:ColorGradeHighlightHue="0"
-     crs:ColorGradeHighlightSat="0"
      crs:ColorGradeHighlightLum="0"
      crs:ColorGradeMidtoneHue="0"
      crs:ColorGradeMidtoneSat="0"
      crs:ColorGradeMidtoneLum="0"
-     crs:ColorGradeShadowHue="0"
-     crs:ColorGradeShadowSat="0"
      crs:ColorGradeShadowLum="0"
      crs:ColorGradeBlending="65"
      crs:ToneCurveName2012="Custom">
@@ -77,6 +73,7 @@
           <rdf:li>0, 0</rdf:li>
           <rdf:li>28, 16</rdf:li>
           <rdf:li>54, 41</rdf:li>
+          <rdf:li>89, 83</rdf:li>
           <rdf:li>137, 142</rdf:li>
           <rdf:li>204, 212</rdf:li>
           <rdf:li>255, 238</rdf:li>

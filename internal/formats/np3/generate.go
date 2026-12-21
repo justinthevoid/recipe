@@ -450,7 +450,7 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	// Direct mapping from UniversalRecipe ColorGrading
 
 	// Map Color Grading if present
-	// Explicit canonical imports retain hue/luminance even at zero chroma.
+	// Adobe grading imports retain hue/luminance even at zero chroma.
 	// Unmarked recipes keep the legacy non-zero-chroma/fallback policy.
 	if recipe.ColorGrading != nil {
 		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Highlights.Chroma != 0 {
@@ -468,9 +468,8 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 
 	// Fallback/Merge: Legacy Split Toning
 	// If specific Color Grading zones are empty, fill them from Split Toning
-	// IMPORTANT: XMP SplitToningSaturation (0-100) has much weaker visual impact than NP3 Chroma.
-	// A scaling factor of ~0.3 produces comparable visual results.
-	// XMP Sat=31 → NP3 Chroma≈10 (visually similar intensity)
+	// Only legacy model callers use this approximation. XMP imports already
+	// own the three grading zones, including zero-saturation wheels.
 	const splitToningChromaScale = 0.32
 	if !recipe.XMPCanonicalColorGrading && params.shadowsZone.Chroma == 0 && recipe.SplitShadowSaturation > 0 {
 		params.shadowsZone.Hue = recipe.SplitShadowHue
@@ -1124,13 +1123,13 @@ func writeColorBlender(data []byte, params *np3Parameters) {
 // writeColorGrading writes 11 color grading parameters to exact offsets using Hue12 and Signed8 encodings.
 //
 // Offsets:
-//   - Highlights Zone: 368-371 (2-byte hue + 1-byte chroma + 1-byte brightness)
+//   - Highlights Zone: 376-379 (2-byte hue + 1-byte chroma + 1-byte brightness)
 //   - Midtone Zone: 372-375 (2-byte hue + 1-byte chroma + 1-byte brightness)
-//   - Shadows Zone: 376-379 (2-byte hue + 1-byte chroma + 1-byte brightness)
+//   - Shadows Zone: 368-371 (2-byte hue + 1-byte chroma + 1-byte brightness)
 //   - Blending: 384 (direct value 0-100)
 //   - Balance: 386 (Signed8 -100 to +100)
 func writeColorGrading(data []byte, params *np3Parameters) {
-	// Highlights zone (offsets 368-371)
+	// Highlights zone (offsets 376-379)
 	if len(data) > OffsetHighlightsBrightness {
 		byte1, byte2 := EncodeHue12(params.highlightsZone.Hue)
 		data[OffsetHighlightsHue] = byte1
@@ -1148,7 +1147,7 @@ func writeColorGrading(data []byte, params *np3Parameters) {
 		data[OffsetMidtoneBrightness] = EncodeSigned8(params.midtoneZone.Brightness)
 	}
 
-	// Shadows zone (offsets 376-379)
+	// Shadows zone (offsets 368-371)
 	if len(data) > OffsetShadowsBrightness {
 		byte1, byte2 := EncodeHue12(params.shadowsZone.Hue)
 		data[OffsetShadowsHue] = byte1

@@ -117,10 +117,6 @@ pub fn convert_with_options_report(
     }
     if o.xmp_canonical_grading_export {
         let mut note="Experimental canonical Adobe color-grading export; rendered Nikon/Adobe parity is not established.".to_string();
-        let balance = r.color_grading.unwrap_or_default().balance;
-        if balance != 0 {
-            note.push_str(&format!(" Existing NP3 color-grading Balance ({balance}) has no mapped XMP output and is not preserved."))
-        }
         if o.disable_xmp_visual_calibration {
             note.push_str(" XMP visual calibration is disabled for this export.")
         } else {

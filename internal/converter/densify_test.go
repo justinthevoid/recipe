@@ -139,7 +139,7 @@ func TestDensifyPointCurve_FlattenWins(t *testing.T) {
 	}
 }
 
-func TestDensifyPointCurve_DefaultOffUsesRDP(t *testing.T) {
+func TestDensifyPointCurve_DefaultOffKeepsAuthoredCount(t *testing.T) {
 	path := filepath.Join("..", "formats", "np3", "testdata", "densify-curves-input.np3")
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -159,10 +159,12 @@ func TestDensifyPointCurve_DefaultOffUsesRDP(t *testing.T) {
 		t.Fatalf("unterminated ToneCurvePV2012")
 	}
 	count := strings.Count(s[i:i+end], "<rdf:li>")
-	// Baseline (RDP simplified) must be well under the densified 16-point output.
-	// The existing RDP targets ≤6 points; anything >10 indicates densification leaked.
-	if count >= 10 {
-		t.Errorf("default-off output should be RDP-simplified (≤~6 entries), got %d — densification appears to have leaked", count)
+	original, err := np3.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != len(original.PointCurve) {
+		t.Errorf("default export emitted %d points, want %d", count, len(original.PointCurve))
 	}
 }
 

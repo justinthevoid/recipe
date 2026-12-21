@@ -196,7 +196,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             midtone: zone("Midtone")?,
             shadows: zone("Shadow")?,
             blending: int("ColorGradeBlending")?,
-            balance: int("ColorGradeGlobalSat")?.clamp(-100, 100),
+            balance: 0,
         });
     }
     if !attr("CurveRefineSaturation").is_empty() {
@@ -220,11 +220,12 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         {
             return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
         }
+        // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
-            ("SplitToningShadowHue", "ColorGradeShadowHue"),
-            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
             ("SplitToningHighlightSaturation", "ColorGradeHighlightSat"),
+            ("SplitToningShadowHue", "ColorGradeShadowHue"),
+            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
             for a in desc
                 .attributes()
@@ -234,18 +235,80 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                     return Err("invalid grading attribute".into());
                 }
             }
-            if attr(field).is_empty() || (!attr(alias).is_empty() && int(alias)? != int(field)?) {
-                return Err("missing or conflicting grading attributes".into());
+            if attr(field).is_empty() {
+                return Err(format!(
+                    "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+                ));
+            }
+            if !attr(alias).is_empty() {
+                let (value, other) = (int(field)?, int(alias)?);
+                if value != other {
+                    return Err(format!(
+                        "parse xmp ({field}): canonical value {value} conflicts with {alias} value {other}"
+                    ));
+                }
             }
         }
-        let cg = r.color_grading.get_or_insert_default();
-        cg.highlights.hue = std::mem::take(&mut r.split_highlight_hue);
-        cg.highlights.chroma = std::mem::take(&mut r.split_highlight_saturation);
-        cg.shadows.hue = std::mem::take(&mut r.split_shadow_hue);
-        cg.shadows.chroma = std::mem::take(&mut r.split_shadow_saturation);
-        super::check_grading(*cg)?;
-        r.xmp_canonical_color_grading = true;
+        if desc.attributes().any(|a| {
+            a.name() == "SplitToningBalance" && (a.namespace() != Some(CRS) || a.value().is_empty())
+        }) {
+            return Err("invalid grading attribute".into());
+        }
     }
     validate(&r)?;
+    if r.color_grading.is_some()
+        || [
+            "SplitToningHighlightHue",
+            "SplitToningHighlightSaturation",
+            "SplitToningShadowHue",
+            "SplitToningShadowSaturation",
+            "SplitToningBalance",
+        ]
+        .iter()
+        .any(|key| !attr(key).is_empty())
+    {
+        let cg = r.color_grading.get_or_insert_default();
+        let fields = [
+            (
+                attr("SplitToningHighlightHue"),
+                std::mem::take(&mut r.split_highlight_hue),
+                &mut cg.highlights.hue,
+            ),
+            (
+                attr("SplitToningHighlightSaturation"),
+                std::mem::take(&mut r.split_highlight_saturation),
+                &mut cg.highlights.chroma,
+            ),
+            (
+                attr("SplitToningShadowHue"),
+                std::mem::take(&mut r.split_shadow_hue),
+                &mut cg.shadows.hue,
+            ),
+            (
+                attr("SplitToningShadowSaturation"),
+                std::mem::take(&mut r.split_shadow_saturation),
+                &mut cg.shadows.chroma,
+            ),
+        ];
+        // Old Recipe exports used four explicit zeros as placeholders for the
+        // ColorGrade aliases. A partial set still owns each explicit zero.
+        let placeholders = !canonical
+            && fields
+                .iter()
+                .all(|(raw, value, _)| !raw.is_empty() && *value == 0);
+        for (raw, value, target) in fields {
+            if !placeholders && !raw.is_empty() {
+                *target = value;
+            }
+        }
+        if attr("ColorGradeBlending").is_empty() {
+            cg.blending = 50;
+        }
+        cg.balance = std::mem::take(&mut r.split_balance);
+        if canonical {
+            super::check_grading(*cg)?;
+        }
+        r.xmp_canonical_color_grading = true;
+    }
     Ok(r)
 }

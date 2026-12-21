@@ -509,8 +509,8 @@ func TestParseComprehensive(t *testing.T) {
 	if recipe.Purple.Luminance != 2 {
 		t.Errorf("Purple Luminance = %d, want 2", recipe.Purple.Luminance)
 	}
-	if recipe.SplitBalance != 5 {
-		t.Errorf("SplitBalance = %d, want 5", recipe.SplitBalance)
+	if recipe.ColorGrading.Balance != 5 {
+		t.Errorf("SplitBalance = %d, want 5", recipe.ColorGrading.Balance)
 	}
 }
 
@@ -602,17 +602,17 @@ func TestParseAllParameters(t *testing.T) {
 	}
 
 	// Validate Split Toning
-	if recipe.SplitShadowHue != 208 {
-		t.Errorf("SplitShadowHue = %d, want 208", recipe.SplitShadowHue)
+	if recipe.ColorGrading.Shadows.Hue != 208 {
+		t.Errorf("SplitShadowHue = %d, want 208", recipe.ColorGrading.Shadows.Hue)
 	}
-	if recipe.SplitShadowSaturation != 11 {
-		t.Errorf("SplitShadowSaturation = %d, want 11", recipe.SplitShadowSaturation)
+	if recipe.ColorGrading.Shadows.Chroma != 11 {
+		t.Errorf("SplitShadowSaturation = %d, want 11", recipe.ColorGrading.Shadows.Chroma)
 	}
-	if recipe.SplitHighlightHue != 42 {
-		t.Errorf("SplitHighlightHue = %d, want 42", recipe.SplitHighlightHue)
+	if recipe.ColorGrading.Highlights.Hue != 42 {
+		t.Errorf("SplitHighlightHue = %d, want 42", recipe.ColorGrading.Highlights.Hue)
 	}
-	if recipe.SplitHighlightSaturation != 7 {
-		t.Errorf("SplitHighlightSaturation = %d, want 7", recipe.SplitHighlightSaturation)
+	if recipe.ColorGrading.Highlights.Chroma != 7 {
+		t.Errorf("SplitHighlightSaturation = %d, want 7", recipe.ColorGrading.Highlights.Chroma)
 	}
 }
 
@@ -1209,17 +1209,8 @@ func TestGenerateRoundTrip(t *testing.T) {
 	compareColorAdjustment(t, "Magenta", recipe1.Magenta, recipe2.Magenta)
 
 	// Validate Split Toning
-	if abs(recipe1.SplitShadowHue-recipe2.SplitShadowHue) > 1 {
-		t.Errorf("SplitShadowHue: original=%d, generated=%d", recipe1.SplitShadowHue, recipe2.SplitShadowHue)
-	}
-	if abs(recipe1.SplitShadowSaturation-recipe2.SplitShadowSaturation) > 1 {
-		t.Errorf("SplitShadowSaturation: original=%d, generated=%d", recipe1.SplitShadowSaturation, recipe2.SplitShadowSaturation)
-	}
-	if abs(recipe1.SplitHighlightHue-recipe2.SplitHighlightHue) > 1 {
-		t.Errorf("SplitHighlightHue: original=%d, generated=%d", recipe1.SplitHighlightHue, recipe2.SplitHighlightHue)
-	}
-	if abs(recipe1.SplitHighlightSaturation-recipe2.SplitHighlightSaturation) > 1 {
-		t.Errorf("SplitHighlightSaturation: original=%d, generated=%d", recipe1.SplitHighlightSaturation, recipe2.SplitHighlightSaturation)
+	if recipe1.ColorGrading == nil || recipe2.ColorGrading == nil || *recipe1.ColorGrading != *recipe2.ColorGrading {
+		t.Errorf("round-trip grading changed: %+v -> %+v", recipe1.ColorGrading, recipe2.ColorGrading)
 	}
 }
 
