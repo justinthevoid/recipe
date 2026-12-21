@@ -1,0 +1,73 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": 10,
+  "colorGrading": {
+    "blending": 50,
+    "highlights": {},
+    "midtone": {},
+    "shadows": {}
+  },
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "midRangeSharpening": 1.0000000000000000e+00,
+  "name": "tonecurve-white",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 2,
+      "output": 255
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sharpness": 62,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}

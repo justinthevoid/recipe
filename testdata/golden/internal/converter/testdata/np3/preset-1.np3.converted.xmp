@@ -5,7 +5,7 @@
      rdf:about=""
      xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
      crs:PresetType="Normal"
-     crs:Name="Recipe synthetic 01 "
+     crs:Name="Recipe synthetic 01"
      crs:Version="15.0"
      crs:ProcessVersion="11.0"
      crs:HasSettings="True"

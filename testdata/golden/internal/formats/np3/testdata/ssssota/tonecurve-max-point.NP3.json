@@ -1,0 +1,141 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": 10,
+  "colorGrading": {
+    "blending": 50,
+    "highlights": {},
+    "midtone": {},
+    "shadows": {}
+  },
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "midRangeSharpening": 1.0000000000000000e+00,
+  "name": "tonecurve-max-point",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 8,
+      "output": 10
+    },
+    {
+      "input": 19,
+      "output": 22
+    },
+    {
+      "input": 31,
+      "output": 34
+    },
+    {
+      "input": 43,
+      "output": 46
+    },
+    {
+      "input": 52,
+      "output": 57
+    },
+    {
+      "input": 66,
+      "output": 70
+    },
+    {
+      "input": 76,
+      "output": 81
+    },
+    {
+      "input": 88,
+      "output": 92
+    },
+    {
+      "input": 101,
+      "output": 101
+    },
+    {
+      "input": 112,
+      "output": 113
+    },
+    {
+      "input": 128,
+      "output": 125
+    },
+    {
+      "input": 140,
+      "output": 140
+    },
+    {
+      "input": 154,
+      "output": 153
+    },
+    {
+      "input": 168,
+      "output": 167
+    },
+    {
+      "input": 183,
+      "output": 186
+    },
+    {
+      "input": 203,
+      "output": 205
+    },
+    {
+      "input": 220,
+      "output": 219
+    },
+    {
+      "input": 236,
+      "output": 234
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sharpness": 62,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}
