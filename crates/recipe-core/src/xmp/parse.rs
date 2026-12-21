@@ -220,11 +220,12 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         {
             return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
         }
+        // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
-            ("SplitToningShadowHue", "ColorGradeShadowHue"),
-            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
             ("SplitToningHighlightSaturation", "ColorGradeHighlightSat"),
+            ("SplitToningShadowHue", "ColorGradeShadowHue"),
+            ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
             for a in desc
                 .attributes()
@@ -234,8 +235,18 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                     return Err("invalid grading attribute".into());
                 }
             }
-            if attr(field).is_empty() || (!attr(alias).is_empty() && int(alias)? != int(field)?) {
-                return Err("missing or conflicting grading attributes".into());
+            if attr(field).is_empty() {
+                return Err(format!(
+                    "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+                ));
+            }
+            if !attr(alias).is_empty() {
+                let (value, other) = (int(field)?, int(alias)?);
+                if value != other {
+                    return Err(format!(
+                        "parse xmp ({field}): canonical value {value} conflicts with {alias} value {other}"
+                    ));
+                }
             }
         }
         if desc.attributes().any(|a| {
@@ -257,17 +268,41 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         .any(|key| !attr(key).is_empty())
     {
         let cg = r.color_grading.get_or_insert_default();
-        if !attr("SplitToningHighlightHue").is_empty() {
-            cg.highlights.hue = std::mem::take(&mut r.split_highlight_hue);
+        let fields = [
+            (
+                attr("SplitToningHighlightHue"),
+                std::mem::take(&mut r.split_highlight_hue),
+                &mut cg.highlights.hue,
+            ),
+            (
+                attr("SplitToningHighlightSaturation"),
+                std::mem::take(&mut r.split_highlight_saturation),
+                &mut cg.highlights.chroma,
+            ),
+            (
+                attr("SplitToningShadowHue"),
+                std::mem::take(&mut r.split_shadow_hue),
+                &mut cg.shadows.hue,
+            ),
+            (
+                attr("SplitToningShadowSaturation"),
+                std::mem::take(&mut r.split_shadow_saturation),
+                &mut cg.shadows.chroma,
+            ),
+        ];
+        // Old Recipe exports used four explicit zeros as placeholders for the
+        // ColorGrade aliases. A partial set still owns each explicit zero.
+        let placeholders = !canonical
+            && fields
+                .iter()
+                .all(|(raw, value, _)| !raw.is_empty() && *value == 0);
+        for (raw, value, target) in fields {
+            if !placeholders && !raw.is_empty() {
+                *target = value;
+            }
         }
-        if !attr("SplitToningHighlightSaturation").is_empty() {
-            cg.highlights.chroma = std::mem::take(&mut r.split_highlight_saturation);
-        }
-        if !attr("SplitToningShadowHue").is_empty() {
-            cg.shadows.hue = std::mem::take(&mut r.split_shadow_hue);
-        }
-        if !attr("SplitToningShadowSaturation").is_empty() {
-            cg.shadows.chroma = std::mem::take(&mut r.split_shadow_saturation);
+        if attr("ColorGradeBlending").is_empty() {
+            cg.blending = 50;
         }
         cg.balance = std::mem::take(&mut r.split_balance);
         if canonical {

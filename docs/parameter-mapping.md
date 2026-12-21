@@ -85,7 +85,9 @@ Each of 8 colors (Red, Orange, Yellow, Green, Aqua, Blue, Purple, Magenta) has 3
 
 Lightroom and Camera Raw use the original split-toning fields for the outer wheels and balance. NP3 stores shadows at 0x170, midtones at 0x174 and highlights at 0x178. Hue, saturation and luminance transfer directly. Signed balance at 0x182 is the stored byte minus 128. Global saturation is a different adjustment.
 
-On import, each Adobe field wins even when zero. Older Recipe hue and saturation aliases fill only missing fields. On export, a present ColorGrading owns all five shared fields, including zeros. Independent Split fields are used only without a grade. The strict options also reject conflicting values and require a complete set of wheel attributes on import.
+On import, each Adobe field takes precedence, including an explicit zero. Older Recipe exports have one exception. When all four SplitToning hue and saturation fields are present and zero, the converter recovers the wheels from the ColorGrade aliases. Strict import still rejects conflicting values and requires all four Adobe fields. Missing ColorGradeBlending defaults to 50 for a grade. An explicit zero stays zero.
+
+On export, a present ColorGrading owns all five shared fields, including zeros. Independent Split fields are used only without a grade. Strict export rejects conflicting values.
 
 | Parameter | XMP Field | lrtemplate Field | UniversalRecipe Field | Range |
 |-----------|-----------|------------------|----------------------|-------|

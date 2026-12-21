@@ -54,7 +54,8 @@ func applyCanonicalColorGrading(desc *descriptionWrapper, cg *models.ColorGradin
 	desc.SplitToningShadowSaturation = formatInt(cg.Shadows.Chroma)
 }
 
-// Prefer present Adobe attributes, even zero, over old Recipe aliases.
+// Older Recipe exports wrote four zero SplitToning placeholders alongside
+// the real ColorGrade aliases. Partial packets still own each explicit zero.
 func importCanonicalColorGrading(desc *Description, params *xmpParameters, strict bool) error {
 	cg := params.colorGrading
 	if cg == nil {
@@ -70,9 +71,15 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters, stric
 		{"SplitToningShadowHue", desc.SplitToningShadowHue, "ColorGradeShadowHue", desc.ColorGradeShadowHue, params.splitShadowHue, &cg.Shadows.Hue},
 		{"SplitToningShadowSaturation", desc.SplitToningShadowSaturation, "ColorGradeShadowSat", desc.ColorGradeShadowSat, params.splitShadowSaturation, &cg.Shadows.Chroma},
 	}
+	placeholders := !strict
+	for _, field := range fields {
+		placeholders = placeholders && field.raw != "" && field.value == 0
+	}
 	for _, field := range fields {
 		if field.raw != "" {
-			*field.target = field.value
+			if !placeholders {
+				*field.target = field.value
+			}
 			params.colorGrading = cg
 		}
 		if !strict {
@@ -95,14 +102,17 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters, stric
 			}
 		}
 	}
+	if desc.SplitToningBalance != "" {
+		cg.Balance = params.splitBalance
+		params.colorGrading = cg
+	}
+	if params.colorGrading != nil && desc.ColorGradeBlending == "" {
+		cg.Blending = 50
+	}
 	if strict {
 		if err := validateCanonicalColorGrading(cg, "parse"); err != nil {
 			return err
 		}
-	}
-	if desc.SplitToningBalance != "" {
-		cg.Balance = params.splitBalance
-		params.colorGrading = cg
 	}
 	params.splitBalance = 0
 	params.splitHighlightHue = 0

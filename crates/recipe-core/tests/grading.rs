@@ -61,3 +61,35 @@ fn partial_adobe_wheels_override_aliases_and_ignore_global_saturation() {
     let result = convert(packet, Xmp, Np3).unwrap();
     assert_eq!(np3::parse(&result).unwrap().color_grading, Some(grade));
 }
+
+#[test]
+fn old_recipe_wheels_survive_default_import_but_conflict_in_strict_mode() {
+    let packet = include_bytes!("../../../cmd/goldengen/testdata/legacy-recipe.xmp");
+    let output = convert(packet, Xmp, Np3).unwrap();
+    assert_eq!(
+        &output[0x170..0x17c],
+        &[
+            0x80, 0xff, 0x87, 0x80, 0x80, 0x2d, 0x8f, 0x80, 0x80, 0x50, 0x8a, 0x80
+        ]
+    );
+    assert_eq!(output[0x180], 128 + 45);
+    assert!(
+        xmp::parse_with_options(packet, true)
+            .unwrap_err()
+            .contains("conflicts with ColorGradeHighlightHue")
+    );
+}
+
+#[test]
+fn split_toning_only_uses_default_blending_and_unscaled_saturation() {
+    let packet = include_bytes!("../../../cmd/goldengen/testdata/split-toning-only.xmp");
+    let output = convert(packet, Xmp, Np3).unwrap();
+    let grade = np3::parse(&output).unwrap().color_grading.unwrap();
+    assert_eq!((grade.shadows.hue, grade.shadows.chroma), (208, 11));
+    assert_eq!((grade.highlights.hue, grade.highlights.chroma), (42, 7));
+    assert_eq!((grade.balance, grade.blending), (-14, 50));
+    assert_eq!(
+        xmp::parse_with_options(packet, true).unwrap().color_grading,
+        Some(grade)
+    );
+}

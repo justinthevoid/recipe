@@ -470,6 +470,91 @@
     },
     {
       "input": {
+        "path": "cmd/goldengen/testdata/legacy-recipe.xmp",
+        "sha256": "c586b6bce83a38222afe3053392d8841f27ce3dee9aa33fb694997ca33384786"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.json",
+        "sha256": "b0f19eaa95f7e5843b2688a815db921d408031c1ee7bfdb3480129c5433cfc93"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.roundtrip.xmp",
+        "sha256": "d49fd0224df04d0fa28ff342bf3e775419ef5c51c06c1931532cd6c9d214d11a"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.converted.np3",
+        "sha256": "631bfe6918d931e01ba73c8b9bc33a706c7374a2c201123f8390da3210848383"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (SplitToningHighlightHue): canonical value 0 conflicts with ColorGradeHighlightHue value 80"
+        },
+        "enhanced": {
+          "sha256": "dcd1ffc0635689d0ed973d009432564133d47468acdab7e11eeac8b9b95430e0"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.converted.np3",
+            "sha256": "631bfe6918d931e01ba73c8b9bc33a706c7374a2c201123f8390da3210848383"
+          }
+        },
+        "lut": {
+          "sha256": "d2df9bfa91895eca27619ad230529aed0849c347c19f46dff873f92deaa0e132"
+        },
+        "preview": {
+          "sha256": "ba846f4ae66117ce9590f085108789213f6a63893a97364211619ef19ef37139"
+        },
+        "profile": {
+          "sha256": "5eec78807fbd6ee932b17f0fa44d40c05a6620a469b0698ed750b08774f923e8"
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "cmd/goldengen/testdata/split-toning-only.xmp",
+        "sha256": "4de87e69926d77db591dfbb988d4a0834c5611ba32a385e27d79f58e879638d8"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.json",
+        "sha256": "688cc705f18b4c0a6f94da5b98d44fad7fe3d32d167da2f40368767cb1a6ae5b"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.roundtrip.xmp",
+        "sha256": "f0ebe0c315ca1d1b757de922450d7280c95fe67ff0301c7cde0e334fc6fbc038"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
+        "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+      },
+      "variants": {
+        "canonical-import": {
+          "output": {
+            "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
+            "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+          }
+        },
+        "enhanced": {
+          "sha256": "f31ed91103c72068735837db725d62e4ec5bc315d59ff154b9dfcd5b926d1cd5"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.converted.np3",
+            "sha256": "a436915d75dbd2525fe15825cc142d33a1ba8139a62e6926961e6c42ab7ec74b"
+          }
+        },
+        "lut": {
+          "sha256": "9d642cdc3c868b6afa5f1ba5375fe57d65f2d907af20ca3af76caee7285c2f15"
+        },
+        "preview": {
+          "sha256": "fa53f97ee84aafb7ce934a7627a5d854c7d3694463e923f638412b6530e0a75c"
+        },
+        "profile": {
+          "sha256": "6b06011febcf36abea290954ab74d5b35ef5983d93761658c1921d86ca913afd"
+        }
+      }
+    },
+    {
+      "input": {
         "path": "internal/converter/testdata/np3/preset-1.np3",
         "sha256": "0a5f54bc54b07c7b5e00e235c5587c29ac9646903eaf0d7b46ac8abd095ff2c8"
       },

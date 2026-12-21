@@ -346,3 +346,45 @@ func TestCanonicalGradingConverterReportAppendsWithoutDroppingWarnings(t *testin
 	}
 	requireCanonicalConverterDiagnostic(t, report, "import")
 }
+
+func TestLegacyGradingImport(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		want     models.ColorGrading
+		conflict bool
+	}{
+		{"legacy-recipe", models.ColorGrading{
+			Shadows:    models.ColorGradingZone{Hue: 255, Chroma: 7},
+			Midtone:    models.ColorGradingZone{Hue: 45, Chroma: 15},
+			Highlights: models.ColorGradingZone{Hue: 80, Chroma: 10},
+			Blending:   45,
+		}, true},
+		{"split-toning-only", models.ColorGrading{
+			Shadows:    models.ColorGradingZone{Hue: 208, Chroma: 11},
+			Highlights: models.ColorGradingZone{Hue: 42, Chroma: 7},
+			Balance:    -14, Blending: 50,
+		}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data, err := os.ReadFile("../../cmd/goldengen/testdata/" + tc.name + ".xmp")
+			if err != nil {
+				t.Fatal(err)
+			}
+			output, err := Convert(data, FormatXMP, FormatNP3)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := canonicalConverterGrading(t, output); got != tc.want {
+				t.Fatalf("NP3 grading got %+v, want %+v", got, tc.want)
+			}
+			strict, err := xmp.ParseWithOptions(data, xmp.ParseOptions{CanonicalColorGrading: true})
+			if tc.conflict {
+				if err == nil || !strings.Contains(err.Error(), "conflicts") {
+					t.Fatalf("strict import should report conflicting wheels, got %v", err)
+				}
+			} else if err != nil || strict.ColorGrading == nil || *strict.ColorGrading != tc.want {
+				t.Fatalf("unexpected strict import: %+v, %v", strict, err)
+			}
+		})
+	}
+}
