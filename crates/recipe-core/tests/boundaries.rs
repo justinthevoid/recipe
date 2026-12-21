@@ -219,6 +219,42 @@ fn generated_names_read_back_without_padding() {
     };
     let xml = xmp::generate(&named("Daylight Rich")).unwrap();
     assert_eq!(xmp::parse(&xml).unwrap().name, "Daylight Rich");
-    let np3 = np3::generate(&named("Sorbet")).unwrap();
-    assert_eq!(np3::parse(&np3).unwrap().name, "Sorbet");
+    // This fixture takes the legacy name path, which read a stray trailing space.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let fixture = std::fs::read(
+        root.join("internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"),
+    )
+    .unwrap();
+    assert_eq!(np3::parse(&fixture).unwrap().name, "Recipe synthetic 06");
+}
+
+// Shared with internal/formats/xmp/name_test.go so Go and Rust stay in step.
+const NAME_CASES: [(&str, &str, &str); 7] = [
+    (
+        r#"xmlns:other="urn:x" other:Name="Other" crs:Name="Recipe""#,
+        "",
+        "Recipe",
+    ),
+    (
+        r#"xmlns:other="urn:x" crs:Name="Recipe" other:Name="Other""#,
+        "",
+        "Recipe",
+    ),
+    (r#"xmlns:other="urn:x" other:Name="Other""#, "", ""),
+    ("crs:Name=\"Foo\nBar\"", "", "Foo Bar"),
+    (r#"crs:Name="Foo&#10;Bar""#, "", "Foo Bar"),
+    (r#"crs:Name=" Foo&#9;Bar ""#, "", "Foo Bar"),
+    (
+        r#"crs:Name="Attribute""#,
+        r#"<crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Element</rdf:li></rdf:Alt></crs:Name>"#,
+        "Element",
+    ),
+];
+
+#[test]
+fn xmp_name_attribute_is_bound_to_crs_and_folds_whitespace() {
+    for (attrs, children, want) in NAME_CASES {
+        let parsed = xmp::parse(packet(attrs, children).as_bytes()).unwrap();
+        assert_eq!(parsed.name, want, "{attrs}");
+    }
 }
