@@ -234,6 +234,8 @@ type Description struct {
 	// Preset Name (nested element)
 	PresetDescription NameElement `xml:"http://ns.adobe.com/camera-raw-settings/1.0/ Description"`
 	Name              NameElement `xml:"Name"`
+	// Recipe's own generator writes the name as a plain attribute.
+	NameAttr string `xml:"Name,attr"`
 }
 
 // ToneCurveSeq represents a tone curve as RDF sequence of points
@@ -858,8 +860,11 @@ func extractParameters(desc *Description) (*xmpParameters, error) {
 		return nil, err
 	}
 
-	// Extract preset name from nested element
+	// Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
 	params.name = strings.TrimSpace(desc.Name.Alt.Li)
+	if params.name == "" {
+		params.name = strings.TrimSpace(desc.NameAttr)
+	}
 
 	return params, nil
 }

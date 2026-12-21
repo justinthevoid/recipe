@@ -16,8 +16,8 @@ it.each(looks)("$name downloads keep the look's name", async (look) => {
 	const xmp = file(lookFile(look, "xmp"));
 	expect(await name(np3, "np3")).toBe(look.name);
 	expect(await name(xmp, "xmp")).toBe(look.name);
-	// The converter pads NP3 names, so compare the trimmed name.
-	expect((await name(await engine.convert(xmp, "xmp", "np3"), "np3")).trim()).toBe(look.name);
+	expect(await name(await engine.convert(xmp, "xmp", "np3"), "np3")).toBe(look.name);
+	expect(await name(await engine.convert(np3, "np3", "xmp"), "xmp")).toBe(look.name);
 });
 
 it("uses the downloadable Harvest preset as the converter sample", () => {

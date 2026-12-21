@@ -210,3 +210,15 @@ fn master_curve_takes_precedence_and_preserves_unicode() {
     assert_eq!(parsed.description, "🌟".repeat(128));
     assert_eq!((parsed.contrast, parsed.saturation), (0, 7));
 }
+
+#[test]
+fn generated_names_read_back_without_padding() {
+    let named = |name: &str| UniversalRecipe {
+        name: name.into(),
+        ..Default::default()
+    };
+    let xml = xmp::generate(&named("Daylight Rich")).unwrap();
+    assert_eq!(xmp::parse(&xml).unwrap().name, "Daylight Rich");
+    let np3 = np3::generate(&named("Sorbet")).unwrap();
+    assert_eq!(np3::parse(&np3).unwrap().name, "Sorbet");
+}

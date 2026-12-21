@@ -29,6 +29,7 @@
 package np3
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"log/slog"
@@ -328,6 +329,11 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	// Python reference: data[20:60].decode('ascii', errors='ignore').strip('\x00').strip()
 	if len(data) >= heuristicNameEnd {
 		nameBytes := data[heuristicNameStart:heuristicNameEnd]
+		// Files with the length header keep the name in its own 20-byte slot.
+		// Reading past it picked up stray parameter bytes, such as a trailing space.
+		if bytes.Equal(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) {
+			nameBytes = data[24:44]
+		}
 		// Find null terminator
 		nameEnd := 0
 		for i, b := range nameBytes {
