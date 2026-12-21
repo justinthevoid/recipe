@@ -81,15 +81,19 @@ Each of 8 colors (Red, Orange, Yellow, Green, Aqua, Blue, Purple, Magenta) has 3
 | Green Channel | `ToneCurvePV2012Green` | `ToneCurvePV2012Green` | `PointCurveGreen` | Array of `{Input, Output}` pairs |
 | Blue Channel | `ToneCurvePV2012Blue` | `ToneCurvePV2012Blue` | `PointCurveBlue` | Array of `{Input, Output}` pairs |
 
-### Split Toning
+### Color grading and split toning
+
+Lightroom and Camera Raw use the original split-toning fields for the outer wheels and balance. NP3 stores shadows at 0x170, midtones at 0x174 and highlights at 0x178. Hue, saturation and luminance transfer directly. Signed balance at 0x182 is the stored byte minus 128. Global saturation is a different adjustment.
+
+On import, each Adobe field wins even when zero. Older Recipe hue and saturation aliases fill only missing fields. On export, a present ColorGrading owns all five shared fields, including zeros. Independent Split fields are used only without a grade. The strict options also reject conflicting values and require a complete set of wheel attributes on import.
 
 | Parameter | XMP Field | lrtemplate Field | UniversalRecipe Field | Range |
 |-----------|-----------|------------------|----------------------|-------|
-| Shadow Hue | `SplitToningShadowHue` | `SplitToningShadowHue` | `SplitShadowHue` | 0 to 360 |
-| Shadow Saturation | `SplitToningShadowSaturation` | `SplitToningShadowSaturation` | `SplitShadowSaturation` | 0 to 100 |
-| Highlight Hue | `SplitToningHighlightHue` | `SplitToningHighlightHue` | `SplitHighlightHue` | 0 to 360 |
-| Highlight Saturation | `SplitToningHighlightSaturation` | `SplitToningHighlightSaturation` | `SplitHighlightSaturation` | 0 to 100 |
-| Balance | `SplitToningBalance` | `SplitToningBalance` | `SplitBalance` | -100 to +100 |
+| Shadow Hue | `SplitToningShadowHue` | `SplitToningShadowHue` | `ColorGrading.Shadows.Hue` | 0 to 360 |
+| Shadow Saturation | `SplitToningShadowSaturation` | `SplitToningShadowSaturation` | `ColorGrading.Shadows.Chroma` | 0 to 100 |
+| Highlight Hue | `SplitToningHighlightHue` | `SplitToningHighlightHue` | `ColorGrading.Highlights.Hue` | 0 to 360 |
+| Highlight Saturation | `SplitToningHighlightSaturation` | `SplitToningHighlightSaturation` | `ColorGrading.Highlights.Chroma` | 0 to 100 |
+| Balance | `SplitToningBalance` | `SplitToningBalance` | `ColorGrading.Balance` | -100 to +100 |
 
 ### Effects
 
@@ -565,7 +569,6 @@ XMP and lrtemplate formats support 50+ advanced parameters that **cannot be mapp
 | **Presence** | Texture, Clarity, Dehaze, Vibrance | NP3 has no equivalent | Store in Metadata, warn user |
 | **HSL Adjustments** | 8 colors × 3 properties (24 total) | NP3 has only global Hue | Store in Metadata, **critical warning** |
 | **Tone Curves** | ToneCurvePV2012, ToneCurvePV2012Red, ToneCurvePV2012Green, ToneCurvePV2012Blue | NP3 has no tone curve support | Store in Metadata, warn user |
-| **Split Toning** | SplitToningShadowHue, SplitToningShadowSaturation, SplitToningHighlightHue, SplitToningHighlightSaturation, SplitToningBalance | NP3 has no split toning | Store in Metadata, warn user |
 | **Effects - Grain** | GrainAmount, GrainSize, GrainRoughness | NP3 has no grain effect | Store in Metadata, warn user |
 | **Vignette** | VignetteAmount, VignetteMidpoint, VignetteRoundness, VignetteFeather | NP3 has no vignette effect | Store in Metadata, warn user |
 | **Sharpening Detail** | SharpnessRadius, SharpnessDetail, SharpnessMasking | NP3 has only basic Sharpening 0-9 | Store in Metadata, warn user |

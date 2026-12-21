@@ -9,10 +9,8 @@ import (
 	"github.com/justinthevoid/recipe/internal/models"
 )
 
-// applyCanonicalColorGrading changes only the four highlight/shadow hue and
-// saturation attributes and their aliases. The caller explicitly chooses the
-// ColorGrading lane; no source-format, zero-value or luminance heuristic does so.
-func applyCanonicalColorGrading(desc *descriptionWrapper, recipe *models.UniversalRecipe) error {
+// The three-way grade owns Adobe's shared slots whenever it is present.
+func validateGradingExport(recipe *models.UniversalRecipe) error {
 	cg := recipe.ColorGrading
 	if err := validateCanonicalColorGrading(cg, "generate"); err != nil {
 		return err
@@ -42,31 +40,44 @@ func applyCanonicalColorGrading(desc *descriptionWrapper, recipe *models.Univers
 		}
 	}
 
+	if recipe.SplitBalance != 0 && recipe.SplitBalance != cg.Balance {
+		return &ConversionError{Operation: "generate", Format: "xmp", Field: "SplitToningBalance", Cause: fmt.Errorf("independent balance conflicts with ColorGrading")}
+	}
+	return nil
+}
+
+func applyCanonicalColorGrading(desc *descriptionWrapper, cg *models.ColorGrading) {
+	desc.SplitToningBalance = formatInt(cg.Balance)
 	desc.SplitToningHighlightHue = formatInt(cg.Highlights.Hue)
 	desc.SplitToningHighlightSaturation = formatInt(cg.Highlights.Chroma)
 	desc.SplitToningShadowHue = formatInt(cg.Shadows.Hue)
 	desc.SplitToningShadowSaturation = formatInt(cg.Shadows.Chroma)
-	desc.ColorGradeHighlightHue = ""
-	desc.ColorGradeHighlightSat = ""
-	desc.ColorGradeShadowHue = ""
-	desc.ColorGradeShadowSat = ""
-	return nil
 }
 
-// importCanonicalColorGrading consumes the four canonical fields into one
-// ColorGrading owner. They must not also reach NP3's legacy SplitToning fallback.
-// Balance and GlobalSat retain their existing, separate interpretation.
-func importCanonicalColorGrading(desc *Description, params *xmpParameters) error {
+// Prefer present Adobe attributes, even zero, over old Recipe aliases.
+func importCanonicalColorGrading(desc *Description, params *xmpParameters, strict bool) error {
+	cg := params.colorGrading
+	if cg == nil {
+		cg = &models.ColorGrading{}
+	}
 	fields := []struct {
 		name, raw, aliasName, aliasRaw string
 		value                          int
+		target                         *int
 	}{
-		{"SplitToningHighlightHue", desc.SplitToningHighlightHue, "ColorGradeHighlightHue", desc.ColorGradeHighlightHue, params.splitHighlightHue},
-		{"SplitToningHighlightSaturation", desc.SplitToningHighlightSaturation, "ColorGradeHighlightSat", desc.ColorGradeHighlightSat, params.splitHighlightSaturation},
-		{"SplitToningShadowHue", desc.SplitToningShadowHue, "ColorGradeShadowHue", desc.ColorGradeShadowHue, params.splitShadowHue},
-		{"SplitToningShadowSaturation", desc.SplitToningShadowSaturation, "ColorGradeShadowSat", desc.ColorGradeShadowSat, params.splitShadowSaturation},
+		{"SplitToningHighlightHue", desc.SplitToningHighlightHue, "ColorGradeHighlightHue", desc.ColorGradeHighlightHue, params.splitHighlightHue, &cg.Highlights.Hue},
+		{"SplitToningHighlightSaturation", desc.SplitToningHighlightSaturation, "ColorGradeHighlightSat", desc.ColorGradeHighlightSat, params.splitHighlightSaturation, &cg.Highlights.Chroma},
+		{"SplitToningShadowHue", desc.SplitToningShadowHue, "ColorGradeShadowHue", desc.ColorGradeShadowHue, params.splitShadowHue, &cg.Shadows.Hue},
+		{"SplitToningShadowSaturation", desc.SplitToningShadowSaturation, "ColorGradeShadowSat", desc.ColorGradeShadowSat, params.splitShadowSaturation, &cg.Shadows.Chroma},
 	}
 	for _, field := range fields {
+		if field.raw != "" {
+			*field.target = field.value
+			params.colorGrading = cg
+		}
+		if !strict {
+			continue
+		}
 		if field.raw == "" {
 			return &ConversionError{Operation: "parse", Format: "xmp", Field: field.name,
 				Cause: fmt.Errorf("explicit canonical grading import requires all four highlight/shadow hue and saturation attributes")}
@@ -84,18 +95,16 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters) error
 			}
 		}
 	}
-	cg := models.ColorGrading{}
-	if params.colorGrading != nil {
-		cg = *params.colorGrading
+	if strict {
+		if err := validateCanonicalColorGrading(cg, "parse"); err != nil {
+			return err
+		}
 	}
-	cg.Highlights.Hue = params.splitHighlightHue
-	cg.Highlights.Chroma = params.splitHighlightSaturation
-	cg.Shadows.Hue = params.splitShadowHue
-	cg.Shadows.Chroma = params.splitShadowSaturation
-	if err := validateCanonicalColorGrading(&cg, "parse"); err != nil {
-		return err
+	if desc.SplitToningBalance != "" {
+		cg.Balance = params.splitBalance
+		params.colorGrading = cg
 	}
-	params.colorGrading = &cg
+	params.splitBalance = 0
 	params.splitHighlightHue = 0
 	params.splitHighlightSaturation = 0
 	params.splitShadowHue = 0
@@ -108,6 +117,7 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters) error
 // This deliberately narrow opt-in contract leaves default parsing unchanged.
 func validateCanonicalGradingAttributes(data []byte) error {
 	fields := map[string]bool{
+		"SplitToningBalance":      true,
 		"SplitToningHighlightHue": true, "SplitToningHighlightSaturation": true,
 		"SplitToningShadowHue": true, "SplitToningShadowSaturation": true,
 		"ColorGradeHighlightHue": true, "ColorGradeHighlightSat": true,
@@ -180,6 +190,7 @@ func validateCanonicalColorGrading(cg *models.ColorGrading, operation string) er
 		{"SplitToningShadowSaturation", cg.Shadows.Chroma, 0, 100},
 		{"ColorGradeShadowLum", cg.Shadows.Brightness, -100, 100},
 		{"ColorGradeBlending", cg.Blending, 0, 100},
+		{"SplitToningBalance", cg.Balance, -100, 100},
 	}
 	for _, field := range fields {
 		if field.value < field.min || field.value > field.max {

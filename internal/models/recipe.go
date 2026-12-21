@@ -105,7 +105,7 @@ type UniversalRecipe struct {
 	// Color Grading (NP3-specific)
 	// Advanced color control system with independent adjustments for Highlights, Midtones, and Shadows
 	ColorGrading *ColorGrading `json:"colorGrading,omitempty" xml:"colorGrading,omitempty"` // Nikon Flexible Color Picture Control color grading
-	// XMPCanonicalColorGrading records an explicit canonical XMP import. It
+	// XMPCanonicalColorGrading records Adobe grading ownership on XMP import. It
 	// preserves declared zones, including zero chroma, during NP3 generation.
 	XMPCanonicalColorGrading bool `json:"xmpCanonicalColorGrading,omitempty" xml:"-"`
 

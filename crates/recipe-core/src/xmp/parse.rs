@@ -196,7 +196,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             midtone: zone("Midtone")?,
             shadows: zone("Shadow")?,
             blending: int("ColorGradeBlending")?,
-            balance: int("ColorGradeGlobalSat")?.clamp(-100, 100),
+            balance: 0,
         });
     }
     if !attr("CurveRefineSaturation").is_empty() {
@@ -238,14 +238,42 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                 return Err("missing or conflicting grading attributes".into());
             }
         }
-        let cg = r.color_grading.get_or_insert_default();
-        cg.highlights.hue = std::mem::take(&mut r.split_highlight_hue);
-        cg.highlights.chroma = std::mem::take(&mut r.split_highlight_saturation);
-        cg.shadows.hue = std::mem::take(&mut r.split_shadow_hue);
-        cg.shadows.chroma = std::mem::take(&mut r.split_shadow_saturation);
-        super::check_grading(*cg)?;
-        r.xmp_canonical_color_grading = true;
+        if desc.attributes().any(|a| {
+            a.name() == "SplitToningBalance" && (a.namespace() != Some(CRS) || a.value().is_empty())
+        }) {
+            return Err("invalid grading attribute".into());
+        }
     }
     validate(&r)?;
+    if r.color_grading.is_some()
+        || [
+            "SplitToningHighlightHue",
+            "SplitToningHighlightSaturation",
+            "SplitToningShadowHue",
+            "SplitToningShadowSaturation",
+            "SplitToningBalance",
+        ]
+        .iter()
+        .any(|key| !attr(key).is_empty())
+    {
+        let cg = r.color_grading.get_or_insert_default();
+        if !attr("SplitToningHighlightHue").is_empty() {
+            cg.highlights.hue = std::mem::take(&mut r.split_highlight_hue);
+        }
+        if !attr("SplitToningHighlightSaturation").is_empty() {
+            cg.highlights.chroma = std::mem::take(&mut r.split_highlight_saturation);
+        }
+        if !attr("SplitToningShadowHue").is_empty() {
+            cg.shadows.hue = std::mem::take(&mut r.split_shadow_hue);
+        }
+        if !attr("SplitToningShadowSaturation").is_empty() {
+            cg.shadows.chroma = std::mem::take(&mut r.split_shadow_saturation);
+        }
+        cg.balance = std::mem::take(&mut r.split_balance);
+        if canonical {
+            super::check_grading(*cg)?;
+        }
+        r.xmp_canonical_color_grading = true;
+    }
     Ok(r)
 }

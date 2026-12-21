@@ -322,10 +322,8 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		return nil, err // Already wrapped by validateParameters
 	}
 
-	if options.CanonicalColorGrading {
-		if err := importCanonicalColorGrading(&doc.RDF.Description, params); err != nil {
-			return nil, err
-		}
+	if err := importCanonicalColorGrading(&doc.RDF.Description, params, options.CanonicalColorGrading); err != nil {
+		return nil, err
 	}
 
 	// Build UniversalRecipe using builder pattern (Pattern 4)
@@ -338,7 +336,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		}
 	}
 
-	recipe.XMPCanonicalColorGrading = options.CanonicalColorGrading
+	recipe.XMPCanonicalColorGrading = params.colorGrading != nil
 	return recipe, nil
 }
 
@@ -994,24 +992,6 @@ func extractColorGrading(desc *Description) (*models.ColorGrading, error) {
 	cg.Blending, err = parseInt(desc.ColorGradeBlending, "ColorGradeBlending")
 	if err != nil && desc.ColorGradeBlending != "" {
 		return nil, err
-	}
-
-	// Extract Balance from ColorGradeGlobalSat
-	// In NP3, Balance (-100 to +100) shifts overall color balance.
-	// In Adobe XMP, this is stored as ColorGradeGlobalSat (global saturation).
-	// We map this directly as it represents the same range.
-	if desc.ColorGradeGlobalSat != "" {
-		cg.Balance, err = parseInt(desc.ColorGradeGlobalSat, "ColorGradeGlobalSat")
-		if err != nil {
-			return nil, err
-		}
-		// Clamp to valid range
-		if cg.Balance < -100 {
-			cg.Balance = -100
-		}
-		if cg.Balance > 100 {
-			cg.Balance = 100
-		}
 	}
 
 	return cg, nil

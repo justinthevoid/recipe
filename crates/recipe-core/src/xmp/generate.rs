@@ -40,11 +40,17 @@ pub(super) fn render(
     validate(r)?;
     let master = r.parametric() == [0; 4] && valid(&r.point_curve);
     let mut canonical;
-    let r = if opts.canonical_color_grading {
+    if opts.canonical_color_grading {
         super::check_split(r)?;
         let cg = r.color_grading.ok_or("missing grading")?;
         super::check_grading(cg)?;
+        if r.split_balance != 0 && r.split_balance != cg.balance {
+            return Err("conflicting split balance".into());
+        }
+    }
+    let r = if let Some(cg) = r.color_grading.filter(|_| table.is_none()) {
         canonical = r.clone();
+        canonical.split_balance = cg.balance;
         canonical.split_shadow_hue = cg.shadows.hue;
         canonical.split_shadow_saturation = cg.shadows.chroma;
         canonical.split_highlight_hue = cg.highlights.hue;
@@ -167,7 +173,7 @@ pub(super) fn render(
             ("Shadow", cg.shadows),
         ] {
             for (kind, n) in [("Hue", z.hue), ("Sat", z.chroma), ("Lum", z.brightness)] {
-                if opts.canonical_color_grading && name != "Midtone" && kind != "Lum" {
+                if table.is_none() && name != "Midtone" && kind != "Lum" {
                     continue;
                 }
                 attr(&format!("ColorGrade{name}{kind}"), &n.to_string())

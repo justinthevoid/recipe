@@ -61,13 +61,13 @@ type ConvertOptions struct {
 	// "auto" calibration.
 	DisableXMPVisualCalibration bool
 
-	// XMPCanonicalGradingImport explicitly interprets all four Adobe canonical
+	// XMPCanonicalGradingImport requires all four Adobe canonical
 	// highlight/shadow hue/saturation fields as ColorGrading on XMP->NP3.
 	// Conflicting aliases are rejected. The imported fields bypass the legacy
 	// split-toning scale and blending fallback. Other directions are rejected.
 	XMPCanonicalGradingImport bool
 
-	// XMPCanonicalGradingExport emits ColorGrading through Adobe's canonical
+	// XMPCanonicalGradingExport validates ColorGrading through Adobe's canonical
 	// highlight/shadow hue/saturation fields on NP3->XMP, without the legacy
 	// ColorGrade highlight/shadow aliases. Unrepresentable grading or conflicting
 	// split-toning values are rejected. Other directions are rejected.
@@ -337,9 +337,6 @@ func ConvertWithOptionsReport(input []byte, from, to string, opts ConvertOptions
 		diagnostic := "Experimental canonical Adobe color-grading import; rendered Nikon/Adobe parity is not established."
 		if opts.XMPCanonicalGradingExport {
 			diagnostic = "Experimental canonical Adobe color-grading export; rendered Nikon/Adobe parity is not established."
-			if recipe.ColorGrading != nil && recipe.ColorGrading.Balance != 0 {
-				diagnostic += fmt.Sprintf(" Existing NP3 color-grading Balance (%d) has no mapped XMP output and is not preserved.", recipe.ColorGrading.Balance)
-			}
 			if calibrationMode == "" {
 				diagnostic += " XMP visual calibration is disabled for this export."
 			} else {

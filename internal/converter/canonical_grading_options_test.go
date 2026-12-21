@@ -3,7 +3,7 @@ package converter
 import (
 	"bytes"
 	"errors"
-	"regexp"
+	"os"
 	"strings"
 	"testing"
 
@@ -107,15 +107,7 @@ func TestCanonicalGradingConverterSyntheticZonesAndBlendingNP3RoundTrip(t *testi
 	if want.Highlights.Chroma != 4 || want.Shadows.Chroma != 12 || want.Blending != 0 || want.Balance != 10 {
 		t.Fatalf("Synthetic fixture no longer exercises chroma 4/12, blending 0, balance 10: %+v", want)
 	}
-	// The three zones and blending roundtrip. Balance remains an explicit,
-	// pre-existing limitation: this source's +10 has no mapped XMP output.
-	// Assert the actual returned value 0 and report the loss, rather than
-	// claiming that the entire ColorGrading struct survives this fixture.
-	want.Balance = 0
-	report := canonicalConverterRoundTrip(t, input, want)
-	if !strings.Contains(report, "NP3 color-grading Balance (10) has no mapped XMP output and is not preserved") {
-		t.Fatalf("existing source Balance loss was not surfaced: %q", report)
-	}
+	canonicalConverterRoundTrip(t, input, want)
 }
 
 func TestCanonicalGradingConverterZeroAndLuminanceOnlyRoundTrips(t *testing.T) {
@@ -142,45 +134,47 @@ func TestCanonicalGradingConverterZeroAndLuminanceOnlyRoundTrips(t *testing.T) {
 	}
 }
 
-func TestCanonicalGradingConverterLegacySplitFallbackRemainsDefault(t *testing.T) {
+func TestDefaultGradingImport(t *testing.T) {
 	input := []byte(canonicalConverterXMP)
-	legacy, legacyReport, err := ConvertWithOptionsReport(input, FormatXMP, FormatNP3, ConvertOptions{})
+	output, err := Convert(input, FormatXMP, FormatNP3)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := canonicalConverterGrading(t, legacy)
-	if got.Highlights.Hue != 200 || got.Highlights.Chroma != 1 ||
-		got.Shadows.Hue != 195 || got.Shadows.Chroma != 3 || got.Blending != 50 {
-		t.Fatalf("legacy 0.32 scaling / blending 50 changed: %+v", got)
+	got := canonicalConverterGrading(t, output)
+	if got.Highlights.Hue != 200 || got.Highlights.Chroma != 4 ||
+		got.Shadows.Hue != 195 || got.Shadows.Chroma != 12 || got.Blending != 0 {
+		t.Fatalf("unexpected saturation or blending fallback: %+v", got)
 	}
-	if strings.Contains(legacyReport, "canonical Adobe") {
-		t.Fatalf("default import unexpectedly selected canonical mode: %q", legacyReport)
-	}
-	parsedLegacy, err := xmp.Parse(input)
+}
+
+func TestDefaultGradingRoundTrip(t *testing.T) {
+	// Public FLEXIBLECOLOR-03 with synthetic grading. Exercise signed balance
+	// at both endpoints and preserve hue and luminance at zero saturation.
+	input, err := os.ReadFile("../formats/np3/testdata/grading-84.np3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	expectedLegacy, err := np3.Generate(parsedLegacy)
-	if err != nil || !bytes.Equal(legacy, expectedLegacy) {
-		t.Fatalf("default converter changed legacy parser/generator bytes: %v", err)
-	}
-	explicit, report, err := ConvertWithOptionsReport(input, FormatXMP, FormatNP3, ConvertOptions{
-		XMPCanonicalGradingImport: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	requireCanonicalConverterDiagnostic(t, report, "import")
-	got = canonicalConverterGrading(t, explicit)
-	if got.Highlights.Chroma != 4 || got.Shadows.Chroma != 12 || got.Blending != 0 {
-		t.Fatalf("canonical import entered legacy scaling or blending fallback: %+v", got)
+	for _, balance := range []int{84, -100, 0, 100} {
+		input[0x182] = byte(balance + 128)
+		exported, err := Convert(input, FormatNP3, FormatXMP)
+		if err != nil {
+			t.Fatal(err)
+		}
+		returned, err := Convert(exported, FormatXMP, FormatNP3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := canonicalConverterGrading(t, returned), canonicalConverterGrading(t, input); got != want {
+			t.Fatalf("round trip got %+v, want %+v", got, want)
+		}
+		input[0x172] = 128
+		input[0x173] = 111
 	}
 }
 
 func TestCanonicalGradingConverterExportLeavesCalibrationAndOtherFieldsAlone(t *testing.T) {
 	input := syntheticGradedNP3(t, false)
 	on := true
-	strip := regexp.MustCompile(`(?m)^[ \t]*crs:(SplitToningHighlightHue|SplitToningHighlightSaturation|SplitToningShadowHue|SplitToningShadowSaturation|ColorGradeHighlightHue|ColorGradeHighlightSat|ColorGradeShadowHue|ColorGradeShadowSat)="[^"]*"\r?\n`)
 	for _, tc := range []struct {
 		name        string
 		opts        ConvertOptions
@@ -198,18 +192,14 @@ func TestCanonicalGradingConverterExportLeavesCalibrationAndOtherFieldsAlone(t *
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Contains(baseline, []byte(`crs:ColorGradeHighlightSat="`)) ||
-				!bytes.Contains(baseline, []byte(`crs:ColorGradeShadowSat="`)) {
-				t.Fatal("default output no longer preserves legacy aliases")
-			}
 			opt := tc.opts
 			opt.XMPCanonicalGradingExport = true
 			actual, report, err := ConvertWithOptionsReport(input, FormatNP3, FormatXMP, opt)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Equal(strip.ReplaceAll(baseline, nil), strip.ReplaceAll(actual, nil)) {
-				t.Fatal("canonical option changed unrelated tone, color, optics, or metadata")
+			if !bytes.Equal(baseline, actual) {
+				t.Fatal("strict export changed the default output")
 			}
 			if bytes.Contains(actual, []byte("crs:ColorGradeHighlightHue=")) ||
 				bytes.Contains(actual, []byte("crs:ColorGradeShadowHue=")) {

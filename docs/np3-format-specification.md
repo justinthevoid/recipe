@@ -157,9 +157,9 @@ Flexible Color Picture Control - NP3-specific feature with 3 tonal zones.
 
 | Zone | Hue Offset | Chroma Offset | Brightness Offset |
 |------|------------|---------------|-------------------|
-| **Highlights** | 368 (0x170) | 370 (0x172) | 371 (0x173) |
+| **Shadows** | 368 (0x170) | 370 (0x172) | 371 (0x173) |
 | **Midtone** | 372 (0x174) | 374 (0x176) | 375 (0x177) |
-| **Shadows** | 376 (0x178) | 378 (0x17A) | 379 (0x17B) |
+| **Highlights** | 376 (0x178) | 378 (0x17A) | 379 (0x17B) |
 
 **Encoding**:
 - **Hue**: 2 bytes (12-bit) → `((byte[0] & 0x0F) << 8) | byte[1]` → 0-360°
@@ -468,9 +468,9 @@ Offset  Size  Description
 ```
 
 **Color Grading Zone Structure** (12 bytes at 0x170-0x17B):
-- Highlights: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
-- Midtone: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
 - Shadows: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
+- Midtone: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
+- Highlights: Hue (2 bytes, 12-bit with 0x80 bias), Chroma, Brightness (4 bytes total)
 
 **Hue Encoding Fix**: The critical discovery was that Color Grading hue values use:
 - **Encode**: `high_byte = 0x80 + (hue >> 8)`, `low_byte = hue & 0xFF`

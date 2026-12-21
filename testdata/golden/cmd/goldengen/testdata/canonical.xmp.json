@@ -12,13 +12,17 @@
   "cameraProfile": {},
   "colorGrading": {
     "blending": 7,
-    "highlights": {},
+    "highlights": {
+      "chroma": 17,
+      "hue": 42
+    },
     "midtone": {
       "chroma": 13,
       "hue": 31
     },
     "shadows": {
-      "brightness": 8
+      "brightness": 8,
+      "hue": 220
     }
   },
   "green": {
@@ -62,10 +66,8 @@
     "saturation": 0
   },
   "sourceFormat": "xmp",
-  "splitHighlightHue": 42,
-  "splitHighlightSaturation": 17,
-  "splitShadowHue": 220,
   "temperature": 5050,
+  "xmpCanonicalColorGrading": true,
   "xmpPointCurveRefineSaturation": 0,
   "yellow": {
     "hue": 0,

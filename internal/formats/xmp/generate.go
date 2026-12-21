@@ -73,9 +73,7 @@ type GenerateOptions struct {
 	CurveRefineSaturation *int
 	AutoLateralCA         *bool
 	LensProfileEnable     *bool
-	// CanonicalColorGrading explicitly exports ColorGrading highlight/shadow
-	// hue and saturation through Adobe's canonical SplitToning attributes.
-	// It omits the four aliases and rejects conflicts or negative saturation.
+	// CanonicalColorGrading requires representable grading and rejects conflicting legacy values.
 	// This is experimental parameter transfer, not rendered Nikon/Adobe parity.
 	CanonicalColorGrading bool
 }
@@ -116,9 +114,12 @@ func GenerateWithOptions(recipe *models.UniversalRecipe, options GenerateOptions
 	// Build XMP document structure
 	doc := buildXMPDocument(recipe)
 	if options.CanonicalColorGrading {
-		if err := applyCanonicalColorGrading(&doc.RDF.Description, recipe); err != nil {
+		if err := validateGradingExport(recipe); err != nil {
 			return nil, err
 		}
+	}
+	if recipe.ColorGrading != nil {
+		applyCanonicalColorGrading(&doc.RDF.Description, recipe.ColorGrading)
 	}
 	if options.CameraProfileOverride != "" {
 		doc.RDF.Description.CameraProfile = options.CameraProfileOverride
@@ -398,19 +399,12 @@ func buildXMPDocument(recipe *models.UniversalRecipe) *xmpDocWrapper {
 		SplitToningBalance:             formatInt(recipe.SplitBalance),
 
 		// Color Grading (Phase 2)
-		ColorGradeHighlightHue: formatColorGradingZoneHue(recipe.ColorGrading, "highlights"),
-		ColorGradeHighlightSat: formatColorGradingZoneChroma(recipe.ColorGrading, "highlights"),
 		ColorGradeHighlightLum: formatColorGradingZoneBrightness(recipe.ColorGrading, "highlights"),
 		ColorGradeMidtoneHue:   formatColorGradingZoneHue(recipe.ColorGrading, "midtone"),
 		ColorGradeMidtoneSat:   formatColorGradingZoneChroma(recipe.ColorGrading, "midtone"),
 		ColorGradeMidtoneLum:   formatColorGradingZoneBrightness(recipe.ColorGrading, "midtone"),
-		ColorGradeShadowHue:    formatColorGradingZoneHue(recipe.ColorGrading, "shadows"),
-		ColorGradeShadowSat:    formatColorGradingZoneChroma(recipe.ColorGrading, "shadows"),
 		ColorGradeShadowLum:    formatColorGradingZoneBrightness(recipe.ColorGrading, "shadows"),
 		ColorGradeBlending:     formatColorGradingBlending(recipe.ColorGrading),
-		// Note: NP3's Balance parameter does not have a direct Adobe XMP equivalent
-		// It affects the internal color processing in NX Studio but cannot be accurately
-		// represented in Lightroom's color grading system
 
 		// Tone Curve: We now use ONLY parametric curve (Shadows/Darks/Lights/Highlights)
 		// instead of point curve (ToneCurvePV2012) for better NX Studio compatibility.
@@ -1103,23 +1097,6 @@ func formatColorGradingBlending(cg *models.ColorGrading) string {
 		return ""
 	}
 	return formatInt(cg.Blending)
-}
-
-// formatColorGradingBalance formats the Balance parameter from NP3's ColorGrading.
-// Balance (-100 to +100) shifts overall color balance. In Adobe's color grading,
-// this maps to ColorGradeGlobalSat which adjusts the saturation across all zones.
-// NP3 Balance=50 adds warmth/vibrancy by increasing global saturation.
-// Returns empty string if ColorGrading is nil.
-func formatColorGradingBalance(cg *models.ColorGrading) string {
-	if cg == nil {
-		return ""
-	}
-	if cg.Balance == 0 {
-		return ""
-	}
-	// Map NP3's Balance directly to Adobe's global saturation
-	// Balance range: -100 to +100 maps to saturation adjustment
-	return formatInt(cg.Balance)
 }
 
 // formatAttributesOnSeparateLines reformats XML to place each crs: attribute on its own line.
