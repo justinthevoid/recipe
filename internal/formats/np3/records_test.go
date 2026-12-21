@@ -2,12 +2,13 @@ package np3
 
 import (
 	"bytes"
-	"github.com/justinthevoid/recipe/internal/models"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 func TestIndependentSamples(t *testing.T) {
@@ -26,7 +27,8 @@ func TestIndependentSamples(t *testing.T) {
 				t.Fatal(err)
 			}
 			name := strings.TrimSuffix(filepath.Base(path), ".NP3")
-			if r.Name != name || r.Sharpness != 62 || r.MidRangeSharpening != 1 || r.Clarity != 10 || r.ColorGrading.Blending != 50 || r.Contrast != 0 || r.Highlights != 0 || r.Shadows != 0 || r.Whites != 0 || r.Blacks != 0 || r.Saturation != 0 {
+			if r.Name != name || r.Sharpness != 62 || r.MidRangeSharpening != 1 || r.Clarity != 10 || r.ColorGrading == nil || r.ColorGrading.Blending != 50 ||
+				r.Contrast != 0 || r.Highlights != 0 || r.Shadows != 0 || r.Whites != 0 || r.Blacks != 0 || r.Saturation != 0 {
 				t.Fatal("incorrect controls", r.Name)
 			}
 			if (len(r.PointCurve) > 0) != strings.Contains(name, "tonecurve") {
@@ -35,9 +37,10 @@ func TestIndependentSamples(t *testing.T) {
 			if out, err := Generate(r); err != nil || !bytes.Equal(data, out) {
 				t.Fatalf("no-edit round trip: %v", err)
 			}
+			// New slider-only files carry the Cloud placeholder.
 			if name == "vanilla" {
 				return
-			} // new slider-only files carry the Cloud placeholder
+			}
 			r.FormatSpecificBinary = nil
 			out, err := Generate(r)
 			if err != nil || !bytes.Equal(data, out) {
@@ -48,7 +51,14 @@ func TestIndependentSamples(t *testing.T) {
 }
 
 func TestMasterPoints(t *testing.T) {
-	r := &models.UniversalRecipe{PointCurve: []models.ToneCurvePoint{{Input: 300, Output: 260}, {Input: 0, Output: 10}, {Input: -5, Output: -1}, {Input: 128, Output: 180}}, Saturation: 23, Contrast: 17, Highlights: 9, Shadows: -12, Whites: 11, Blacks: -5, Description: "こんにちは"}
+	r := &models.UniversalRecipe{
+		PointCurve: []models.ToneCurvePoint{
+			{Input: 300, Output: 260}, {Input: 0, Output: 10},
+			{Input: -5, Output: -1}, {Input: 128, Output: 180},
+		},
+		Saturation: 23, Contrast: 17, Highlights: 9, Shadows: -12,
+		Whites: 11, Blacks: -5, Description: "こんにちは",
+	}
 	data, w, err := GenerateWithWarnings(r)
 	if err != nil || !w.HasCritical() {
 		t.Fatalf("missing slider warning: %v %v", err, w)
@@ -80,5 +90,17 @@ func TestMasterPoints(t *testing.T) {
 	data, w, err = GenerateWithWarnings(r)
 	if err != nil || !w.HasCritical() || data[272] != 147 {
 		t.Fatal("degenerate curve suppressed slider", err)
+	}
+}
+
+func TestCompactCommentCannotBecomeCurve(t *testing.T) {
+	text := strings.Repeat("BI0", 85)
+	data, err := Generate(&models.UniversalRecipe{Name: "Neutral", Sharpness: 38, Description: text})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := Parse(data)
+	if err != nil || parsed.Description != text || len(parsed.PointCurve) != 0 || parsed.Contrast != 0 || parsed.Saturation != 0 {
+		t.Fatalf("comment or neutral controls misread: %v", err)
 	}
 }

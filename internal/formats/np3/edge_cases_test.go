@@ -323,13 +323,7 @@ func TestTruncateToBytes(t *testing.T) {
 	}
 }
 
-// TestGenerateMultibyteMetadata verifies that Generate handles multibyte UTF-8 characters
-// in name and description without errors, and that descriptions (which are not ASCII-filtered
-// on parse) round-trip as valid UTF-8 within byte limits.
-//
-// Note: The NP3 name field is parsed as printable ASCII only (bytes 32–126), so multibyte
-// characters in the name are stripped on round-trip — this is expected NP3 format behavior.
-// The correctness guarantee for names is at the truncateToBytes level (TestTruncateToBytes).
+// Names are limited by UTF-8 byte count, comments by UTF-16 code units.
 func TestGenerateMultibyteMetadata(t *testing.T) {
 	star := "🌟" // 4 UTF-8 bytes
 
@@ -357,8 +351,8 @@ func TestGenerateMultibyteMetadata(t *testing.T) {
 		{
 			name:       "emoji description exactly at limit round-trips correctly",
 			recipeName: "test",
-			recipeDesc: star + star + star + star + star, // 5×4 = 20 bytes, well under 256
-			wantDesc:   star + star + star + star + star,
+			recipeDesc: atLimitDesc,
+			wantDesc:   atLimitDesc,
 		},
 		{
 			name:       "emoji description over limit truncated at rune boundary",
@@ -385,16 +379,8 @@ func TestGenerateMultibyteMetadata(t *testing.T) {
 				t.Fatalf("Parse failed after Generate: %v", err)
 			}
 
-			// Name must always be valid UTF-8 and within byte limit after parse.
-			// Exact name value is not asserted: the NP3 parser reads a 40-byte window
-			// that includes header bytes, so the round-tripped name may include extra
-			// printable ASCII bytes from the binary structure. Correctness of name
-			// truncation is covered by TestTruncateToBytes.
-			if !utf8.ValidString(parsed.Name) {
-				t.Errorf("parsed name is not valid UTF-8: %q", parsed.Name)
-			}
-			if len(parsed.Name) > 40 {
-				t.Errorf("parsed name exceeds 40 bytes (parser window size): got %d bytes", len(parsed.Name))
+			if want := truncateToBytes(tc.recipeName, 19); !utf8.ValidString(parsed.Name) || parsed.Name != want || data[43] != 0 {
+				t.Errorf("name %q, want %q and a NUL in the 20-byte slot", parsed.Name, want)
 			}
 
 			if !utf8.ValidString(parsed.Description) || len(utf16.Encode([]rune(parsed.Description))) > MaxDescriptionLength {
