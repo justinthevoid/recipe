@@ -85,9 +85,18 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         .and_then(|n| child(n, "Alt"))
         .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
         .and_then(|n| n.text())
-        .unwrap_or("")
-        .trim()
-        .to_owned();
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        // Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
+        .map(str::to_owned)
+        // Tabs and line breaks fold to spaces, matching Go for literal and escaped forms.
+        .unwrap_or_else(|| {
+            desc.attribute((CRS, "Name"))
+                .unwrap_or("")
+                .replace(['\t', '\n', '\r'], " ")
+                .trim()
+                .to_owned()
+        });
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
         name,

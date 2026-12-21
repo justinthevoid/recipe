@@ -1623,7 +1623,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.json",
-        "sha256": "578cf03a6ed61a654de496b5dac3e9a99c730fc69dbe944cdca8f0cab07a1a92"
+        "sha256": "d464e8e5545b4b0e4619c6cc541b325dac4725a428b1529ea7c9cac54fdb6b63"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.roundtrip.np3",
@@ -1631,82 +1631,82 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-        "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+        "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/6c0e5b79643749128c39d81bcfccba29397b0eb1dea9446a4d5ff95d8c47c31e.xmp",
-            "sha256": "6c0e5b79643749128c39d81bcfccba29397b0eb1dea9446a4d5ff95d8c47c31e"
+            "path": "testdata/golden/variants/fe37b8b8230205607a44a366e490aa53729c3457d31ac99e6c9bdefd00aa5382.xmp",
+            "sha256": "fe37b8b8230205607a44a366e490aa53729c3457d31ac99e6c9bdefd00aa5382"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "color-stage-balanced": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "color-stage-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "enhanced": {
-          "sha256": "d9f9aa562015bc01bbe4b2869fe1cdc7830af46dc1229dded1692a3b50128526"
+          "sha256": "10b20eeb627af5252c2ecb2a00fae9fa40dc37e3218c16a901bc16c348a2a6c5"
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/5ea315a0e87371920b43678295631a5851b35fe252d6ebe9ea6b94e8fc97cea4.xmp",
-            "sha256": "5ea315a0e87371920b43678295631a5851b35fe252d6ebe9ea6b94e8fc97cea4"
+            "path": "testdata/golden/variants/fd662f1dda3d3bbab07459aa1bb663ed12e528306054f1b3c473dac9aee2f0b3.xmp",
+            "sha256": "fd662f1dda3d3bbab07459aa1bb663ed12e528306054f1b3c473dac9aee2f0b3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "identity": {
@@ -1720,20 +1720,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/24607259b070f8a4c522071ddb4cc035472c0d1009fa0fc59d35767c5dfa0684.xmp",
-            "sha256": "24607259b070f8a4c522071ddb4cc035472c0d1009fa0fc59d35767c5dfa0684"
+            "path": "testdata/golden/variants/331d9e64f7d6b7431543c63942e28858c5e20cdbb0fdb41959d720d59cc48efa.xmp",
+            "sha256": "331d9e64f7d6b7431543c63942e28858c5e20cdbb0fdb41959d720d59cc48efa"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/25a7de2e79cb765e055213cbb5dc825f13585dd1476f951ad8e42879a8267848.xmp",
-            "sha256": "25a7de2e79cb765e055213cbb5dc825f13585dd1476f951ad8e42879a8267848"
+            "path": "testdata/golden/variants/72f20864e1985ed001f6e8b9aa7e2a042da9b2e2f3f6b2ffb4e27ef0456b5f2b.xmp",
+            "sha256": "72f20864e1985ed001f6e8b9aa7e2a042da9b2e2f3f6b2ffb4e27ef0456b5f2b"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "preserve-native-curve-points": {
@@ -1743,24 +1743,24 @@
           "sha256": "931b1df90de1034f8bf82084448fcc1665e024a87d96eb4961b98c1c725de372"
         },
         "profile": {
-          "sha256": "fac26456640dde85624321a8f8fabb8636d53ef614582e3050cb61dd2e3395d1"
+          "sha256": "592abedeaefec4f1bb4ce6840fdc88066972331b31798bb667bccf11b579d0eb"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         }
       }
@@ -2112,7 +2112,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.json",
-        "sha256": "03d49a28592877f3cc0a9d5fb6780208f87cc2cc63b7efcbcc19aa182387c4ac"
+        "sha256": "1a277f2b4342c32fd50b36674b1b8e4118d705f82f53a37a724e8ad575a8cd17"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.roundtrip.np3",
@@ -2120,82 +2120,82 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-        "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+        "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/e9ab8ccb373c1f52ee8680d5ca7c62240b64395b086428902c2b1be68c5550c4.xmp",
-            "sha256": "e9ab8ccb373c1f52ee8680d5ca7c62240b64395b086428902c2b1be68c5550c4"
+            "path": "testdata/golden/variants/2c813afe4c7c664211cf71452d20f9f97b7af959911b0bb065f770d938bea966.xmp",
+            "sha256": "2c813afe4c7c664211cf71452d20f9f97b7af959911b0bb065f770d938bea966"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "color-stage-balanced": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "color-stage-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "enhanced": {
-          "sha256": "f6347ebfef0d88d4965e5686b4fc297870ea6d569329651dd33c84f31a6260bf"
+          "sha256": "c379a59e29f7e336e33afca36b041e02469b0d218b360a819c39b34db6552176"
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/cd1335176f001d89d434a9265dcdc8445489fb82387219403bf8e3234f5be125.xmp",
-            "sha256": "cd1335176f001d89d434a9265dcdc8445489fb82387219403bf8e3234f5be125"
+            "path": "testdata/golden/variants/6475f281b980415f7bc6cf9b7cc97e2c1abbb7cfc075736b779868e155d4f108.xmp",
+            "sha256": "6475f281b980415f7bc6cf9b7cc97e2c1abbb7cfc075736b779868e155d4f108"
           }
         },
         "heavy-flexible-color": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "hsl-color-restore": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "hsl-luma-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "hsl-luma-strong": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "identity": {
@@ -2209,20 +2209,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/ad9549df6985ffcb36f0ca39c3dfe50f5114669b957b020232e903451ca3404e.xmp",
-            "sha256": "ad9549df6985ffcb36f0ca39c3dfe50f5114669b957b020232e903451ca3404e"
+            "path": "testdata/golden/variants/f7ac7805413f2f3f6ae31a4ef1422a3b590746e6406e71222dca7dabbcedbdc1.xmp",
+            "sha256": "f7ac7805413f2f3f6ae31a4ef1422a3b590746e6406e71222dca7dabbcedbdc1"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/65782549339adcaeed1e0336d23e7ed97b604cb024d0f6cba37b8d9be5e6d586.xmp",
-            "sha256": "65782549339adcaeed1e0336d23e7ed97b604cb024d0f6cba37b8d9be5e6d586"
+            "path": "testdata/golden/variants/92551fa279bd3524bb751076c785b57bc68366f39f1de3203cf8708dee278f4a.xmp",
+            "sha256": "92551fa279bd3524bb751076c785b57bc68366f39f1de3203cf8708dee278f4a"
           }
         },
         "pointcurve-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "preserve-native-curve-points": {
@@ -2232,24 +2232,24 @@
           "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
         },
         "profile": {
-          "sha256": "ddf83bf2dbc47754ffc354c8e485df6fcac7ebb0a51f76eecf83f3962f6c22d4"
+          "sha256": "0005769d2d0553cdccae1cc24042adf123040223ed98255bf8c1ea87b0539f8d"
         },
         "raw-stat-transfer": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3.converted.xmp",
-            "sha256": "31ea3f1aa0df6261b8dd3a2fc23d8b9b7dff4818aeb7753e18d4eafbf435a186"
+            "sha256": "aaaa8906c17793e322d26dd3f5a10247b973e7f5aaf30fbef3161d1f354f1ffb"
           }
         }
       }
@@ -2261,7 +2261,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.json",
-        "sha256": "1ff958129b11f5adfba22a3dda80781e788f8cde1b3706467fec4e0240ea7523"
+        "sha256": "8479457c065cb0e6ab8bf1e6e8a6a8c5eace23a70219909e12b0009736d52ca9"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.roundtrip.np3",
@@ -2269,82 +2269,82 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-        "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+        "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/8686ac5f34dca896d7cd8c8e091cc3ec591e0b1d3abf384cdc8436087b60c4ba.xmp",
-            "sha256": "8686ac5f34dca896d7cd8c8e091cc3ec591e0b1d3abf384cdc8436087b60c4ba"
+            "path": "testdata/golden/variants/6fb179260cbaa80a3a53b1487c3dc7d3501df083118390491a8e33aa0726ec40.xmp",
+            "sha256": "6fb179260cbaa80a3a53b1487c3dc7d3501df083118390491a8e33aa0726ec40"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "color-stage-balanced": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "color-stage-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "enhanced": {
-          "sha256": "eed84a2d728c8dd65f7d96e81e480d620a58c653fbd97365c44d3215b5501752"
+          "sha256": "42f6d7a732735e4ac1593ea647cc3a748e803d4a674c1d3bc2c624a0ae72bedf"
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/7c47fdb37410fc31449ef3dc0e763ce647b2e0d8afa36ef838ce419640ade2be.xmp",
-            "sha256": "7c47fdb37410fc31449ef3dc0e763ce647b2e0d8afa36ef838ce419640ade2be"
+            "path": "testdata/golden/variants/ee1a8b8857d042a297b7950df0414af542974ea83a4f8a96a70d4000e0c91a69.xmp",
+            "sha256": "ee1a8b8857d042a297b7950df0414af542974ea83a4f8a96a70d4000e0c91a69"
           }
         },
         "heavy-flexible-color": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "hsl-color-restore": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "hsl-luma-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "hsl-luma-strong": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "identity": {
@@ -2358,20 +2358,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/18a116b4fbebedeb10ae47f68b769d1b890c09a83d899d127effa2aff9d6ff9b.xmp",
-            "sha256": "18a116b4fbebedeb10ae47f68b769d1b890c09a83d899d127effa2aff9d6ff9b"
+            "path": "testdata/golden/variants/4a6a368b693875c4af3b327028302e69bed373a5e63e1944beb72341b3acb11b.xmp",
+            "sha256": "4a6a368b693875c4af3b327028302e69bed373a5e63e1944beb72341b3acb11b"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/f9d906495556a919b777268d3d71439f40be24d4803869a8f185b95f79bd69d2.xmp",
-            "sha256": "f9d906495556a919b777268d3d71439f40be24d4803869a8f185b95f79bd69d2"
+            "path": "testdata/golden/variants/cfb71f9085b389d66fae6f4b4bd3f8800d1c3a9dc880c8bc6da9bf368715014e.xmp",
+            "sha256": "cfb71f9085b389d66fae6f4b4bd3f8800d1c3a9dc880c8bc6da9bf368715014e"
           }
         },
         "pointcurve-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "preserve-native-curve-points": {
@@ -2381,24 +2381,24 @@
           "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
         },
         "profile": {
-          "sha256": "53a3fb1c710a92df9428b359f423418d8212debfea3800da38f59f092824908d"
+          "sha256": "b9fe4403b26225abca71db74ce568e8179e7502d9176c3437f395e1621d01106"
         },
         "raw-stat-transfer": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3.converted.xmp",
-            "sha256": "e7ea11b1e2070f99e6ef4f0cfbc8cb936647121b9ecb4b84a5baafb5ea8b2114"
+            "sha256": "8fdeb1becb36533797a732589e2e5c7f64eb6ef543914ba18e2a5dd0c9190c27"
           }
         }
       }
@@ -2438,7 +2438,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.json",
-        "sha256": "578cf03a6ed61a654de496b5dac3e9a99c730fc69dbe944cdca8f0cab07a1a92"
+        "sha256": "d464e8e5545b4b0e4619c6cc541b325dac4725a428b1529ea7c9cac54fdb6b63"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.roundtrip.np3",
@@ -2446,82 +2446,82 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-        "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+        "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
       },
       "variants": {
         "auto": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "basic-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "camera-profile": {
           "output": {
-            "path": "testdata/golden/variants/6c0e5b79643749128c39d81bcfccba29397b0eb1dea9446a4d5ff95d8c47c31e.xmp",
-            "sha256": "6c0e5b79643749128c39d81bcfccba29397b0eb1dea9446a4d5ff95d8c47c31e"
+            "path": "testdata/golden/variants/fe37b8b8230205607a44a366e490aa53729c3457d31ac99e6c9bdefd00aa5382.xmp",
+            "sha256": "fe37b8b8230205607a44a366e490aa53729c3457d31ac99e6c9bdefd00aa5382"
           }
         },
         "canonical-export": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "color-stage-balanced": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "color-stage-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "densify": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "enhanced": {
-          "sha256": "d9f9aa562015bc01bbe4b2869fe1cdc7830af46dc1229dded1692a3b50128526"
+          "sha256": "10b20eeb627af5252c2ecb2a00fae9fa40dc37e3218c16a901bc16c348a2a6c5"
         },
         "flatten": {
           "output": {
-            "path": "testdata/golden/variants/5ea315a0e87371920b43678295631a5851b35fe252d6ebe9ea6b94e8fc97cea4.xmp",
-            "sha256": "5ea315a0e87371920b43678295631a5851b35fe252d6ebe9ea6b94e8fc97cea4"
+            "path": "testdata/golden/variants/fd662f1dda3d3bbab07459aa1bb663ed12e528306054f1b3c473dac9aee2f0b3.xmp",
+            "sha256": "fd662f1dda3d3bbab07459aa1bb663ed12e528306054f1b3c473dac9aee2f0b3"
           }
         },
         "heavy-flexible-color": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-color-restore": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-luma-soft": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "hsl-luma-strong": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "identity": {
@@ -2535,20 +2535,20 @@
         },
         "optics-off-on": {
           "output": {
-            "path": "testdata/golden/variants/24607259b070f8a4c522071ddb4cc035472c0d1009fa0fc59d35767c5dfa0684.xmp",
-            "sha256": "24607259b070f8a4c522071ddb4cc035472c0d1009fa0fc59d35767c5dfa0684"
+            "path": "testdata/golden/variants/331d9e64f7d6b7431543c63942e28858c5e20cdbb0fdb41959d720d59cc48efa.xmp",
+            "sha256": "331d9e64f7d6b7431543c63942e28858c5e20cdbb0fdb41959d720d59cc48efa"
           }
         },
         "optics-on-off": {
           "output": {
-            "path": "testdata/golden/variants/25a7de2e79cb765e055213cbb5dc825f13585dd1476f951ad8e42879a8267848.xmp",
-            "sha256": "25a7de2e79cb765e055213cbb5dc825f13585dd1476f951ad8e42879a8267848"
+            "path": "testdata/golden/variants/72f20864e1985ed001f6e8b9aa7e2a042da9b2e2f3f6b2ffb4e27ef0456b5f2b.xmp",
+            "sha256": "72f20864e1985ed001f6e8b9aa7e2a042da9b2e2f3f6b2ffb4e27ef0456b5f2b"
           }
         },
         "pointcurve-soft": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "preserve-native-curve-points": {
@@ -2558,24 +2558,24 @@
           "sha256": "931b1df90de1034f8bf82084448fcc1665e024a87d96eb4961b98c1c725de372"
         },
         "profile": {
-          "sha256": "fac26456640dde85624321a8f8fabb8636d53ef614582e3050cb61dd2e3395d1"
+          "sha256": "592abedeaefec4f1bb4ce6840fdc88066972331b31798bb667bccf11b579d0eb"
         },
         "raw-stat-transfer": {
           "output": {
-            "path": "testdata/golden/variants/4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3.xmp",
-            "sha256": "4bea2341c0fa3f6a361a2454e7bc2c8638814e7133f145ee8721f7509f0dc9a3"
+            "path": "testdata/golden/variants/831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5.xmp",
+            "sha256": "831fca37861ae282886e023a7dc1795a869f5ea208d0699e20cbb4ff8a0b95a5"
           }
         },
         "tone-hsl-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         },
         "tone-soft": {
           "output": {
             "path": "testdata/golden/internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3.converted.xmp",
-            "sha256": "9edd276ca60ddc2f29835820ba618f13df58cf4e8442e2d3388881b6c2d1c6f9"
+            "sha256": "fc2dbc2638d7ae58b87e793892d7a38b9f45ef5fe7dabdffe1b85c51c1233d01"
           }
         }
       }

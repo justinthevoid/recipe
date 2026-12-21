@@ -29,7 +29,13 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
 }
 pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
     let compact = compact(data);
-    let raw = &data[20..60];
+    // Files with the length header keep the name in its own 20-byte slot.
+    // Reading past it picked up stray parameter bytes, such as a trailing space.
+    let raw = if data[20..24] == [0, 0, 0, 0x14] {
+        &data[24..44]
+    } else {
+        &data[20..60]
+    };
     // Go falls back to the full field if the very first byte is NUL.
     let end = raw
         .iter()
