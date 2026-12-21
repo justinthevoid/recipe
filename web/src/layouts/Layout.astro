@@ -10,7 +10,7 @@ interface Props { title: string; description: string; noindex?: boolean }
 const { title, description, noindex } = Astro.props;
 const path = Astro.url.pathname;
 const links = [
-  ["/", "Convert"],
+  ["/", "Convert"], ["/looks/", "Looks"],
   ["/camera-support/", "Camera support"], ["/guides/", "Guides"],
   ["/open-source/", "Open source"], ["/studio/", "Studio"]
 ];

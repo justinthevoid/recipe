@@ -7,17 +7,28 @@ import { cards } from "../src/lib/social.ts";
 
 const viewport = { width: 1200, height: 630 };
 const asset = async (path, type) => `data:${type};base64,${await readFile(path, "base64")}`;
-const sampleCSS = await readFile("src/styles/alpine-fade.css", "utf8");
 const display = await asset("static/fonts/bricolage-grotesque.woff2", "font/woff2");
 const body = await asset("static/fonts/hanken-grotesk.woff2", "font/woff2");
 const photo = async (name) => asset(`src/photos/${name}.webp`, "image/webp");
-const [dusk, street, snow] = await Promise.all(["dusk", "street", "snow"].map(photo));
+// Real NX Studio renders of Recipe's own looks. The default card is a before/after pair.
+const names = [
+	"tracks-before",
+	"tracks-harvest",
+	"coneflowers-bloom",
+	"statehouse-marquee",
+	"statehouse-harvest",
+	"ceiling-harvest",
+	"bee-silver",
+];
+const p = Object.fromEntries(
+	await Promise.all(names.map(async (name) => [name, await photo(name)])),
+);
 const scenes = {
-	default: [dusk],
-	"camera-support": [dusk],
-	guides: [street],
-	"open-source": [snow],
-	studio: [street, dusk, snow],
+	default: [p["tracks-before"], p["tracks-harvest"]],
+	"camera-support": [p["coneflowers-bloom"]],
+	guides: [p["statehouse-marquee"]],
+	"open-source": [p["bee-silver"]],
+	studio: [p["tracks-harvest"], p["statehouse-harvest"], p["ceiling-harvest"]],
 };
 
 await mkdir("static/og", { recursive: true });
@@ -28,22 +39,21 @@ try {
 	const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
 	await page.setContent(`<!doctype html>
 	<style>
-		${sampleCSS}
 		@font-face { font-family:Bricolage; src:url(${display}); font-weight:200 800 }
 		@font-face { font-family:Hanken; src:url(${body}); font-weight:100 900 }
 		* { box-sizing:border-box; margin:0 }
 		body { display:grid; grid-template-columns:578px 1fr; background:#faf9f6; color:#1c1c19; font-family:Bricolage }
 		figure { position:relative; overflow:hidden; display:flex; gap:6px; height:630px }
-		img { height:100%; width:100%; min-width:0; object-fit:cover; filter:sepia(.32) saturate(1.12) }
-		/* One continuous crop. Only grade the pixels to the right of the divider. */
+		img { height:100%; width:100%; min-width:0; object-fit:cover }
+		/* One continuous crop: the after image shows to the right of the divider. */
 		.default { --split:47% }
-		.default img { filter:none; object-position:22% center }
-		.default::after { content:""; position:absolute; inset:0 0 0 var(--split); border-left:4px solid #faf9f6; backdrop-filter:var(--alpine-fade) }
+		.default img { object-position:55% center }
+		.default img + img { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
+		.default::after { content:""; position:absolute; inset:0 0 0 var(--split); border-left:4px solid #faf9f6 }
 		figure:not(.default) svg { display:none }
 		figure svg { position:absolute; z-index:1; width:72px; left:calc(var(--split) - 34px); top:365px }
-		.camera-support img { transform:scale(1.68); transform-origin:70% 70%; filter:sepia(.58) saturate(1.5) }
-		.open-source img, .studio img:last-of-type { filter:grayscale(1) contrast(1.13) }
-		.guides img { object-position:34% 50% }
+		.camera-support img { object-position:45% center }
+		.open-source img { object-position:40% center }
 		main { padding:54px 48px 54px 60px; display:flex; flex-direction:column; align-items:flex-start }
 		header { display:flex; gap:14px; align-items:center; font-size:50px; font-weight:740; letter-spacing:-.026em }
 		h1,p { white-space:pre }

@@ -42,8 +42,12 @@ for (const [width, height] of [
 		const slider = page.getByRole("slider");
 		await slider.press("ArrowRight");
 		await expect(slider).toHaveValue("44");
-		await page.getByRole("button", { name: "Winter sun" }).click();
-		await expect(page.getByAltText("Snowy peaks against a clear sky")).toBeVisible();
+		await page.getByRole("button", { name: "River bend" }).click();
+		await expect(page.getByAltText("A rocky river bend under autumn trees")).toBeVisible();
+		await expect(page.getByRole("link", { name: "Silver" })).toHaveAttribute(
+			"href",
+			"/looks/#silver",
+		);
 		await page.getByRole("button", { name: "Side by side" }).click();
 		await expect(slider).toHaveCount(0);
 		if (width < 820) {
@@ -69,7 +73,7 @@ for (const [width, height] of [
 }
 
 for (const [source, target, input] of [
-	["xmp", "np3", "src/lib/alpine.xmp"],
+	["xmp", "np3", "src/lib/harvest.xmp"],
 	["xmp", "np3", "../cmd/goldengen/testdata/canonical.xmp"],
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
@@ -228,6 +232,14 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 			}
 		}
 		if (route === "/studio/") await expect(page.locator("main")).toContainText("Free at launch");
+		if (route === "/looks/") {
+			await expect(page.getByRole("link", { name: /^Camera \(NP3\), / })).toHaveCount(8);
+			await expect(page.getByRole("link", { name: /^Lightroom \(XMP\), / })).toHaveCount(8);
+			await expect(page.getByRole("link", { name: "Camera (NP3), Daylight Rich" })).toHaveAttribute(
+				"href",
+				"/looks/Daylight-Rich.np3",
+			);
+		}
 		if (route === "/guides/") {
 			await expect(
 				page.getByRole("main").getByRole("link", { name: "Use a recipe in NX Studio" }),
@@ -273,7 +285,7 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 	}
 	for (const href of new Set(links)) {
 		const [route, hash] = href.split("#");
-		if (route.endsWith(".txt")) {
+		if (/\.(txt|np3|xmp)$/.test(route)) {
 			expect.soft((await request.get(route)).status(), route).toBe(200);
 			continue;
 		}

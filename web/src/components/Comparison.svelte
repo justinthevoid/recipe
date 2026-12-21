@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  export type Scene = {name:string; alt:string; thumb:string; small:string; large:string};
+  type Sizes = {small:string; large:string};
+  export type Scene = {name:string; alt:string; look:string; href:string; thumb:string; before:Sizes; after:Sizes};
 </script>
 
 <script lang="ts">
@@ -15,19 +16,20 @@
 <figure>
   <div class="frame" class:paired style:--split={split+"%"}>
     {#each [false, true] as treated (treated)}
-      <img src={scene.large} srcset={scene.small+' 800w, '+scene.large+' 1600w'}
+      {@const photo=treated ? scene.after : scene.before}
+      <img src={photo.large} srcset={photo.small+' 800w, '+photo.large+' 1600w'}
         sizes="(max-width: 920px) 100vw, (max-width: 1560px) 58vw, 890px"
         fetchpriority="high" alt={treated ? "" : scene.alt}/>
     {/each}
     {#if !paired}
       <div class="divider"><span><ArrowLeftRight size={17}/></span></div>
       <input type="range" min="0" max="100" bind:value={split}
-        aria-label="Compare original with Alpine Fade" aria-valuetext={split+"% original"}/>
+        aria-label={"Compare original with "+scene.look} aria-valuetext={split+"% original"}/>
     {/if}
     <span class="tag">Before</span><span class="tag">After</span>
   </div>
   <figcaption>
-    <div class="caption">Alpine Fade <span>Sample preview</span></div>
+    <div class="caption"><a href={scene.href}>{scene.look}</a> <span>Rendered from the NP3 in NX Studio</span></div>
     <div class="scenes" role="group" aria-label="Sample scene">
       {#each scenes as photo, i (photo.name)}
         <button type="button" aria-pressed={i===selected} title={photo.name} onclick={()=>selected=i}>
@@ -39,14 +41,13 @@
       <button type="button" aria-pressed={!paired} aria-label="Split view" title="Split view" onclick={()=>paired=false}><SquareSplitHorizontal size={19}/></button>
       <button type="button" aria-pressed={paired} aria-label="Side by side" title="Side by side" onclick={()=>paired=true}><Columns2 size={19}/></button>
     </div>
-    <span class="sr-only">Illustrative filter only. The sample does not use your file or show a camera render.</span>
+    <span class="sr-only">A sample look from Recipe, not your file.</span>
   </figcaption>
 </figure>
 
 <style>
   .frame { position:relative; display:flex; overflow:hidden; height:clamp(430px, 100svh - 314px, 780px); min-height:min(38vw,530px); background:#24231f; border-radius:2px }
   .frame img { width:100%; height:100%; object-fit:cover }
-  .frame img + img { filter:var(--alpine-fade) }
   .frame:not(.paired) img + img { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
   .paired img { width:50% }
   .divider { position:absolute; left:var(--split); inset-block:0; width:2px; transform:translateX(-50%); background:white }
@@ -59,6 +60,8 @@
   figcaption, .caption, .scenes, .modes { display:flex; align-items:center }
   figcaption { gap:28px; margin-top:16px }
   .caption { font:690 var(--text-heading)/1.15 var(--font-display); letter-spacing:-.018em; margin-right:auto; gap:14px }
+  .caption a { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px }
+  .caption a:hover { text-decoration-thickness:2px }
   .caption span { font:460 .875rem/1.4 var(--font-sans); color:var(--color-muted); letter-spacing:0; border-left:1px solid #cccac1; padding-left:14px }
   .scenes { gap:13px }
   .scenes button { padding-block:5px }

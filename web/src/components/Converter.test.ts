@@ -16,7 +16,7 @@ beforeEach(() => {
 	engine.convert.mockResolvedValue(new Uint8Array([1, 2]));
 	engine.extractFullRecipe.mockImplementation(async (_, format) =>
 		JSON.stringify(
-			format === "xmp" ? { contrast: 12, texture: 15 } : { name: "Alpine Fade", contrast: 12 },
+			format === "xmp" ? { contrast: 12, texture: 15 } : { name: "Harvest", contrast: 12 },
 		),
 	);
 	vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:sample");
@@ -30,7 +30,15 @@ afterEach(() => {
 function mount() {
 	render(Converter, {
 		scenes: [
-			{ name: "Dusk", thumb: "thumb.webp", small: "s.webp", large: "l.webp", alt: "Clouds" },
+			{
+				name: "Tracks",
+				alt: "Railway tracks",
+				look: "Harvest",
+				href: "/looks/#harvest",
+				thumb: "thumb.webp",
+				before: { small: "bs.webp", large: "bl.webp" },
+				after: { small: "as.webp", large: "al.webp" },
+			},
 		],
 	});
 	return screen.getByRole("button", { name: /Lightroom.*Nikon/ });

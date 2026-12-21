@@ -1,0 +1,58 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import { lookFile, looks } from "../lib/looks";
+import bee from "../photos/bee-bloom.webp";
+import beeSilver from "../photos/bee-silver.webp";
+import coneflowers from "../photos/coneflowers-meadow.webp";
+import dusk from "../photos/dusk-marquee.webp";
+import lake from "../photos/lake-daylight.webp";
+import mirror from "../photos/mirror-daylight-rich.webp";
+import statehouse from "../photos/statehouse-sorbet.webp";
+import tracks from "../photos/tracks-harvest.webp";
+
+const photos: Record<string, { src: ImageMetadata; alt: string }> = {
+  harvest: { src: tracks, alt: "Railway tracks through autumn trees in Harvest" },
+  meadow: { src: coneflowers, alt: "Pink coneflowers in a summer garden in Meadow" },
+  daylight: { src: lake, alt: "Autumn trees and clouds reflected in a river in Daylight" },
+  "daylight-rich": { src: mirror, alt: "A forested mountain reflected in a still lake in Daylight Rich" },
+  bloom: { src: bee, alt: "A bumblebee on a red flower in Bloom" },
+  marquee: { src: dusk, alt: "A country road under pink clouds at dusk in Marquee" },
+  silver: { src: beeSilver, alt: "A bumblebee on a flower in black and white in Silver" },
+  sorbet: { src: statehouse, alt: "A red brick colonial building among office towers in Sorbet" },
+};
+---
+<Layout title="Free looks for Nikon and Lightroom" description="Eight free looks made for Nikon cameras with Flexible Color, as a Picture Control (NP3) and a Lightroom preset (XMP).">
+  <div class="intro">
+    <h1>Free looks</h1>
+    <p class="lead">Eight looks we made for Nikon cameras with Flexible Color. Each one comes as a Picture Control for the camera and a Lightroom preset, so you can shoot with it and edit with it.</p>
+    <p>Every photo here is a raw file rendered with the look in NX Studio. No single look suits every scene. Pick the one that fits the light you’re shooting in. <a class="link" href="/guides/">Install guides</a></p>
+  </div>
+  <ul class="looks">
+    {looks.map((look, i) => <li id={look.slug}>
+      <Image src={photos[look.slug].src} alt={photos[look.slug].alt} widths={[480, 900]} sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" loading={i < 3 ? "eager" : "lazy"}/>
+      <h2>{look.name}</h2>
+      <p>{look.summary}</p>
+      <p class="best">Best for {look.bestFor.toLowerCase()}</p>
+      <div class="files">
+        <a class="action" href={lookFile(look, "np3")} download aria-label={`Camera (NP3), ${look.name}`}>Camera (NP3)</a>
+        <a class="file" href={lookFile(look, "xmp")} download aria-label={`Lightroom (XMP), ${look.name}`}>Lightroom (XMP)</a>
+      </div>
+    </li>)}
+  </ul>
+  <p class="note">The camera applies a Picture Control to JPEGs and to the preview of raw files. Results vary with light and white balance, and the Lightroom version is a close match rather than an exact copy. <a class="link" href="/open-source/#differences">What changes in conversion?</a></p>
+</Layout>
+<style>
+  .intro { max-width:46rem; margin-bottom:clamp(28px,4vw,48px) }
+  .intro h1 { margin-bottom:14px }
+  .intro p + p { margin-top:12px; color:var(--color-muted) }
+  .looks { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:clamp(28px,3.4vw,48px) clamp(20px,2.4vw,32px) }
+  .looks li { scroll-margin-top:24px }
+  .looks img { width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:2px; margin-bottom:14px }
+  .looks h2 { margin-bottom:4px }
+  .best { color:var(--color-muted); font-size:.9375rem; margin-top:2px }
+  .files { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-top:14px }
+  .files .action { min-height:44px; padding-inline:18px }
+  .file { min-height:44px; display:inline-flex; align-items:center; font-weight:600; text-decoration:underline; text-underline-offset:4px }
+  .note { max-width:46rem; margin-top:clamp(36px,5vw,64px); color:var(--color-muted); font-size:.9375rem }
+</style>

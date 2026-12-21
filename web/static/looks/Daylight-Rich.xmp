@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 5.6-c140">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description
+     rdf:about=""
+     xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+     crs:PresetType="Normal"
+     crs:Version="15.0"
+     crs:ProcessVersion="11.0"
+     crs:HasSettings="True"
+     crs:CameraProfile="Camera Flexible Color"
+     crs:Exposure2012="0.00"
+     crs:Contrast2012="0"
+     crs:Highlights2012="0"
+     crs:Shadows2012="0"
+     crs:Whites2012="0"
+     crs:Blacks2012="0"
+     crs:Saturation="10"
+     crs:Vibrance="0"
+     crs:Clarity2012="-20"
+     crs:Sharpness="50"
+     crs:Tint="0"
+     crs:ParametricShadows="0"
+     crs:ParametricDarks="0"
+     crs:ParametricLights="0"
+     crs:ParametricHighlights="0"
+     crs:ParametricShadowSplit="25"
+     crs:ParametricMidtoneSplit="50"
+     crs:ParametricHighlightSplit="75"
+     crs:GrainAmount="0"
+     crs:GrainSize="0"
+     crs:GrainFrequency="0"
+     crs:HueAdjustmentRed="-4"
+     crs:SaturationAdjustmentRed="6"
+     crs:LuminanceAdjustmentRed="-5"
+     crs:HueAdjustmentOrange="-4"
+     crs:SaturationAdjustmentOrange="-1"
+     crs:LuminanceAdjustmentOrange="2"
+     crs:HueAdjustmentYellow="11"
+     crs:SaturationAdjustmentYellow="-9"
+     crs:LuminanceAdjustmentYellow="-26"
+     crs:HueAdjustmentGreen="10"
+     crs:SaturationAdjustmentGreen="26"
+     crs:LuminanceAdjustmentGreen="-5"
+     crs:HueAdjustmentAqua="-7"
+     crs:SaturationAdjustmentAqua="7"
+     crs:LuminanceAdjustmentAqua="-2"
+     crs:HueAdjustmentBlue="-7"
+     crs:SaturationAdjustmentBlue="8"
+     crs:LuminanceAdjustmentBlue="-30"
+     crs:HueAdjustmentPurple="-3"
+     crs:SaturationAdjustmentPurple="3"
+     crs:LuminanceAdjustmentPurple="-2"
+     crs:HueAdjustmentMagenta="2"
+     crs:SaturationAdjustmentMagenta="0"
+     crs:LuminanceAdjustmentMagenta="0"
+     crs:SplitToningShadowHue="207"
+     crs:SplitToningShadowSaturation="2"
+     crs:SplitToningHighlightHue="53"
+     crs:SplitToningHighlightSaturation="5"
+     crs:SplitToningBalance="-6"
+     crs:ColorGradeHighlightLum="0"
+     crs:ColorGradeMidtoneHue="22"
+     crs:ColorGradeMidtoneSat="2"
+     crs:ColorGradeMidtoneLum="0"
+     crs:ColorGradeShadowLum="0"
+     crs:ColorGradeBlending="58"
+     crs:ToneCurveName2012="Custom">
+     <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Daylight Rich</rdf:li></rdf:Alt></crs:Name>
+      <crs:ToneCurvePV2012>
+        <rdf:Seq>
+          <rdf:li>0, 10</rdf:li>
+          <rdf:li>24, 25</rdf:li>
+          <rdf:li>48, 50</rdf:li>
+          <rdf:li>80, 85</rdf:li>
+          <rdf:li>112, 123</rdf:li>
+          <rdf:li>144, 154</rdf:li>
+          <rdf:li>176, 182</rdf:li>
+          <rdf:li>208, 206</rdf:li>
+          <rdf:li>230, 219</rdf:li>
+          <rdf:li>242, 226</rdf:li>
+          <rdf:li>255, 235</rdf:li>
+        </rdf:Seq>
+      </crs:ToneCurvePV2012>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>
