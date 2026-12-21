@@ -161,7 +161,7 @@ Flexible Color Picture Control - NP3-specific feature with 3 tonal zones.
 | **Midtone** | 372 (0x174) | 374 (0x176) | 375 (0x177) |
 | **Highlights** | 376 (0x178) | 378 (0x17A) | 379 (0x17B) |
 
-The zones are stored shadows first. Some third-party tools, including ssssota/nikon-flexible-color-picture-control, put highlights at 0x170; that is reversed. Keep Recipe's order.
+The zones are stored shadows first. Some third-party tools, including ssssota/nikon-flexible-color-picture-control, put highlights at 0x170; that is reversed. Keep Recipe's order. Verified 2026-12-20 with NX Studio's own renderer: strong blue in the 0x170 block shifts only the darkest fifth of the image, and the same setting in the 0x178 block shifts only the brightest fifth.
 
 **Encoding**:
 - **Hue**: 2 bytes (12-bit) → `((byte[0] & 0x0F) << 8) | byte[1]` → 0-360°
