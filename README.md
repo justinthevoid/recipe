@@ -38,7 +38,9 @@ make cli
 
 ### Tone curve options (NP3 ↔ XMP)
 
-NP3 and Lightroom render tone curves differently. Two opt-in flags help bridge the gap:
+**XMP → NP3** writes the Lightroom master point curve and a matching 257-sample bank. Curves with more than 20 points are simplified with a warning. In Nikon curve mode the master curve replaces Contrast, Highlights, Shadows, Whites and Blacks. Recipe warns when it drops those adjustments or the Dehaze approximation. Saturation remains independent. Parametric sliders and separate red, green and blue curves also produce warnings and are omitted.
+
+**NP3 → XMP** offers two optional ways to handle the differences between Nikon and Lightroom rendering.
 
 ```bash
 # Flatten an NP3 tone curve into approximate basic parameters
