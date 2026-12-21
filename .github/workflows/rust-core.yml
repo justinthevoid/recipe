@@ -1,6 +1,9 @@
 name: Rust core parity
 
-on: [push, pull_request]
+# Moved to Fleet (.fleet/pipeline.toml) on 2026-12-21. To roll back, restore these triggers:
+# on: [push, pull_request]
+on:
+  workflow_dispatch:
 
 permissions:
   contents: read

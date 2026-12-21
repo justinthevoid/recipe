@@ -1,11 +1,14 @@
 name: Performance Benchmarks
 
+# Moved to Fleet (.fleet/pipeline.toml) on 2026-12-21. To roll back, restore these triggers:
+# on:
+#   push:
+#     branches: [main]
+#   pull_request:
+#     branches: [main]
+#   workflow_dispatch:  # Allow manual triggering
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:  # Allow manual triggering
+  workflow_dispatch:
 
 permissions:
   contents: read

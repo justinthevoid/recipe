@@ -1,19 +1,21 @@
-# Fleet runs this job as fleet/test-windows (.fleet/pipeline.toml).
 name: Windows Tests
 
+# Moved to Fleet (.fleet/pipeline.toml) on 2026-12-21. To roll back, restore these triggers:
+# on:
+#   push:
+#     branches: [main]
+#     paths:
+#       - "internal/**"
+#       - "cmd/**"
+#       - ".github/workflows/test-windows.yml"
+#   pull_request:
+#     branches: [main]
+#     paths:
+#       - "internal/**"
+#       - "cmd/**"
+#       - ".github/workflows/test-windows.yml"
 on:
-  push:
-    branches: [main]
-    paths:
-      - "internal/**"
-      - "cmd/**"
-      - ".github/workflows/test-windows.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "internal/**"
-      - "cmd/**"
-      - ".github/workflows/test-windows.yml"
+  workflow_dispatch:
 
 jobs:
   test-windows:
