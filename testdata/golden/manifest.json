@@ -471,7 +471,7 @@
     {
       "input": {
         "path": "cmd/goldengen/testdata/legacy-recipe.xmp",
-        "sha256": "c586b6bce83a38222afe3053392d8841f27ce3dee9aa33fb694997ca33384786"
+        "sha256": "1e150f61859d7970de955e019b93b98606b1b55b2ec381a724d3b7d553b58dce"
       },
       "model": {
         "path": "testdata/golden/cmd/goldengen/testdata/legacy-recipe.xmp.json",
@@ -512,7 +512,7 @@
     {
       "input": {
         "path": "cmd/goldengen/testdata/split-toning-only.xmp",
-        "sha256": "4de87e69926d77db591dfbb988d4a0834c5611ba32a385e27d79f58e879638d8"
+        "sha256": "cd2aa18f0d26dd16bf53585fb694a36112cc560b93a48bd7bfc73fde09a9b1db"
       },
       "model": {
         "path": "testdata/golden/cmd/goldengen/testdata/split-toning-only.xmp.json",
