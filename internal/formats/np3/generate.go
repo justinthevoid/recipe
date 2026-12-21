@@ -1058,13 +1058,13 @@ func writeColorBlender(data []byte, params *np3Parameters) {
 // writeColorGrading writes 11 color grading parameters to exact offsets using Hue12 and Signed8 encodings.
 //
 // Offsets:
-//   - Highlights Zone: 368-371 (2-byte hue + 1-byte chroma + 1-byte brightness)
+//   - Highlights Zone: 376-379 (2-byte hue + 1-byte chroma + 1-byte brightness)
 //   - Midtone Zone: 372-375 (2-byte hue + 1-byte chroma + 1-byte brightness)
-//   - Shadows Zone: 376-379 (2-byte hue + 1-byte chroma + 1-byte brightness)
+//   - Shadows Zone: 368-371 (stored first) (2-byte hue + 1-byte chroma + 1-byte brightness)
 //   - Blending: 384 (direct value 0-100)
 //   - Balance: 386 (Signed8 -100 to +100)
 func writeColorGrading(data []byte, params *np3Parameters) {
-	// Highlights zone (offsets 368-371)
+	// Highlights zone (offsets 376-379)
 	if len(data) > OffsetHighlightsBrightness {
 		byte1, byte2 := EncodeHue12(params.highlightsZone.Hue)
 		data[OffsetHighlightsHue] = byte1
@@ -1082,7 +1082,7 @@ func writeColorGrading(data []byte, params *np3Parameters) {
 		data[OffsetMidtoneBrightness] = EncodeSigned8(params.midtoneZone.Brightness)
 	}
 
-	// Shadows zone (offsets 376-379)
+	// Shadows zone (offsets 368-371, stored first)
 	if len(data) > OffsetShadowsBrightness {
 		byte1, byte2 := EncodeHue12(params.shadowsZone.Hue)
 		data[OffsetShadowsHue] = byte1

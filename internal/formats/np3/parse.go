@@ -250,9 +250,9 @@ type np3Parameters struct {
 
 	// Color Grading (exact offset extraction) - 3 zones + 2 global = 11 fields
 	// Offsets 368-386, mixed encoding (Hue12 for hues, Signed8 for chroma/brightness)
-	highlightsZone models.ColorGradingZone // Offsets 368-371
+	highlightsZone models.ColorGradingZone // Offsets 376-379
 	midtoneZone    models.ColorGradingZone // Offsets 372-375
-	shadowsZone    models.ColorGradingZone // Offsets 376-379
+	shadowsZone    models.ColorGradingZone // Offsets 368-371 (stored first)
 	blending       int                     // Offset 384, direct value: 0 to 100
 	balance        int                     // Offset 386, Signed8 encoding: -100 to +100
 
@@ -867,9 +867,9 @@ func extractColorBlender(data []byte, params *np3Parameters) {
 //   - Balance: 1 byte (Signed8) → byte - 0x80, range -100 to +100
 //
 // References:
-//   - Highlights: offsets 368-371 (4 bytes)
+//   - Shadows: offsets 368-371 (4 bytes, stored first)
 //   - Midtone: offsets 372-375 (4 bytes)
-//   - Shadows: offsets 376-379 (4 bytes)
+//   - Highlights: offsets 376-379 (4 bytes)
 //   - Blending: offset 384
 //   - Balance: offset 386
 func extractColorGrading(data []byte, params *np3Parameters) {
