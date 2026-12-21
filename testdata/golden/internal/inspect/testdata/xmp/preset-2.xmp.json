@@ -20,10 +20,17 @@
   "cameraProfileName": "Embedded",
   "clarity": 11,
   "colorGrading": {
+    "balance": -14,
     "blending": 65,
-    "highlights": {},
+    "highlights": {
+      "chroma": 7,
+      "hue": 42
+    },
     "midtone": {},
-    "shadows": {}
+    "shadows": {
+      "chroma": 11,
+      "hue": 208
+    }
   },
   "contrast": 18,
   "exposure": -2.5000000000000000e-01,
@@ -159,17 +166,13 @@
   "sharpnessDetail": 32,
   "sharpnessRadius": 1.3999999999999999e+00,
   "sourceFormat": "xmp",
-  "splitBalance": -14,
-  "splitHighlightHue": 42,
-  "splitHighlightSaturation": 7,
-  "splitShadowHue": 208,
-  "splitShadowSaturation": 11,
   "texture": -4,
   "toneCurveHighlightSplit": 81,
   "toneCurveMidtoneSplit": 56,
   "toneCurveShadowSplit": 27,
   "vibrance": 21,
   "whites": -6,
+  "xmpCanonicalColorGrading": true,
   "xmpPointCurveRefineSaturation": 100,
   "yellow": {
     "hue": 4,

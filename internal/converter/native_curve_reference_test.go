@@ -73,7 +73,6 @@ func pinnedNativeSource(t *testing.T, entry struct{ path, sha string }) []byte {
 
 // Parse the serialized XMP to check every authored point.
 func TestPreserveNativeCurvePointsEmitsExactOriginalSequence(t *testing.T) {
-	defaultChanged := 0
 	nonNeutralHeaders := 0
 	for _, f := range nativeCurveSourceFixtures {
 		t.Run(f.path, func(t *testing.T) {
@@ -130,7 +129,7 @@ func TestPreserveNativeCurvePointsEmitsExactOriginalSequence(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !reflect.DeepEqual(defaultParsed.PointCurve, original.PointCurve) {
-				defaultChanged++
+				t.Fatalf("default export changed authored points: %v -> %v", original.PointCurve, defaultParsed.PointCurve)
 			}
 			if !bytes.Equal(source, baseline) {
 				t.Fatal("original input buffer was mutated")
@@ -139,9 +138,6 @@ func TestPreserveNativeCurvePointsEmitsExactOriginalSequence(t *testing.T) {
 	}
 	if nonNeutralHeaders != 4 {
 		t.Fatalf("expected four synthetic non-neutral headers, got %d", nonNeutralHeaders)
-	}
-	if defaultChanged == 0 {
-		t.Fatal("expected at least one synthetic sequence altered by default XMP simplification")
 	}
 }
 

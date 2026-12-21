@@ -1,0 +1,58 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {},
+  "colorGrading": {
+    "balance": -14,
+    "blending": 50,
+    "highlights": {
+      "chroma": 7,
+      "hue": 42
+    },
+    "midtone": {},
+    "shadows": {
+      "chroma": 11,
+      "hue": 208
+    }
+  },
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sourceFormat": "xmp",
+  "xmpCanonicalColorGrading": true,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}

@@ -64,9 +64,20 @@
       <crs:ToneCurvePV2012>
         <rdf:Seq>
           <rdf:li>0, 0</rdf:li>
+          <rdf:li>8, 0</rdf:li>
+          <rdf:li>24, 2</rdf:li>
+          <rdf:li>40, 6</rdf:li>
           <rdf:li>56, 12</rdf:li>
+          <rdf:li>72, 20</rdf:li>
+          <rdf:li>88, 30</rdf:li>
+          <rdf:li>104, 42</rdf:li>
           <rdf:li>120, 56</rdf:li>
+          <rdf:li>144, 81</rdf:li>
+          <rdf:li>160, 100</rdf:li>
           <rdf:li>176, 121</rdf:li>
+          <rdf:li>200, 157</rdf:li>
+          <rdf:li>216, 183</rdf:li>
+          <rdf:li>232, 211</rdf:li>
           <rdf:li>255, 255</rdf:li>
         </rdf:Seq>
       </crs:ToneCurvePV2012>

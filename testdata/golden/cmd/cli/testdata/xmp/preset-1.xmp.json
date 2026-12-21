@@ -109,6 +109,7 @@
   "toneCurveShadows": -12,
   "vibrance": -4,
   "whites": 19,
+  "xmpCanonicalColorGrading": true,
   "yellow": {
     "hue": 0,
     "luminance": 0,

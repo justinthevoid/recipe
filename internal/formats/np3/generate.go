@@ -448,7 +448,7 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	// Direct mapping from UniversalRecipe ColorGrading
 
 	// Map Color Grading if present
-	// Explicit canonical imports retain hue/luminance even at zero chroma.
+	// Adobe grading imports retain hue/luminance even at zero chroma.
 	// Unmarked recipes keep the legacy non-zero-chroma/fallback policy.
 	if recipe.ColorGrading != nil {
 		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Highlights.Chroma != 0 {
@@ -466,9 +466,8 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 
 	// Fallback/Merge: Legacy Split Toning
 	// If specific Color Grading zones are empty, fill them from Split Toning
-	// IMPORTANT: XMP SplitToningSaturation (0-100) has much weaker visual impact than NP3 Chroma.
-	// A scaling factor of ~0.3 produces comparable visual results.
-	// XMP Sat=31 → NP3 Chroma≈10 (visually similar intensity)
+	// Only legacy model callers use this approximation. XMP imports already
+	// own the three grading zones, including zero-saturation wheels.
 	const splitToningChromaScale = 0.32
 	if !recipe.XMPCanonicalColorGrading && params.shadowsZone.Chroma == 0 && recipe.SplitShadowSaturation > 0 {
 		params.shadowsZone.Hue = recipe.SplitShadowHue

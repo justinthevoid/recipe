@@ -117,7 +117,8 @@ pub(crate) fn check_split(r: &UniversalRecipe) -> Result<(), String> {
     Ok(())
 }
 fn check_grading(cg: crate::models::ColorGrading) -> Result<(), String> {
-    if !(0..=100).contains(&cg.blending)
+    if !(-100..=100).contains(&cg.balance)
+        || !(0..=100).contains(&cg.blending)
         || [cg.highlights, cg.shadows, cg.midtone].iter().any(|z| {
             !(0..=360).contains(&z.hue)
                 || !(0..=100).contains(&z.chroma)

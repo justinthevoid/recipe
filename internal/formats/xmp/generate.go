@@ -22,6 +22,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -73,9 +74,7 @@ type GenerateOptions struct {
 	CurveRefineSaturation *int
 	AutoLateralCA         *bool
 	LensProfileEnable     *bool
-	// CanonicalColorGrading explicitly exports ColorGrading highlight/shadow
-	// hue and saturation through Adobe's canonical SplitToning attributes.
-	// It omits the four aliases and rejects conflicts or negative saturation.
+	// CanonicalColorGrading requires representable grading and rejects conflicting legacy values.
 	// This is experimental parameter transfer, not rendered Nikon/Adobe parity.
 	CanonicalColorGrading bool
 }
@@ -116,9 +115,12 @@ func GenerateWithOptions(recipe *models.UniversalRecipe, options GenerateOptions
 	// Build XMP document structure
 	doc := buildXMPDocument(recipe)
 	if options.CanonicalColorGrading {
-		if err := applyCanonicalColorGrading(&doc.RDF.Description, recipe); err != nil {
+		if err := validateGradingExport(recipe); err != nil {
 			return nil, err
 		}
+	}
+	if recipe.ColorGrading != nil {
+		applyCanonicalColorGrading(&doc.RDF.Description, recipe.ColorGrading)
 	}
 	if options.CameraProfileOverride != "" {
 		doc.RDF.Description.CameraProfile = options.CameraProfileOverride
@@ -398,19 +400,12 @@ func buildXMPDocument(recipe *models.UniversalRecipe) *xmpDocWrapper {
 		SplitToningBalance:             formatInt(recipe.SplitBalance),
 
 		// Color Grading (Phase 2)
-		ColorGradeHighlightHue: formatColorGradingZoneHue(recipe.ColorGrading, "highlights"),
-		ColorGradeHighlightSat: formatColorGradingZoneChroma(recipe.ColorGrading, "highlights"),
 		ColorGradeHighlightLum: formatColorGradingZoneBrightness(recipe.ColorGrading, "highlights"),
 		ColorGradeMidtoneHue:   formatColorGradingZoneHue(recipe.ColorGrading, "midtone"),
 		ColorGradeMidtoneSat:   formatColorGradingZoneChroma(recipe.ColorGrading, "midtone"),
 		ColorGradeMidtoneLum:   formatColorGradingZoneBrightness(recipe.ColorGrading, "midtone"),
-		ColorGradeShadowHue:    formatColorGradingZoneHue(recipe.ColorGrading, "shadows"),
-		ColorGradeShadowSat:    formatColorGradingZoneChroma(recipe.ColorGrading, "shadows"),
 		ColorGradeShadowLum:    formatColorGradingZoneBrightness(recipe.ColorGrading, "shadows"),
 		ColorGradeBlending:     formatColorGradingBlending(recipe.ColorGrading),
-		// Note: NP3's Balance parameter does not have a direct Adobe XMP equivalent
-		// It affects the internal color processing in NX Studio but cannot be accurately
-		// represented in Lightroom's color grading system
 
 		// Tone Curve: We now use ONLY parametric curve (Shadows/Darks/Lights/Highlights)
 		// instead of point curve (ToneCurvePV2012) for better NX Studio compatibility.
@@ -866,80 +861,41 @@ func formatToneCurvePV2012(points []models.ToneCurvePoint) *toneCurveSeqWrapper 
 }
 
 // SimplifyToneCurveForXMP returns the exact point sequence formatToneCurvePV2012
-// will emit after Lightroom validity checks and adaptive RDP simplification.
+// will emit after Lightroom validity checks and budgeted RDP simplification.
 func SimplifyToneCurveForXMP(points []models.ToneCurvePoint) []models.ToneCurvePoint {
 	if len(points) == 0 || !validLightroomToneCurve(points) {
 		return nil
 	}
-	working := make([]models.ToneCurvePoint, len(points))
-	copy(working, points)
-
-	// Lightroom has a limit on point count (historically ~16). NP3 often has 21 points.
-	// Use Ramer-Douglas-Peucker algorithm to simplify the curve while preserving shape.
-
-	// Avoid an initial dip when the first output exceeds the second.
-	if len(working) > 1 && working[0].Input == 0 && working[0].Output > working[1].Output {
-		// Artifact detected (0,12 -> 11,10). Force 0,0.
-		working[0].Output = 0
+	// Lightroom Classic's editable point curve supports 16 points.
+	// https://jkost.com/blog/2024/08/the-tone-curve-panel-in-lightroom-classic-2.html
+	const limit = 16
+	if len(points) <= limit {
+		return slices.Clone(points)
 	}
 
-	// Increase the simplification tolerance until at most six points remain or epsilon reaches 10.
-	epsilon := 2.0
-	finalPoints := simplifyCurveRDP(working, epsilon)
-
-	for len(finalPoints) > 6 && epsilon < 10.0 {
-		epsilon += 1.0
-		finalPoints = simplifyCurveRDP(working, epsilon)
-	}
-
-	// Fallback safety: If still exceeds 16 points (unlikely), strict downsample needed
-	if len(finalPoints) > 16 {
-		var reduced []models.ToneCurvePoint
-		for i := 0; i < len(finalPoints); i += 2 {
-			reduced = append(reduced, finalPoints[i])
+	// Budgeted RDP: split the segment with the largest remaining error
+	// first. Keep both endpoints, breaking ties by earliest input.
+	kept := []int{0, len(points) - 1}
+	for len(kept) < limit {
+		best, index, slot := 0.0, 0, 0
+		for j := 1; j < len(kept); j++ {
+			lo, hi := kept[j-1], kept[j]
+			for i := lo + 1; i < hi; i++ {
+				if d := perpendicularDistance(points[i], points[lo], points[hi]); d > best {
+					best, index, slot = d, i, j
+				}
+			}
 		}
-		if reduced[len(reduced)-1].Input != finalPoints[len(finalPoints)-1].Input {
-			reduced = append(reduced, finalPoints[len(finalPoints)-1])
+		if best == 0 {
+			break
 		}
-		finalPoints = reduced
+		kept = slices.Insert(kept, slot, index)
 	}
-	return finalPoints
-}
-
-// simplifyCurveRDP implements the Ramer-Douglas-Peucker algorithm to reduce the number of points
-// in a curve that is approximated by a series of points.
-func simplifyCurveRDP(points []models.ToneCurvePoint, epsilon float64) []models.ToneCurvePoint {
-	if len(points) < 3 {
-		// return copy to avoid backing array corruption during append
-		output := make([]models.ToneCurvePoint, len(points))
-		copy(output, points)
-		return output
+	out := make([]models.ToneCurvePoint, len(kept))
+	for i, index := range kept {
+		out[i] = points[index]
 	}
-
-	dmax := 0.0
-	index := 0
-	end := len(points) - 1
-
-	// Find the point with the maximum distance from the line segment [start, end]
-	for i := 1; i < end; i++ {
-		d := perpendicularDistance(points[i], points[0], points[end])
-		if d > dmax {
-			dmax = d
-			index = i
-		}
-	}
-
-	// If max distance is greater than epsilon, recursively simplify
-	if dmax > epsilon {
-		// Recursive call
-		recResults1 := simplifyCurveRDP(points[:index+1], epsilon)
-		recResults2 := simplifyCurveRDP(points[index:], epsilon)
-
-		// Build the result list (removing duplicate point at index)
-		return append(recResults1[:len(recResults1)-1], recResults2...)
-	} else {
-		return []models.ToneCurvePoint{points[0], points[end]}
-	}
+	return out
 }
 
 // perpendicularDistance calculates the distance between point p and the line defined by lineStart and lineEnd
@@ -1103,23 +1059,6 @@ func formatColorGradingBlending(cg *models.ColorGrading) string {
 		return ""
 	}
 	return formatInt(cg.Blending)
-}
-
-// formatColorGradingBalance formats the Balance parameter from NP3's ColorGrading.
-// Balance (-100 to +100) shifts overall color balance. In Adobe's color grading,
-// this maps to ColorGradeGlobalSat which adjusts the saturation across all zones.
-// NP3 Balance=50 adds warmth/vibrancy by increasing global saturation.
-// Returns empty string if ColorGrading is nil.
-func formatColorGradingBalance(cg *models.ColorGrading) string {
-	if cg == nil {
-		return ""
-	}
-	if cg.Balance == 0 {
-		return ""
-	}
-	// Map NP3's Balance directly to Adobe's global saturation
-	// Balance range: -100 to +100 maps to saturation adjustment
-	return formatInt(cg.Balance)
 }
 
 // formatAttributesOnSeparateLines reformats XML to place each crs: attribute on its own line.

@@ -23,46 +23,9 @@ func canonicalGradingFixture() *models.UniversalRecipe {
 			Highlights: models.ColorGradingZone{Hue: 200, Chroma: 4, Brightness: -20},
 			Midtone:    models.ColorGradingZone{Hue: 50, Chroma: 10, Brightness: 75},
 			Shadows:    models.ColorGradingZone{Hue: 195, Chroma: 12, Brightness: -15},
-			Blending:   0,
+			Blending:   0, Balance: 23,
 		},
 	}
-}
-
-var canonicalGradingXMLFields = map[string]bool{
-	"SplitToningHighlightHue": true, "SplitToningHighlightSaturation": true,
-	"SplitToningShadowHue": true, "SplitToningShadowSaturation": true,
-	"ColorGradeHighlightHue": true, "ColorGradeHighlightSat": true,
-	"ColorGradeShadowHue": true, "ColorGradeShadowSat": true,
-}
-
-// Compare every other XML token, including curves and metadata, rather than
-// merely checking a few unrelated scalar fields.
-func withoutCanonicalGradingAttrs(t *testing.T, data []byte) []xml.Token {
-	t.Helper()
-	decoder := xml.NewDecoder(bytes.NewReader(data))
-	var tokens []xml.Token
-	for {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		token = xml.CopyToken(token)
-		if start, ok := token.(xml.StartElement); ok {
-			attrs := start.Attr[:0]
-			for _, attr := range start.Attr {
-				if attr.Name.Space != nsCameraRaw || !canonicalGradingXMLFields[attr.Name.Local] {
-					attrs = append(attrs, attr)
-				}
-			}
-			start.Attr = attrs
-			token = start
-		}
-		tokens = append(tokens, token)
-	}
-	return tokens
 }
 
 func canonicalGradingAttrs(t *testing.T, data []byte) map[string]string {
@@ -133,20 +96,13 @@ func TestGenerateCanonicalColorGrading(t *testing.T) {
 			t.Errorf("%s = %q, want %q", field, got[field], value)
 		}
 	}
-	legacyAttrs := canonicalGradingAttrs(t, legacy)
 	for _, field := range []string{"ColorGradeHighlightHue", "ColorGradeHighlightSat", "ColorGradeShadowHue", "ColorGradeShadowSat"} {
 		if _, exists := got[field]; exists {
-			t.Errorf("canonical output retained alias %s", field)
-		}
-		if _, exists := legacyAttrs[field]; !exists {
-			t.Errorf("default output lost alias %s", field)
+			t.Errorf("output retained alias %s", field)
 		}
 	}
-	if legacyAttrs["SplitToningHighlightSaturation"] != "0" || legacyAttrs["SplitToningShadowSaturation"] != "0" {
-		t.Fatal("default independent SplitToning lane changed")
-	}
-	if !reflect.DeepEqual(withoutCanonicalGradingAttrs(t, legacy), withoutCanonicalGradingAttrs(t, canonical)) {
-		t.Fatal("canonical export changed unrelated XML")
+	if !bytes.Equal(legacy, canonical) {
+		t.Fatal("strict export differs from default")
 	}
 	if !reflect.DeepEqual(recipe, &before) {
 		t.Fatalf("generation mutated input: got %+v, want %+v", recipe, &before)
@@ -171,16 +127,15 @@ func TestCanonicalColorGradingRoundTrip(t *testing.T) {
 		parsed.SplitShadowHue != 0 || parsed.SplitShadowSaturation != 0 {
 		t.Fatal("canonical values also populated the independent legacy SplitToning lane")
 	}
-	if parsed.SplitBalance != recipe.SplitBalance || !bytes.Equal(data, before) {
-		t.Fatal("canonical import changed independent balance or input bytes")
+	if parsed.SplitBalance != 0 || !bytes.Equal(data, before) {
+		t.Fatal("canonical import duplicated balance or changed input bytes")
 	}
 	legacy, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if legacy.XMPCanonicalColorGrading || legacy.SplitHighlightSaturation != 4 || legacy.SplitShadowSaturation != 12 ||
-		legacy.ColorGrading == nil || legacy.ColorGrading.Highlights.Chroma != 0 || legacy.ColorGrading.Shadows.Chroma != 0 {
-		t.Fatalf("default parser silently inferred canonical ownership: %+v", legacy)
+	if !reflect.DeepEqual(parsed, legacy) {
+		t.Fatal("strict and default import disagree")
 	}
 }
 
@@ -197,6 +152,7 @@ func TestCanonicalColorGradingExportValidation(t *testing.T) {
 		{"hue too large", "SplitToningHighlightHue", func(r *models.UniversalRecipe) { r.ColorGrading.Highlights.Hue = 361 }},
 		{"luminance too small", "ColorGradeMidtoneLum", func(r *models.UniversalRecipe) { r.ColorGrading.Midtone.Brightness = -101 }},
 		{"blending too large", "ColorGradeBlending", func(r *models.UniversalRecipe) { r.ColorGrading.Blending = 101 }},
+		{"conflicting balance", "SplitToningBalance", func(r *models.UniversalRecipe) { r.SplitBalance = -9 }},
 		{"conflicting split", "SplitToningHighlightHue", func(r *models.UniversalRecipe) { r.SplitHighlightHue = 201 }},
 		{"partial split zero conflicts", "SplitToningHighlightHue", func(r *models.UniversalRecipe) { r.SplitHighlightSaturation = 4 }},
 	}
@@ -288,8 +244,8 @@ func TestCanonicalColorGradingImportValidation(t *testing.T) {
 			t.Fatal("canonical-only fields did not become grading")
 		}
 		legacy, err := Parse(data)
-		if err != nil || legacy.ColorGrading != nil || legacy.SplitHighlightSaturation != 4 || legacy.XMPCanonicalColorGrading {
-			t.Fatalf("legacy split-only interpretation changed: %+v, %v", legacy, err)
+		if err != nil || !reflect.DeepEqual(legacy, recipe) {
+			t.Fatalf("default grading differs: %+v, %v", legacy, err)
 		}
 	})
 	t.Run("equal aliases including lexical zero padding", func(t *testing.T) {
@@ -301,18 +257,15 @@ func TestCanonicalColorGradingImportValidation(t *testing.T) {
 	t.Run("legacy mixed explicit zero aliases", func(t *testing.T) {
 		data := canonicalGradingDocument(canonicalGradingFourAttributes + " crs:ColorGradeHighlightHue=\"0\" crs:ColorGradeHighlightSat=\"0\" crs:ColorGradeShadowHue=\"0\" crs:ColorGradeShadowSat=\"0\"")
 		recipe, err := Parse(data)
-		if err != nil || recipe.ColorGrading == nil || *recipe.ColorGrading != (models.ColorGrading{}) || recipe.SplitHighlightSaturation != 4 || recipe.SplitShadowSaturation != 12 {
+		if err != nil || recipe.ColorGrading == nil || recipe.ColorGrading.Highlights.Chroma != 4 || recipe.ColorGrading.Shadows.Chroma != 12 {
 			t.Fatalf("legacy explicit zero aliases lost presence or ownership: %+v, %v", recipe, err)
 		}
 	})
-	t.Run("legacy mixed zero canonical", func(t *testing.T) {
-		data, err := Generate(canonicalGradingFixture())
-		if err != nil {
-			t.Fatal(err)
-		}
+	t.Run("zero overrides alias and global saturation is independent", func(t *testing.T) {
+		data := canonicalGradingDocument("crs:SplitToningShadowHue=\"0\" crs:ColorGradeShadowHue=\"250\" crs:ColorGradeHighlightHue=\"31\" crs:ColorGradeGlobalSat=\"27\" crs:SplitToningBalance=\"-84\"")
 		recipe, err := Parse(data)
-		if err != nil || recipe.ColorGrading == nil || recipe.ColorGrading.Highlights.Chroma != 4 || recipe.ColorGrading.Shadows.Chroma != 12 || recipe.SplitHighlightSaturation != 0 || recipe.XMPCanonicalColorGrading {
-			t.Fatalf("legacy aliases overwritten by zero canonical fields: %+v, %v", recipe, err)
+		if err != nil || recipe.ColorGrading == nil || recipe.ColorGrading.Shadows.Hue != 0 || recipe.ColorGrading.Highlights.Hue != 31 || recipe.ColorGrading.Balance != -84 {
+			t.Fatalf("incorrect grading: %+v, %v", recipe, err)
 		}
 	})
 }

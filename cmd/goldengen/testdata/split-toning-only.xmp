@@ -1,0 +1,8 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+      crs:SplitToningShadowHue="208" crs:SplitToningShadowSaturation="11"
+      crs:SplitToningHighlightHue="42" crs:SplitToningHighlightSaturation="7"
+      crs:SplitToningBalance="-14"/>
+  </rdf:RDF>
+</x:xmpmeta>

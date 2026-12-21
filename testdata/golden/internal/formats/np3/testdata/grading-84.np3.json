@@ -1,0 +1,82 @@
+{
+  "aqua": {
+    "hue": 1,
+    "luminance": 65,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": -10,
+    "luminance": 25,
+    "saturation": -10
+  },
+  "cameraProfile": {},
+  "cameraProfileName": "Camera Flexible Color",
+  "clarity": -5,
+  "colorGrading": {
+    "balance": 84,
+    "highlights": {
+      "brightness": -4,
+      "chroma": 7,
+      "hue": 36
+    },
+    "midtone": {
+      "brightness": 20,
+      "chroma": 5,
+      "hue": 54
+    },
+    "shadows": {
+      "chroma": 7,
+      "hue": 342
+    }
+  },
+  "description": "Recipe synthetic fixture 0001",
+  "green": {
+    "hue": -25,
+    "luminance": 20,
+    "saturation": -30
+  },
+  "magenta": {
+    "hue": 20,
+    "luminance": 0,
+    "saturation": 15
+  },
+  "midRangeSharpening": 7.5000000000000000e-01,
+  "name": "FLEXIBLECOLOR-03",
+  "orange": {
+    "hue": 0,
+    "luminance": -15,
+    "saturation": 40
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 0
+    },
+    {
+      "input": 255,
+      "output": 255
+    }
+  ],
+  "purple": {
+    "hue": -20,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 12,
+    "luminance": 2,
+    "saturation": 5
+  },
+  "saturation": 2,
+  "sharpness": 62,
+  "sharpnessRadius": 1.0000000000000000e+00,
+  "sourceFormat": "np3",
+  "toneCurveHighlightSplit": 75,
+  "toneCurveMidtoneSplit": 50,
+  "toneCurveShadowSplit": 25,
+  "yellow": {
+    "hue": -25,
+    "luminance": 19,
+    "saturation": 15
+  }
+}
