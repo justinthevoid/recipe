@@ -1,5 +1,36 @@
 use crate::models::ToneCurvePoint;
 
+/// Lightroom's linear default: the diagonal from (0,0) to (255,255). Writing it
+/// would put the NP3 into curve mode and discard the five tone sliders. A
+/// diagonal that starts above 0 or ends below 255 still clips, so it is kept.
+/// `points` must be bounded and sorted, as `master_points` builds them.
+fn is_identity(points: &[ToneCurvePoint]) -> bool {
+    matches!(
+        (points.first(), points.last()),
+        (Some(a), Some(b)) if (a.input, a.output, b.input, b.output) == (0, 0, 255, 255)
+    ) && points.iter().all(|p| p.input == p.output)
+}
+
+/// Whether a Lightroom master curve is the linear default, which needs no NP3
+/// curve and no warning.
+pub(crate) fn is_linear(input: &[ToneCurvePoint]) -> bool {
+    let mut values = [None; 256];
+    for p in input {
+        values[p.input.clamp(0, 255) as usize] = Some(p.output.clamp(0, 255));
+    }
+    let points: Vec<_> = values
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, y)| {
+            y.map(|output| ToneCurvePoint {
+                input: i as i32,
+                output,
+            })
+        })
+        .collect();
+    is_identity(&points)
+}
+
 // Match Go's bounded sort, last duplicate wins, then remove the smallest
 // interior triangle until the graph fits the Nikon point limit.
 pub(crate) fn master_points(input: &[ToneCurvePoint]) -> Vec<ToneCurvePoint> {
@@ -17,9 +48,7 @@ pub(crate) fn master_points(input: &[ToneCurvePoint]) -> Vec<ToneCurvePoint> {
             })
         })
         .collect();
-    // A linear (identity) curve is Lightroom's default; writing it would put the
-    // NP3 into curve mode and discard the five tone sliders.
-    if points.len() < 2 || points.iter().all(|p| p.input == p.output) {
+    if points.len() < 2 || is_identity(&points) {
         return vec![];
     }
     while points.len() > 20 {
@@ -112,6 +141,11 @@ mod tests {
         let p = |input, output| ToneCurvePoint { input, output };
         assert!(master_points(&[p(0, 0), p(128, 128), p(255, 255)]).is_empty());
         assert_eq!(master_points(&[p(0, 10), p(255, 245)]).len(), 2);
+        // A diagonal that starts above black still lifts the shadows.
+        assert_eq!(master_points(&[p(32, 32), p(255, 255)]).len(), 2);
+        assert_eq!(master_points(&[p(0, 0), p(224, 224)]).len(), 2);
+        assert!(is_linear(&[p(255, 255), p(0, 0)]));
+        assert!(!is_linear(&[p(32, 32), p(255, 255)]));
     }
     #[test]
     fn bounds_and_scalar() {

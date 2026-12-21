@@ -112,6 +112,26 @@ func TestCompactCommentCannotBecomeCurve(t *testing.T) {
 	}
 }
 
+// A diagonal that starts above black still lifts the shadows, so it is a
+// custom curve, not Lightroom's linear default.
+func TestClippedDiagonalCurveIsKept(t *testing.T) {
+	for _, curve := range [][]models.ToneCurvePoint{
+		{{Input: 32, Output: 32}, {Input: 255, Output: 255}},
+		{{Input: 0, Output: 0}, {Input: 224, Output: 224}},
+	} {
+		if linearPointCurve(curve) {
+			t.Fatalf("%v treated as linear", curve)
+		}
+		data, err := Generate(&models.UniversalRecipe{Name: "Clipped", PointCurve: curve})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(data, []byte("I0")) || data[OffsetContrast] != 1 {
+			t.Fatalf("%v was not written as a curve", curve)
+		}
+	}
+}
+
 func TestLinearMasterCurveKeepsSliders(t *testing.T) {
 	r := &models.UniversalRecipe{
 		Name:       "Linear",

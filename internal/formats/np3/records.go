@@ -55,22 +55,7 @@ func commentPayload(text string) ([]byte, error) {
 // Remove the least significant interior point (smallest triangle area)
 // until the graph fits, preserving both endpoints and sharp bends.
 func masterPoints(input []models.ToneCurvePoint) []toneCurvePoint {
-	if len(input) < 2 {
-		return nil
-	}
-	var seen [256]bool
-	var output [256]byte
-	for _, pt := range input {
-		x := min(255, max(0, pt.Input))
-		seen[x] = true
-		output[x] = byte(min(255, max(0, pt.Output)))
-	}
-	var points []toneCurvePoint
-	for x, ok := range seen {
-		if ok {
-			points = append(points, toneCurvePoint{value1: byte(x), value2: output[x]})
-		}
-	}
+	points := boundedPoints(input)
 	if len(points) < 2 || isIdentityCurve(points) {
 		return nil
 	}
@@ -91,10 +76,38 @@ func masterPoints(input []models.ToneCurvePoint) []toneCurvePoint {
 	return points
 }
 
-// isIdentityCurve reports whether every point lies on the diagonal. Lightroom
-// writes a linear default curve into most presets; treating it as a custom
-// curve would put the NP3 into curve mode and discard the five tone sliders.
+// boundedPoints clamps a Lightroom curve to 0-255, sorts it by input and
+// keeps the last output for a repeated input.
+func boundedPoints(input []models.ToneCurvePoint) []toneCurvePoint {
+	var seen [256]bool
+	var output [256]byte
+	for _, pt := range input {
+		x := min(255, max(0, pt.Input))
+		seen[x] = true
+		output[x] = byte(min(255, max(0, pt.Output)))
+	}
+	var points []toneCurvePoint
+	for x, ok := range seen {
+		if ok {
+			points = append(points, toneCurvePoint{value1: byte(x), value2: output[x]})
+		}
+	}
+	return points
+}
+
+// isIdentityCurve reports whether the points are the full-range diagonal from
+// (0,0) to (255,255). Lightroom writes this linear default into most presets;
+// treating it as a custom curve would put the NP3 into curve mode and discard
+// the five tone sliders. A diagonal that starts above 0 or ends below 255
+// still clips the ends, so it stays a custom curve.
 func isIdentityCurve(points []toneCurvePoint) bool {
+	if len(points) < 2 {
+		return false
+	}
+	first, last := points[0], points[len(points)-1]
+	if first.value1 != 0 || first.value2 != 0 || last.value1 != 255 || last.value2 != 255 {
+		return false
+	}
 	for _, pt := range points {
 		if pt.value1 != pt.value2 {
 			return false
@@ -106,12 +119,7 @@ func isIdentityCurve(points []toneCurvePoint) bool {
 // linearPointCurve reports whether a Lightroom master curve is the linear
 // default, which needs no NP3 curve and no warning.
 func linearPointCurve(input []models.ToneCurvePoint) bool {
-	for _, pt := range input {
-		if pt.Input != pt.Output {
-			return false
-		}
-	}
-	return true
+	return isIdentityCurve(boundedPoints(input))
 }
 
 func appendRecords(data []byte, p *np3Parameters) ([]byte, error) {

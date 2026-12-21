@@ -161,7 +161,16 @@ func expectedToneMode(t *testing.T, original, source, encoded *models.UniversalR
 	return &want
 }
 
+// linearCurve reports Lightroom's default: the diagonal from (0,0) to (255,255).
 func linearCurve(points []models.ToneCurvePoint) bool {
+	lo, hi := false, false
+	for _, p := range points {
+		lo = lo || (p.Input == 0 && p.Output == 0)
+		hi = hi || (p.Input == 255 && p.Output == 255)
+	}
+	if !lo || !hi {
+		return false
+	}
 	for _, p := range points {
 		if p.Input != p.Output {
 			return false
