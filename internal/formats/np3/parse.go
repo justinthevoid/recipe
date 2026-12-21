@@ -423,7 +423,12 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	extractColorBlender(data, params)
 	extractColorGrading(data, params)
 	extractDescription(data, params)
-	extractToneCurve(data, params)
+	compact := compact0310(data)
+	if compact {
+		params.name = nativeText(data[24:44])
+	} else {
+		extractToneCurve(data, params)
+	}
 
 	// FALLBACK: Use heuristic-based parameter estimation ONLY for missing values
 	// or when exact offsets are clearly invalid (e.g. garbage data from older NP2 formats)
@@ -439,7 +444,7 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	// ALWAYS extract hue from heuristic offsets (76-79) since it doesn't have a reliable exact offset
 	extractHeuristicHue(params, rawParams)
 
-	if needsHeuristics {
+	if needsHeuristics && !compact {
 		slog.Debug("NP3 exact offsets invalid or empty, using heuristic estimation", "name", params.name)
 		estimateParameters(params, rawParams, colorData, toneCurve)
 	}
@@ -928,7 +933,7 @@ func extractDescription(data []byte, params *np3Parameters) {
 		int(data[OffsetDescriptionLength+3])
 
 	// Validate length
-	if length <= 0 || length > MaxDescriptionLength {
+	if length <= 0 || length > 3*MaxDescriptionLength+2 {
 		return
 	}
 

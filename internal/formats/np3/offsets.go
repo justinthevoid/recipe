@@ -187,22 +187,20 @@ const (
 	OffsetDescriptionLength = 0x188 // 392 decimal
 
 	// OffsetDescriptionText is where the null-terminated description text starts.
-	// Max length: 256 characters (including null terminator)
+	// Length includes the terminator and even-byte padding.
 	OffsetDescriptionText = 0x18C // 396 decimal
 
-	// MaxDescriptionLength is the maximum length of the description field.
+	// MaxDescriptionLength is the description limit in UTF-16 code units.
 	MaxDescriptionLength = 256
 )
 
 // Tone Curve Offsets
 const (
-	// OffsetToneCurveEnabled1 and OffsetToneCurveEnabled2 are flags that enable custom tone curve.
-	// Both must be 0x01 for NX Studio to recognize the custom tone curve.
-	// Without these set to 0x01, the "Use Custom Tone Curve" checkbox will be unchecked.
-	OffsetToneCurveEnabled1 = 0x185 // 389 decimal - must be 0x01
-	OffsetToneCurveEnabled2 = 0x186 // 390 decimal - must be 0x01
+	// Deprecated: these are bytes of the comment tag. The curve is tag 2.
+	OffsetToneCurveEnabled1 = 0x185
+	OffsetToneCurveEnabled2 = 0x186
 
-	// OffsetBI0Marker belongs to the retained fixed-layout legacy writer.
+	// OffsetBI0Marker belongs to the fixed-layout legacy reader.
 	// It is NOT a native tagged-record signature: in native0310/tag2 the B
 	// is the low byte of length 578 and the first pair is BI0+10, not +12.
 	// native_tagged.go parses those files by record boundaries instead.

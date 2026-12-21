@@ -78,14 +78,13 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 		}
 	}
 
-	// Check for unsupported parameters and collect warnings
-	collectConversionWarnings(recipe, result)
-
 	// Convert parameters from UniversalRecipe to NP3 ranges
 	params, err := convertToNP3Parameters(recipe)
 	if err != nil {
 		return nil, result, fmt.Errorf("generate NP3: %w", err)
 	}
+
+	collectConversionWarnings(recipe, params, result)
 
 	// Validate converted parameters
 	if err := validateParameters(params); err != nil {
@@ -93,8 +92,8 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 	}
 
 	// Build binary structure
-	// Truncate name to 20 bytes (NP3 name field limit); rune-boundary-safe
-	name := truncateToBytes(recipe.Name, 20)
+	// Truncate name to 19 bytes (NP3 name field limit); rune-boundary-safe
+	name := truncateToBytes(recipe.Name, 19)
 
 	data, err := encodeBinary(params, name)
 	if err != nil {
@@ -128,7 +127,7 @@ func validateCanonicalColorGradingInput(recipe *models.UniversalRecipe) error {
 }
 
 // collectConversionWarnings checks for unsupported parameters and adds warnings
-func collectConversionWarnings(recipe *models.UniversalRecipe, result *models.ConversionResult) {
+func collectConversionWarnings(recipe *models.UniversalRecipe, params *np3Parameters, result *models.ConversionResult) {
 	// Check frequency-based effects (not supported in NP3)
 	if recipe.Clarity != 0 {
 		result.AddWarning(
@@ -191,15 +190,17 @@ func collectConversionWarnings(recipe *models.UniversalRecipe, result *models.Co
 		)
 	}
 
-	// Warn about lost Point Curves (master curve)
-	if len(recipe.PointCurve) > 0 {
-		result.AddWarning(
-			models.WarnCritical,
-			"Custom Point Curves",
-			fmt.Sprintf("%d points", len(recipe.PointCurve)),
-			"NP3 cannot use tone curve AND basic parameters simultaneously",
-			"Basic tone adjustments will be used instead. Curves preserved in metadata.",
-		)
+	if len(recipe.PointCurve) > 0 && len(recipe.FormatSpecificBinary["np3_raw"]) == 0 {
+		if len(params.toneCurvePoints) < 2 {
+			result.AddWarning(models.WarnCritical, "PointCurve", fmt.Sprintf("%d points", len(recipe.PointCurve)), "NP3 requires two distinct inputs. Master curve omitted.", "")
+		} else {
+			if len(recipe.PointCurve) > 20 {
+				result.AddWarning(models.WarnAdvisory, "PointCurve", fmt.Sprintf("%d points", len(recipe.PointCurve)), "Master curve reduced to the NP3 limit of 20 points or fewer.", "")
+			}
+			if recipe.Contrast != 0 || recipe.Highlights != 0 || recipe.Shadows != 0 || recipe.Whites != 0 || recipe.Blacks != 0 || recipe.Dehaze != 0 {
+				result.AddWarning(models.WarnCritical, "Basic tone adjustments", fmt.Sprintf("Contrast:%d Highlights:%d Shadows:%d Whites:%d Blacks:%d Dehaze:%d", recipe.Contrast, recipe.Highlights, recipe.Shadows, recipe.Whites, recipe.Blacks, recipe.Dehaze), "NP3 master curve replaces the five tone sliders. These adjustments and the Dehaze approximation were omitted.", "")
+			}
+		}
 	}
 
 	// Warn about lost Parametric Curve Sliders
@@ -299,10 +300,7 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	params := &np3Parameters{}
 
 	// === Metadata ===
-	// Copy description (max 256 bytes for NP3); rune-boundary-safe
-	if recipe.Description != "" {
-		params.description = truncateToBytes(recipe.Description, MaxDescriptionLength)
-	}
+	params.description = recipe.Description
 
 	// === Basic Adjustments (2 parameters) ===
 
@@ -494,37 +492,10 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 	// Apply White Balance (Temp/Tint) via Color Grading
 	applyWhiteBalanceToColorGrading(recipe, params)
 
-	// === Tone Curve Generation - DISABLED FOR DIRECT PARAMETER MAPPING ===
-	//
-	// NP3 format limitation: Cannot use tone curve AND basic parameters simultaneously.
-	// Decision: Prioritize DIRECT PARAMETER MAPPING over curve generation.
-	//
-	// Parameter Mapping (ALWAYS USED):
-	//   XMP Contrast   → NP3 Contrast     (offset 0x110, already mapped)
-	//   XMP Highlights → NP3 Highlights   (offset 0x11A, already mapped)
-	//   XMP Shadows    → NP3 Shadows      (offset 0x124, already mapped)
-	//   XMP Whites     → NP3 White Level  (offset 0x12E, already mapped)
-	//   XMP Blacks     → NP3 Black Level  (offset 0x138, already mapped)
-	//
-	// What Gets Lost in XMP → NP3 Conversion:
-	//   - XMP Parametric Curve Sliders (ToneCurveShadows/Darks/Lights/Highlights)
-	//   - XMP Custom Point Curves (PointCurve, PointCurveRed, PointCurveGreen, PointCurveBlue)
-	//
-	// Mitigation:
-	//   - Curve data preserved in recipe.Metadata for round-trip fidelity
-	//   - Conversion warnings inform users when curve data is lost
-	//   - Covers 95%+ of real-world XMP presets (most use basic adjustments, not curves)
-	//
-	// Previous Implementation (REMOVED):
-	//   - Complex 257-entry LUT generation from parametric curves (curvebaker.go: 506 lines)
-	//   - Curve chaining and merging logic (curvegen.go: 247 lines)
-	//   - Multiple iterations failed to achieve acceptable visual fidelity
-	//
-	// See sprint-change-proposal-2025-12-24.md for full rationale.
-
-	params.toneCurvePointCount = 0
-	params.toneCurvePoints = nil
-	params.toneCurveRaw = nil
+	if len(recipe.FormatSpecificBinary["np3_raw"]) == 0 {
+		params.toneCurvePoints = masterPoints(recipe.PointCurve)
+		params.toneCurvePointCount = len(params.toneCurvePoints)
+	}
 
 	// === Legacy Parameters (for heuristic fallback compatibility) ===
 
@@ -705,21 +676,7 @@ func writeChunks(data []byte, params *np3Parameters) {
 	// Chunk 0x20: 26 bytes (6 header + 20 value)
 }
 
-// encodeBinary generates the complete NP3 binary structure.
-//
-// File Structure (Nikon NX Studio format):
-//   - Offset 0x00-0x02: Magic bytes "NCP"
-//   - Offset 0x03-0x06: Version (4 bytes)
-//   - Offset 0x07-0x13: Reserved (zeros)
-//   - Offset 0x14-0x17: Name header (0x00 0x00 0x00 0x14)
-//   - Offset 0x18-0x2B: Preset name (20 bytes, ASCII null-terminated)
-//   - Offset 0x2C-0x2D: Padding (zeros)
-//   - Offset 0x2E-0x14F: TLV chunks (29 chunks × 10 bytes = 290 bytes, offsets 46-335)
-//   - Offset 0x40-0x4F: Raw parameter bytes (offsets 64-80, for heuristic parser)
-//   - Offset 0x64-0x12B: Color data section (bytes 100-300, for heuristic parser)
-//   - Offset 0x96-0x1F3: Tone curve data section (bytes 150-500, for heuristic parser)
-//   - Offset 0x1CC+: Tone curve raw data (460+, 257×16-bit values = 514 bytes)
-//   - Remaining: Padding to 1050 bytes (matching working NP3 files)
+// encodeBinary writes the fixed controls followed by optional tagged records.
 func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 	// If we have raw data from parsing, use it as the base to preserve chunks
 	// Otherwise create a new buffer
@@ -729,10 +686,7 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 		data = make([]byte, len(params.rawData))
 		copy(data, params.rawData)
 	} else {
-		// Create buffer for complete file with extended tone curve
-		// Need at least 1072 bytes for extended tone curve LUT (offset 560 + 256*2)
-		// Using 1072 to ensure curve data fits
-		data = make([]byte, 1072)
+		data = make([]byte, OffsetDescriptionLength-4)
 	}
 
 	// Only write header if we don't have raw data (raw data already has correct header)
@@ -771,14 +725,7 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 		// A 20-char name with no terminator causes Nikon Imaging Cloud's "Create Recipe"
 		// modal to crash with a ReferenceError as its JS parser runs past the buffer.
 		// Cap at 19 bytes so byte 20 is always null.
-		if presetName != "" {
-			nameBytes := []byte(presetName)
-			const maxNameLen = 19
-			if len(nameBytes) > maxNameLen {
-				nameBytes = nameBytes[:maxNameLen]
-			}
-			copy(data[24:44], nameBytes)
-		}
+		copy(data[24:44], truncateToBytes(presetName, 19))
 	}
 
 	// Offsets 44-45: Padding (already zeros)
@@ -803,35 +750,22 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 	writeBasicAdjustments(data, params)
 	writeEffects(data, params)
 	writeAdvancedAdjustments(data, params)
-	writeAdvancedAdjustments(data, params)
 	writeColorBlender(data, params)
 	writeColorGrading(data, params)
-	descriptionEnd := writeDescription(data, params)
-	writeToneCurve(data, params)
-
-	// Trim trailing padding when no tone curve LUT was written. Real Nikon files with
-	// a description and no tone curve are exactly 480 bytes (see testdata/preset-1.np3).
-	// Leaving ~600 bytes of zero padding in the extended tone-curve LUT region causes
-	// Nikon Imaging Cloud to reject the file with "did not support recipe creation".
-	hasToneCurve := params.toneCurvePointCount > 0 ||
-		len(params.toneCurvePoints) > 0 ||
-		len(params.toneCurveRaw) > 0
-	if !hasToneCurve && len(params.rawData) == 0 {
-		// Keep the even-byte padding and terminator actually written, then
-		// align to four bytes with a minimum file size of 480.
-		end := descriptionEnd
-		if end%4 != 0 {
-			end += 4 - (end % 4)
+	if len(params.rawData) > 0 {
+		// Keep unknown legacy suffixes intact. Rebuild only a recognized
+		// compact comment when its text actually changed.
+		if !compact0310(data) {
+			return data, nil
 		}
-		if end < 480 {
-			end = 480
+		var old np3Parameters
+		extractDescription(data, &old)
+		if old.description == params.description {
+			return data, nil
 		}
-		if end < len(data) {
-			data = data[:end]
-		}
+		data = data[:OffsetDescriptionLength-4]
 	}
-
-	return data, nil
+	return appendRecords(data, params)
 }
 
 // writeRawParameterBytes writes raw parameter values to the byte offsets
@@ -1165,181 +1099,6 @@ func writeColorGrading(data []byte, params *np3Parameters) {
 	// Balance (offset 386, Signed8 -100 to +100)
 	if len(data) > OffsetColorGradingBalance {
 		data[OffsetColorGradingBalance] = EncodeSigned8(params.balance)
-	}
-}
-
-// writeDescription returns the first byte after the padded field and its
-// terminator, or zero if a preserved buffer cannot hold the field.
-// Structure:
-//   - Offset 392 (0x188): 4-byte big-endian length
-//   - Offset 396 (0x18C): null-terminated description text (max 256 chars)
-//
-// Note: When description is present, it shifts subsequent data (BI0 marker, etc.)
-// For now, we only write description if the file buffer is large enough and
-// we're not using rawData preservation (which already has correct layout).
-func writeDescription(data []byte, params *np3Parameters) int {
-	// Nikon Imaging Cloud's backend parser rejects NP3 files whose description field
-	// has an ODD byte length (verified empirically: lengths 1/3/5/9/13/15 fail, while
-	// 2/4/6/8/10/14/16/20/54/80 all pass; every real fixture in testdata/ uses an
-	// even-length description). The parser appears to read the field as 16-bit word
-	// pairs. Also emit a neutral placeholder when none was supplied so the file
-	// round-trips through Imaging Cloud rather than being marked dataStatus=4.
-	description := params.description
-	if description == "" {
-		description = "Imported preset."
-	}
-	if len(description)%2 == 1 {
-		description += " "
-	}
-
-	// Write the fixed 4-byte prefix at 0x184-0x187 that all real Nikon files with
-	// a description carry: 00 01 01 00. Bytes 0x185-0x186 double as the tone-curve
-	// enable flags, but they must also be set when only a description is present —
-	// otherwise Nikon Imaging Cloud fails with "System Error" on load.
-	if len(data) > OffsetToneCurveEnabled2+1 {
-		data[OffsetToneCurveEnabled1-1] = 0x00 // 0x184
-		data[OffsetToneCurveEnabled1] = 0x01   // 0x185
-		data[OffsetToneCurveEnabled2] = 0x01   // 0x186
-		data[OffsetToneCurveEnabled2+1] = 0x00 // 0x187
-	}
-
-	descBytes := []byte(description)
-	descLen := len(descBytes)
-
-	// Check if buffer is large enough for description
-	endOffset := OffsetDescriptionText + descLen + 1 // +1 for null terminator
-	if len(data) < endOffset {
-		return 0
-	}
-
-	// Write 4-byte big-endian length at offset 392
-	data[OffsetDescriptionLength] = byte(descLen >> 24)
-	data[OffsetDescriptionLength+1] = byte(descLen >> 16)
-	data[OffsetDescriptionLength+2] = byte(descLen >> 8)
-	data[OffsetDescriptionLength+3] = byte(descLen)
-
-	// Write description text at offset 396
-	copy(data[OffsetDescriptionText:], descBytes)
-
-	// Add null terminator
-	data[OffsetDescriptionText+descLen] = 0
-	return endOffset
-}
-
-// writeToneCurve writes tone curve control points using the BI0 marker structure.
-//
-// CRITICAL: NX Studio requires specific byte patterns to enable custom tone curves:
-//   - Enable Flags: offsets 389-390 must be 0x01, 0x01
-//   - Pre-BI0 structure: offsets 395-408 with specific values
-//   - BI0 Marker: offset 409 with magic bytes and control points
-//
-// The pre-BI0 structure (observed in working files):
-//   - 395-399: Tag bytes ([6]TEST or similar)
-//   - 404: 0x00 (NOT point count!)
-//   - 405: 0x02
-//   - 408: 0x02
-func writeToneCurve(data []byte, params *np3Parameters) {
-	// Only write curve data if we have control points
-	if params.toneCurvePointCount == 0 && len(params.toneCurvePoints) == 0 {
-		return
-	}
-
-	// WORKING LAYOUT from Agfachrome RSX 2 v15-FIXED-BASELINE.NP3:
-	// - Flags 389/390: 01 01
-	// - TEST block at 395: 06 54 45 53 54 00 00 00 00 00 00 00 02 00 00 02
-	// - BI0 at 409
-	// - No Extended LUT (curve is in BI0 control points only)
-
-	// Enable Flags at 389/390: Set to 0x01
-	if len(data) > OffsetToneCurveEnabled2 {
-		data[OffsetToneCurveEnabled1] = 0x01
-		data[OffsetToneCurveEnabled2] = 0x01
-	}
-
-	// TEST block at 395-408 (observed in working FIXED-BASELINE file)
-	if len(data) > 408 {
-		data[395] = 0x06 // Length prefix
-		data[396] = 0x54 // 'T'
-		data[397] = 0x45 // 'E'
-		data[398] = 0x53 // 'S'
-		data[399] = 0x54 // 'T'
-		data[400] = 0x00
-		data[401] = 0x00
-		data[402] = 0x00
-		data[403] = 0x00
-		data[404] = 0x00
-		data[405] = 0x02
-		data[406] = 0x00
-		data[407] = 0x00
-		data[408] = 0x02
-	}
-
-	// BI0 Marker at 409
-	bi0 := OffsetBI0Marker // 409
-
-	// Write BI0 marker structure at offset 409
-	if len(data) > bi0+30 {
-		// Magic bytes "BI0"
-		data[bi0+0] = 0x42 // 'B'
-		data[bi0+1] = 0x49 // 'I'
-		data[bi0+2] = 0x30 // '0'
-
-		// Fixed header bytes (observed in working files)
-		data[bi0+3] = 0x00
-		data[bi0+4] = 0xFF
-		data[bi0+5] = 0x00
-		data[bi0+6] = 0xFF
-		data[bi0+7] = 0x01
-		data[bi0+8] = 0x00
-
-		// Point count at BI0+9
-		pointCount := params.toneCurvePointCount
-		if pointCount == 0 {
-			pointCount = len(params.toneCurvePoints)
-		}
-		data[bi0+9] = uint8(pointCount)
-
-		// Padding at BI0+10..11 (2 bytes). Control points start at BI0+12,
-		// per the layout documented in offsets.go:211.
-		data[bi0+10] = 0x00
-		data[bi0+11] = 0x00
-
-		// Write control points at BI0+12 onwards (X,Y pairs as single bytes)
-		for i := 0; i < len(params.toneCurvePoints) && i < pointCount; i++ {
-			offset := bi0 + 12 + (i * 2)
-			if len(data) > offset+1 {
-				data[offset] = params.toneCurvePoints[i].value1   // X (input)
-				data[offset+1] = params.toneCurvePoints[i].value2 // Y (output)
-			}
-		}
-
-		// Padding after control points
-		lastPointOffset := bi0 + 12 + (pointCount * 2)
-		for i := lastPointOffset; i < lastPointOffset+4 && i < len(data); i++ {
-			data[i] = 0x00
-		}
-	}
-
-	// Extended tone curve LUT at offset 560 (0x230) - for files large enough to support it
-	// Note: We do NOT write to 0x1CC as that can corrupt smaller NP3 structures
-	if len(params.toneCurveRaw) > 0 && len(data) >= OffsetExtendedToneCurveLUT+512 {
-
-		numEntries := len(params.toneCurveRaw)
-		if numEntries > 256 {
-			numEntries = 256
-		}
-		for i := 0; i < numEntries; i++ {
-			offset := OffsetExtendedToneCurveLUT + (i * 2)
-			value := params.toneCurveRaw[i]
-			if value <= 32767 {
-				value = value * 2 // Scale to 0-65535 range
-			}
-			// Note: MGA Slide has natural curve data (no artificial minimums)
-			// The checkbox appears to be triggered by the BI0@395 layout,
-			// not by LUT[0] being non-zero. Keeping natural curve values.
-			data[offset] = uint8(value >> 8)
-			data[offset+1] = uint8(value & 0xFF)
-		}
 	}
 }
 

@@ -48,7 +48,7 @@ func TestConvertReportSurfacesNP3WarningsWithoutChangingBytes(t *testing.T) {
 		"NP3 conversion warning [Critical] PointCurveRed (3 points): NP3 only supports master tone curve, not per-channel curves",
 		"NP3 conversion warning [Critical] PointCurveGreen (3 points): NP3 only supports master tone curve, not per-channel curves",
 		"NP3 conversion warning [Critical] PointCurveBlue (3 points): NP3 only supports master tone curve, not per-channel curves",
-		"NP3 conversion warning [Critical] Custom Point Curves (3 points): NP3 cannot use tone curve AND basic parameters simultaneously",
+		"NP3 conversion warning [Critical] Basic tone adjustments (Contrast:12 Highlights:0 Shadows:0 Whites:0 Blacks:0 Dehaze:5): NP3 master curve replaces the five tone sliders. These adjustments and the Dehaze approximation were omitted.",
 		"NP3 conversion warning [Advisory] Parametric Curve Sliders (Shadows:9 Darks:0 Lights:0 Highlights:0): XMP parametric curve zone sliders are not supported in NP3",
 	}
 	for _, tc := range []struct {

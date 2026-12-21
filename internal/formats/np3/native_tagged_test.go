@@ -136,7 +136,7 @@ func TestNativeTaggedDescriptionRelocatesWholeRecords(t *testing.T) {
 			data := nativeFixture(t, i)
 			before := nativePayloads(t, data)
 			delete(before, nativeDescriptionTag)
-			for _, text := range []string{"", "A", "Synthetic metadata", strings.Repeat("x", 64), strings.Repeat("y", 254)} {
+			for _, text := range []string{"", "A", "Synthetic metadata", strings.Repeat("x", 64), strings.Repeat("y", 256), "こんにちは"} {
 				r := mustNativeParse(t, data)
 				r.Description = text
 				saved, err := Generate(r)
@@ -173,7 +173,7 @@ func TestNativeTaggedNamesAndMetadataLimits(t *testing.T) {
 			t.Fatal("name changed native curve")
 		}
 	}
-	for _, text := range []string{"bad\x00value", "non-ASCII é", strings.Repeat("x", 255)} {
+	for _, text := range []string{"bad\x00value", "\xff"} {
 		r := mustNativeParse(t, data)
 		r.Description = text
 		if output, err := Generate(r); err == nil || output != nil {

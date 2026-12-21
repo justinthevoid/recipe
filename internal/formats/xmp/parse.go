@@ -232,7 +232,8 @@ type Description struct {
 	ToneCurvePV2012Blue  ToneCurveSeq `xml:"ToneCurvePV2012Blue>Seq"`
 
 	// Preset Name (nested element)
-	Name NameElement `xml:"Name"`
+	PresetDescription NameElement `xml:"http://ns.adobe.com/camera-raw-settings/1.0/ Description"`
+	Name              NameElement `xml:"Name"`
 }
 
 // ToneCurveSeq represents a tone curve as RDF sequence of points
@@ -493,6 +494,7 @@ type xmpParameters struct {
 
 	// Preset Name
 	name              string
+	description       string
 	cameraProfileName string
 }
 
@@ -503,7 +505,7 @@ func extractParameters(desc *Description) (*xmpParameters, error) {
 	var err error
 
 	// Extract Metadata
-	params.name = desc.Name.Alt.Li
+	params.description = desc.PresetDescription.Alt.Li
 	params.cameraProfileName = desc.CameraProfile
 	if desc.CurveRefineSaturation != "" {
 		value, parseErr := parseInt(desc.CurveRefineSaturation, "CurveRefineSaturation")
@@ -1254,6 +1256,7 @@ func buildRecipe(params *xmpParameters) (*models.UniversalRecipe, error) {
 	// Set source format
 	builder.WithSourceFormat("xmp")
 
+	builder.WithDescription(params.description)
 	// Set preset name
 	if params.name != "" {
 		builder.WithName(params.name)

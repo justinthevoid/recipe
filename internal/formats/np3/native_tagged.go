@@ -320,12 +320,9 @@ func generateNative(doc *nativeDocument, recipe *models.UniversalRecipe, result 
 		patches[nativeNameTag] = payload
 	}
 	if recipe.Description != baseline.Description {
-		if err := nativeASCII(recipe.Description, 254); err != nil {
+		payload, err := commentPayload(recipe.Description)
+		if err != nil {
 			return nil, err
-		}
-		payload := append([]byte(recipe.Description), 0)
-		if len(payload)%2 != 0 {
-			payload = append(payload, 0)
 		}
 		patches[nativeDescriptionTag] = payload
 	}
