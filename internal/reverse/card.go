@@ -26,7 +26,6 @@ type Card struct {
 	FineTune        string `json:"fine_tune,omitempty"`
 	EVThirds        int    `json:"ev_thirds"`
 	ActiveDLighting string `json:"active_d_lighting"`
-	Placeholder     bool   `json:"placeholder"`
 }
 
 func (s Settings) card(name string) (*Card, error) {
@@ -99,6 +98,11 @@ func (p Prediction) recipe(src *models.UniversalRecipe, name string) (*models.Un
 			return nil, fmt.Errorf("invalid predicted control %d (%d outside %d..%d)", i, a, lo, hi)
 		}
 	}
+	return p.renderRecipe(src, name), nil
+}
+
+func (p Prediction) renderRecipe(src *models.UniversalRecipe, name string) *models.UniversalRecipe {
+	v := p.Controls
 	// Fresh controls only. Reapplying calibration, vibrance, split toning
 	// or WB from the source would change an already fitted prediction.
 	r := &models.UniversalRecipe{
@@ -118,7 +122,7 @@ func (p Prediction) recipe(src *models.UniversalRecipe, name string) (*models.Un
 	for i, x := range knots {
 		r.PointCurve = append(r.PointCurve, models.ToneCurvePoint{Input: x, Output: v[36+i]})
 	}
-	return r, nil
+	return r
 }
 
 func Convert(data []byte, model Predictor) ([]byte, *Card, error) {
@@ -138,7 +142,6 @@ func Convert(data []byte, model Predictor) ([]byte, *Card, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	card.Placeholder = p.Placeholder
 	recipe, err := p.recipe(f.input.UniversalRecipe, name)
 	if err != nil {
 		return nil, nil, err

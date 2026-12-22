@@ -8,8 +8,7 @@ recipe convert input.xmp --to np3 --engine v3 --model parameters.bin -o look.np3
 ```
 
 The JSON result adds `card` with `name` (also in the NP3), `white_balance`,
-optional `kelvin`, signed integer `ev_thirds`, `active_d_lighting` and
-`placeholder`. Without `--json` the CLI displays fractions of a stop.
+optional `kelvin`, signed integer `ev_thirds` and `active_d_lighting`. Without `--json` the CLI displays fractions of a stop.
 Add the compensation to the exposure you would normally use. "As shot"
 leaves that setting alone. A camera exposure change can affect clipping
 and noise. Camera acceptance and the G–M scale still need physical checks.
@@ -32,13 +31,12 @@ authenticate the origin. Use a known export from a trusted source.
 | Order | Representation | Meaning |
 | --- | --- | --- |
 | 1 | 8 bytes, hex `52 43 50 56 33 00 00 01` | File signature and schema version |
-| 2 | 4 uint32 | Kind (1 fitted, 0 synthetic placeholder), group count H, total chart row count M, fixed-WB eligibility flags (bit 0 absolute, bit 1 inherited) |
+| 2 | 4 uint32 | Kind (must be 1), group count H, total chart row count M, fixed-WB eligibility flags (bit 0 absolute, bit 1 inherited) |
 | 3 | B[241,3] | Shared global response from chart features to encoded RGB deltas |
 | 4 | H consecutive groups | Group layout below |
 | 5 | correction[41,M,3] | Additive neutral Clarity deltas, indexed by Nikon quarter-step −20 through +20, then global row |
 | 6 | stops[M,15,3] | Camera response field in global chart order |
-| 7 | Kind 0 only, W[50,107+3M] | Synthetic test decoder. Never present in a fitted file |
-| 8 | 32 bytes | Raw SHA-256 of all preceding bytes, followed by EOF |
+| 7 | 32 bytes | Raw SHA-256 of all preceding bytes, followed by EOF |
 
 Each group covers the rows which share an observed training panel. Its
 fields appear consecutively in this order.
@@ -107,17 +105,57 @@ UTF-8 bytes and an eight-character Base32 suffix from the first 40 bits
 of the XMP SHA-256 (CRLF normalized to LF). This distinguishes shared
 prefixes and same-name edits. A short digest cannot guarantee uniqueness.
 
-`internal/reverse/testdata/generate.py` uses only Python's standard library.
-It creates 30 synthetic XMPs and fits a placeholder ridge readout on the
-first 24. W multiplies Z followed by the flattened target chart. Its rows
-are 46 controls and EV thirds rounded to nearest even, then three ADL
-scores in as-shot, Off, Low order. A positive temperature is rounded to
-100 K and clipped to 4200–7000 K for this fixture. The frozen expectations
-come from Python. Go tests decode the control bytes and verify all card
-fields, distinct names and graph/bank agreement. Run `go test ./...` and
-`node cmd/wasm/reverse_test.mjs` after building the Go WASM.
+## Inverse fit
 
-The fixture exercises transport only. A fitted model has no test readout.
-The chart prediction and camera fields feed a separate inverse fit. This
-stage refuses a fitted file at that boundary until the solver is integrated.
-No camera or photographic accuracy follows from the synthetic checks.
+The Go implementation uses the reference branch of the forward color model.
+It optimizes five tone sliders and 36 color controls over 18 rounds, transfers
+the neutral ramp to ten knots, then optimizes the 46 stored settings over 15
+rounds. Trial curves use authored knots. Final selection uses the projected
+257-word bank. The damped Gauss–Newton steps use Cartesian wheel coordinates,
+integer finite differences and CIEDE2000 residuals with unit factors.
+
+Menu proposals use up to 360 evenly spaced patches. The fit refines each
+distinct eligible winner over eight rounds on the complete chart. The final
+cost is mean ΔE00 + 0.18 × p95, plus 0.015 for fixed WB, 0.01 per absolute
+third EV and 0.01 for an ADL override. Inherited and absolute WB have separate
+eligibility flags. While the tint gate is off, a deliverable fixed-WB fit
+uses zero tint. In strata that veto all fixed WB, the solver preserves the
+research comparison set before applying the veto.
+
+## Verification
+
+- `go test ./...` runs the public suite. The standard-library script
+  `internal/reverse/testdata/generate.py` creates 30 synthetic XMPs, a
+  two-row numeric model and independent Python target charts. Tests check
+  the charts to 1e−12 per component, exercise the actual inverse, compare
+  controls against the saved NP3, check the sampled curve, and verify cards
+  and distinct names. The small chart has no calibrated camera responses.
+- `RECIPE_V3_MODEL` points at the external version 1 parameter file.
+  `go test -timeout 30m -run '^TestExportedSynthetic$' ./internal/reverse`
+  compares 30 synthetic cases against the Go export's regression snapshots
+  in `exported.json`, including all 46 controls, card and exact NP3 digest.
+  The reference model SHA-256 is
+  `8a453245f0c82de18df43099bab3c55a3df2d5eeb9adf35ffc45c8824d8da0ba`.
+- `node cmd/wasm/reverse_test.mjs` after a Go WASM build checks the legacy
+  API, model errors and a complete synthetic conversion. With
+  `RECIPE_V3_MODEL` set, it also verifies the full model on sample 03.
+  Run full conversions off the UI thread. They can take minutes in WASM.
+- For the independent comparison also set `RECIPE_V3_CHECK` to the private
+  numeric check bundle from the matching research export. Run
+  `go test -v -timeout 30m -run '^(TestFrozen|TestChartPrecision)$' ./internal/reverse`.
+  The bundle starts with the model SHA-256, followed by 20 rows of preset
+  and chart features, initial controls, clarity step, target chart and
+  frozen integer predictions. Keep it outside the repository. No XMPs are
+  needed. Setting `RECIPE_V3_CHART_ONLY=1` checks the independent target
+  charts at 1e−10 RGB tolerance without running the inverse. The precision
+  diagnostic simulates float32 and float16 rounding of all parameters
+  except the reference coordinates. The loader only accepts float64.
+
+The full private check requires all controls and settings to match exactly.
+It also reports ΔE00 between the two fitted charts using the same CPU
+transform and camera fields. The Go solver uses float64 and the reference
+uses float32 GPU kernels during fitting. Small numerical changes can alter
+the accepted integer steps. The current implementation misses that strict
+check on six cases, including one card that differs by one third EV.
+These checks measure numerical agreement only. Camera, native-render and
+held-out photographic evaluation remain separate.

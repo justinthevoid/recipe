@@ -61,7 +61,7 @@ func TestConversionOptionsCLI(t *testing.T) {
 	t.Run("v3 model and card", func(t *testing.T) {
 		dir := filepath.Join("..", "..", "internal", "reverse", "testdata")
 		path := filepath.Join(dir, "sample-03.xmp")
-		model := filepath.Join(dir, "placeholder.bin")
+		model := filepath.Join(dir, "mini.bin")
 		out := filepath.Join(t.TempDir(), "card.np3")
 		args := []string{"convert", path, "--to", "np3", "--output", out}
 		for _, extra := range [][]string{
@@ -82,7 +82,7 @@ func TestConversionOptionsCLI(t *testing.T) {
 		stdout, err := exec.Command(exe, append(args, "--json")...).Output()
 		var result ConversionResult
 		if err != nil || json.Unmarshal(stdout, &result) != nil || !result.Success || result.Card == nil ||
-			!result.Card.Placeholder || result.Card.Kelvin != 4400 || result.Card.EVThirds != 1 || result.Card.ActiveDLighting != "Off" {
+			result.Card.WhiteBalance != "As shot" || result.Card.Kelvin != 0 || result.Card.EVThirds != 0 || result.Card.ActiveDLighting != "As shot" {
 			t.Fatalf("v3 JSON: %v %s", err, stdout)
 		}
 		buf, err := os.ReadFile(out)
@@ -93,7 +93,7 @@ func TestConversionOptionsCLI(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, part := range []string{"4400 K", "+1/3 EV", "Active D-Lighting  Off", "placeholder", result.Card.Name} {
+		for _, part := range []string{"White balance  As shot", "0 EV", "Active D-Lighting  As shot", "Experimental recipe card", result.Card.Name} {
 			if !bytes.Contains(log, []byte(part)) {
 				t.Fatalf("missing %q in %s", part, log)
 			}

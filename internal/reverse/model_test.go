@@ -5,9 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
-	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -24,14 +24,13 @@ func fixture(t testing.TB, file string) []byte {
 }
 
 func TestSyntheticModel(t *testing.T) {
-	m, err := Load(bytes.NewReader(fixture(t, "placeholder.bin")))
+	m, err := Load(bytes.NewReader(fixture(t, "mini.bin")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var rows []struct {
-		Path     string
-		Controls [46]int
-		Card
+		Path, Name string
+		Chart      [6]float64
 	}
 	if err := json.Unmarshal(fixture(t, "expected.json"), &rows); err != nil || len(rows) != 30 {
 		t.Fatalf("invalid synthetic cases: %v", err)
@@ -39,57 +38,105 @@ func TestSyntheticModel(t *testing.T) {
 	seen := map[string]bool{}
 	for _, r := range rows {
 		t.Run(r.Path, func(t *testing.T) {
-			b, c, err := Convert(fixture(t, r.Path), m)
+			data := fixture(t, r.Path)
+			f, err := Parse(data)
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := r.Card
-			want.Placeholder = true
-			want.WhiteBalance = "As shot"
-			if want.Kelvin != 0 {
-				want.WhiteBalance = "Choose color temperature"
+			_, target := m.(*parameters).chart(f)
+			for i, v := range r.Chart {
+				if !(math.Abs(target[i/3][i%3]-v) < 1e-12) {
+					t.Fatalf("chart mismatch at %d: %g vs %g", i, target[i/3][i%3], v)
+				}
 			}
-			if *c != want {
-				t.Errorf("got %+v want %+v", *c, want)
+			pred, err := m.Predict(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, c, err := Convert(data, constantPrediction{pred})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.Name != r.Name || c.WhiteBalance != "As shot" || c.EVThirds != 0 || c.ActiveDLighting != "As shot" {
+				t.Fatalf("unexpected synthetic card %+v", c)
 			}
 			if seen[c.Name] || len(c.Name) > 19 || string(bytes.TrimRight(b[24:44], "\x00")) != c.Name || b[43] != 0 {
 				t.Fatalf("bad or duplicate NP3 name %s", c.Name)
 			}
 			seen[c.Name] = true
-			// Decode fixed NCP0310 fields independently of the model packer.
-			var got [46]int
-			got[0] = int(b[322]) - 128
-			for i := range 24 {
-				got[1+i] = int(b[332+3*(i%8)+i/8]) - 128
+			checkStored(t, b, pred.Controls)
+		})
+	}
+}
+
+type constantPrediction struct{ p Prediction }
+
+func (p constantPrediction) Predict(*Features) (Prediction, error) { return p.p, nil }
+
+// The real model stays external. These are regression checks of the
+// Go path on synthetic XMPs. TestFrozen checks independent research fits.
+func TestExportedSynthetic(t *testing.T) {
+	blob := privateFile(t, "RECIPE_V3_MODEL")
+	model, err := Load(bytes.NewReader(blob))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []struct {
+		Path, SHA256 string
+		Card         Card
+		Controls     [46]int
+	}
+	if err := json.Unmarshal(fixture(t, "exported.json"), &rows); err != nil || len(rows) != 30 {
+		t.Fatalf("invalid rows %v", err)
+	}
+	for _, r := range rows {
+		t.Run(r.Path, func(t *testing.T) {
+			b, c, err := Convert(fixture(t, r.Path), model)
+			if err != nil {
+				t.Fatal(err)
 			}
-			for i, offset := range []int{368, 376, 372} {
-				j := []int{25, 27, 30}[i]
-				got[j] = int(binary.BigEndian.Uint16(b[offset:])) - 0x8000
-				got[j+1] = int(b[offset+2]) - 128
-			}
-			got[29] = int(b[386]) - 128
-			for j, offset := range []int{371, 375, 379, 384} {
-				got[32+j] = int(b[offset]) - 128
-			}
-			src, err := np3.InspectFlexibleColor(b)
-			if err != nil || src.Samples == nil {
-				t.Fatalf("stored curve: %v", err)
-			}
-			record := b[len(b)-582 : len(b)-4]
-			bank, err := np3.GammaBankFromPoints(record)
-			if err != nil || bank != *src.Samples || record[8] != 10 {
-				t.Fatalf("graph and saved bank disagree: %v", err)
-			}
-			for j, x := range []byte{0, 18, 38, 63, 92, 125, 161, 196, 228, 255} {
-				if record[9+j*2] != x {
-					t.Fatal("wrong knot")
-				}
-				got[36+j] = int(record[10+j*2])
-			}
-			if got != r.Controls {
-				t.Fatalf("got %v want %v", got, r.Controls)
+			checkStored(t, b, r.Controls)
+			if *c != r.Card || fmt.Sprintf("%x", sha256.Sum256(b)) != r.SHA256 {
+				t.Errorf("NP3 or card differs for %s", r.Path)
 			}
 		})
+	}
+}
+
+func checkStored(t *testing.T, b []byte, want [46]int) {
+	t.Helper()
+	// Decode fixed NCP0310 fields independently of the model packer.
+	var got [46]int
+	got[0] = int(b[322]) - 128
+	for i := range 24 {
+		got[1+i] = int(b[332+3*(i%8)+i/8]) - 128
+	}
+	for i, offset := range []int{368, 376, 372} {
+		j := []int{25, 27, 30}[i]
+		got[j] = int(binary.BigEndian.Uint16(b[offset:])) - 0x8000
+		got[j+1] = int(b[offset+2]) - 128
+	}
+	got[29] = int(b[386]) - 128
+	for j, offset := range []int{371, 375, 379, 384} {
+		got[32+j] = int(b[offset]) - 128
+	}
+	src, err := np3.InspectFlexibleColor(b)
+	if err != nil || src.Samples == nil {
+		t.Fatalf("stored curve: %v", err)
+	}
+	record := b[len(b)-582 : len(b)-4]
+	bank, err := np3.GammaBankFromPoints(record)
+	if err != nil || bank != *src.Samples || record[8] != 10 {
+		t.Fatalf("graph and saved bank disagree: %v", err)
+	}
+	for j, x := range []byte{0, 18, 38, 63, 92, 125, 161, 196, 228, 255} {
+		if record[9+j*2] != x {
+			t.Fatal("wrong knot")
+		}
+		got[36+j] = int(record[10+j*2])
+	}
+	if got != want {
+		t.Fatalf("got %v want %v", got, want)
 	}
 }
 
@@ -117,7 +164,7 @@ func TestCard(t *testing.T) {
 }
 
 func TestMalformedParameters(t *testing.T) {
-	source := fixture(t, "placeholder.bin")
+	source := fixture(t, "mini.bin")
 	for _, bad := range [][]byte{nil, source[:8], source[:len(source)-1], append(bytes.Clone(source), 0)} {
 		if _, err := Load(bytes.NewReader(bad)); err == nil {
 			t.Error("invalid model accepted")
@@ -148,19 +195,13 @@ func TestMalformedParameters(t *testing.T) {
 			t.Error("accepted malformed payload")
 		}
 	}
-	// A fitted file must never quietly select the test readout.
-	real := mutate(func(data []byte) []byte { data[8] = 1; return data[:len(data)-50*(107+6)*8] })
-	m, err := Load(bytes.NewReader(real))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if b, c, err := Convert(fixture(t, "sample-00.xmp"), m); err == nil || !strings.Contains(err.Error(), "inverse") || b != nil || c != nil {
-		t.Fatalf("unexpected result for missing fitter: %v", err)
+	if _, err := Load(bytes.NewReader(mutate(func(data []byte) []byte { data[8] = 0; return data }))); err == nil {
+		t.Fatal("unexpected model kind accepted")
 	}
 }
 
 func BenchmarkSyntheticReverse(b *testing.B) {
-	model := fixture(b, "placeholder.bin")
+	model := fixture(b, "mini.bin")
 	input := fixture(b, "sample-03.xmp")
 	m, err := Load(bytes.NewReader(model))
 	if err != nil {

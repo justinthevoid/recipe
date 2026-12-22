@@ -163,9 +163,6 @@ func ConvertWithCard(input []byte, from, to string, opts ConvertOptions, model r
 		return nil, nil, "", &ConversionError{Operation: "reverse", Format: from, Cause: err}
 	}
 	warning := "Experimental recipe card. Apply the camera settings separately."
-	if card.Placeholder {
-		warning = "Synthetic placeholder model for testing only. This result is not calibrated."
-	}
 	return out, card, warning, nil
 }
 

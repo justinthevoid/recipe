@@ -147,6 +147,38 @@ func resample(grid *[17 * 17 * 17]vec, r, g, b int) vec {
 // predictor's slider-transfer features. Inputs are already encoded Nikon
 // chart colors, so neither the forward base table nor a Look is applied.
 func ReferenceTransform(r *models.UniversalRecipe) (func([3]float64) [3]float64, error) {
+	return ReferenceWithCurve(r, nil)
+}
+
+// ReferenceCurve caches the tone response shared by color-only trials.
+type ReferenceCurve struct {
+	natural, alt, bend curve
+}
+
+// PrepareReferenceCurve uses authored knots for the smooth search, or
+// projects an actual saved bank when re-ranking quantized candidates.
+func PrepareReferenceCurve(pts []models.ToneCurvePoint, bank *[257]uint16) (*ReferenceCurve, error) {
+	if bank != nil {
+		var err error
+		pts, err = project(bank)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(pts) < 2 || len(pts) > 10 {
+		return nil, fmt.Errorf("invalid reference curve length")
+	}
+	for i, p := range pts {
+		if p.Input < 0 || p.Input > 255 || p.Output < 0 || p.Output > 255 || (i > 0 && p.Input <= pts[i-1].Input) {
+			return nil, fmt.Errorf("invalid reference curve point")
+		}
+	}
+	var s settings
+	s.storedCurve(pts)
+	return &ReferenceCurve{s.natural, s.alt, s.bend}, nil
+}
+
+func ReferenceWithCurve(r *models.UniversalRecipe, tone *ReferenceCurve) (func([3]float64) [3]float64, error) {
 	c, err := load()
 	if err != nil {
 		return nil, err
@@ -154,6 +186,9 @@ func ReferenceTransform(r *models.UniversalRecipe) (func([3]float64) [3]float64,
 	s, err := c.prepare(r, nil)
 	if err != nil {
 		return nil, err
+	}
+	if tone != nil {
+		s.natural, s.alt, s.bend = tone.natural, tone.alt, tone.bend
 	}
 	return func(x [3]float64) [3]float64 { return c.reference.point(x, s) }, nil
 }

@@ -1,4 +1,4 @@
-"""Regenerate the synthetic placeholder and independent control/card expectations.
+"""Regenerate a two-row synthetic model and independent target chart expectations.
 Uses only standard Python and the numbers below. No research or preset inputs.
 """
 from pathlib import Path
@@ -61,14 +61,8 @@ def sample(i):
     z[66], z[70] = hue / 100, blue / 100
     z[71], z[84], z[88] = .0048 * h, .0048 * sat, .0048 * lum
     z[95], z[96] = chroma / 50 * cos(angle*pi/180), chroma / 50 * sin(angle*pi/180)
-    labels = [sat / 2] + [h / 3, hue / 2] + [0] * 6 + [0] * 5 + [sat / 3] + [0]*2 + [0, lum/2] + [0]*6
-    labels += [200+h, 12, 50+lum/2, 15, blue, 160+hue, 0, 5, -3, 2, 55]
-    labels += [7, 21, 38, 62-contrast/8, 91-contrast/10, 126, 168, 205, 231, 247]
-    adl = [1, 2, 0][i % 3]
-    labels += [ev*3] + [int(j == adl) for j in range(3)]
-    assert len(labels) == 50
     card_name = name[:10] + "-" + b32encode(sha256(packet).digest()[:5]).decode()
-    return (path, card_name, z, temp, cl, labels)
+    return (path, card_name, z, cl)
 
 
 def kernel(z, u):
@@ -84,26 +78,12 @@ def design(z, clarity):
             v = row[3+c] + .06*b[0][c] + .20*(z[4]/3)*l*b[30][c]
             v += sum(kernel(z, u)*a[i*3+c] for u,a in zip(support, alpha))
             y.append(max(0, min(1, v - round(clarity/5)*.001)))
-    return z + y[3:] + y[:3]
-
-
-def fit(x, y):
-    # Dual ridge regression. Fit the first 24 inputs, score all 30.
-    rows = [[dot(u, v) + .002*(i == j) for j,v in enumerate(x)] + list(y[i]) for i,u in enumerate(x)]
-    for i,row in enumerate(rows):
-        pivot = row[i]
-        row[:] = [v/pivot for v in row]
-        for j,r in enumerate(rows):
-            if i != j:
-                r[:] = [a-r[i]*b for a,b in zip(r,row)]
-    return [[dot(col, f) for f in zip(*x)] for col in list(zip(*rows))[len(x):]]
+    return y[3:] + y[:3]
 
 
 samples = [sample(i) for i in range(30)]
 support = [samples[i][2] for i in (0, 3)]
-x = [design(s[2], s[4]) for s in samples]
-weights = fit(x[:24], [s[-1] for s in samples[:24]])
-blob = bytearray(struct.pack("<8s4I", b"RCPV3\0\0\1", 0, 1, 2, 1))
+blob = bytearray(struct.pack("<8s4I", b"RCPV3\0\0\1", 1, 1, 2, 1))
 
 
 def matrix(rows):
@@ -118,13 +98,6 @@ matrix(support)
 matrix(alpha)
 matrix([[i*.001]*6 for i in range(-20, 21)])
 matrix([[0]*90])
-matrix(weights)
-(OUT / "placeholder.bin").write_bytes(blob + sha256(blob).digest())
-expected = []
-for row, (path, name, z, temp, cl, _) in zip(x, samples):
-    values = [dot(row,w) for w in weights]
-    kelvin = max(4200, min(7000, round(temp/100)*100)) if temp else 0
-    adl = max(range(3), key=lambda j: values[47+j])
-    expected.append(dict(path=path, name=name, controls=list(map(round,values[:46])),
-                         kelvin=kelvin, ev_thirds=round(values[46]), active_d_lighting=["As shot","Off","Low"][adl]))
+(OUT / "mini.bin").write_bytes(blob + sha256(blob).digest())
+expected = [dict(path=path, name=name, chart=design(z, cl)) for path, name, z, cl in samples]
 (OUT / "expected.json").write_bytes((json.dumps(expected, indent=1) + "\n").encode())

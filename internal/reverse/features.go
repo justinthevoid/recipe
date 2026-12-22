@@ -24,6 +24,7 @@ type rgb = [3]float64
 type Features struct {
 	Z              [PresetWidth]float64
 	input          *xmp.PredictorInput
+	transferred    *models.UniversalRecipe
 	prior          func(rgb) rgb
 	curves         [4]curve
 	profile        [4]float64
@@ -62,6 +63,7 @@ func Parse(data []byte) (*Features, error) {
 		return nil, err
 	}
 	f.prior, err = v5.ReferenceTransform(transferred)
+	f.transferred = transferred
 	if err != nil {
 		return nil, err
 	}

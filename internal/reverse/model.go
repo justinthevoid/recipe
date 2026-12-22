@@ -13,7 +13,6 @@ const (
 	magic         = "RCPV3\x00\x00\x01"
 	MaxModelBytes = 64 << 20
 	controls      = 46
-	synthetic     = 0
 	fitted        = 1
 )
 
@@ -23,9 +22,8 @@ type Predictor interface {
 }
 
 type Prediction struct {
-	Controls    [controls]int
-	Settings    Settings
-	Placeholder bool
+	Controls [controls]int
+	Settings Settings
 }
 
 type group struct {
@@ -41,9 +39,6 @@ type parameters struct {
 	groups  []group
 	clarity []rgb
 	stops   [][15]rgb
-	// A test-only model has a small linear readout. A real export can
-	// never enter that path, even if the inverse solver is unavailable.
-	placeholder []float64
 }
 
 // Load reads a bounded little-endian numerical file. No global model is
@@ -63,7 +58,7 @@ func Load(src io.Reader) (Predictor, error) {
 	}
 	d := decoder{data: payload[8:]}
 	kind, ng, total, policy := d.count(), d.count(), d.count(), d.count()
-	if kind > fitted || ng < 1 || ng > 64 || total < 1 || total > 8192 || policy > 3 {
+	if kind != fitted || ng < 1 || ng > 64 || total < 1 || total > 8192 || policy < 0 || policy > 3 {
 		return nil, fmt.Errorf("invalid reverse model dimensions or policy")
 	}
 	m := &parameters{policy: uint32(policy), groups: make([]group, ng)}
@@ -82,7 +77,7 @@ func Load(src io.Reader) (Predictor, error) {
 		g.positions = make([]uint32, size)
 		for i := range g.positions {
 			pos := d.count()
-			if pos >= total || seen[pos] {
+			if pos < 0 || pos >= total || seen[pos] {
 				return nil, fmt.Errorf("invalid chart order in group %d", k)
 			}
 			seen[pos] = true
@@ -124,11 +119,6 @@ func Load(src io.Reader) (Predictor, error) {
 				}
 			}
 		}
-	}
-	if kind == synthetic {
-		// Fixture-only linear decoder. 46 controls, EV thirds, three ADL scores.
-		m.placeholder = make([]float64, (controls+4)*(PresetWidth+3*total))
-		d.read(m.placeholder)
 	}
 	if d.bad || len(d.data) != 0 {
 		return nil, fmt.Errorf("invalid reverse model payload")
@@ -180,19 +170,23 @@ func kernel(z, u *[PresetWidth]float64) float64 {
 // chart restores the original row order before subtracting the spatial
 // clarity contribution. No photograph or image-grid input is required.
 func (m *parameters) chart(f *Features) (x, y []rgb) {
+	return m.targets(&f.Z, int(math.Round(float64(f.input.Clarity)/5)), func(_ int, row [13]float64) [ChartWidth]float64 { return f.Row(row) })
+}
+
+func (m *parameters) targets(z *[PresetWidth]float64, clarity int, features func(int, [13]float64) [ChartWidth]float64) (x, y []rgb) {
 	total := len(m.stops)
-	step := int(math.Round(float64(f.input.Clarity)/5)) + 20
+	step := clarity + 20
 	x, y = make([]rgb, total), make([]rgb, total)
 	for _, g := range m.groups {
 		weights := make([]float64, len(g.support))
 		for j := range weights {
-			weights[j] = kernel(&f.Z, &g.support[j])
+			weights[j] = kernel(z, &g.support[j])
 		}
 		for i, row := range g.chart {
 			pos := int(g.positions[i])
 			x[pos] = rgb(row[:3])
 			pred := rgb(row[3:6])
-			for j, v := range f.Row(row) {
+			for j, v := range features(pos, row) {
 				for c, w := range m.b[j] {
 					pred[c] += v * w
 				}
@@ -214,37 +208,6 @@ func (m *parameters) Predict(f *Features) (Prediction, error) {
 	if f == nil || f.input == nil {
 		return Prediction{}, fmt.Errorf("reverse prediction needs parsed XMP")
 	}
-	_, y := m.chart(f)
-	if m.placeholder == nil {
-		return Prediction{}, fmt.Errorf("reverse v3 chart loaded, calibrated inverse fitting is not available in this build")
-	}
-	// Training and labels live only in testdata. This decoder exercises
-	// the entire I/O contract without representing a calibrated fit.
-	v := append([]float64{}, f.Z[:]...)
-	for _, color := range y {
-		v = append(v, color[:]...)
-	}
-	var raw [controls + 4]float64
-	for i := range raw {
-		for j, x := range v {
-			raw[i] += m.placeholder[i*len(v)+j] * x
-		}
-		if !(math.Abs(raw[i]) < 1e6) {
-			return Prediction{}, fmt.Errorf("invalid synthetic prediction")
-		}
-	}
-	p := Prediction{Placeholder: true}
-	for i := range p.Controls {
-		p.Controls[i] = int(math.RoundToEven(raw[i]))
-	}
-	if f.input.Kelvin > 0 && m.policy&1 != 0 {
-		p.Settings.Kelvin = max(4200, min(7000, 100*int(math.RoundToEven(float64(f.input.Kelvin)/100))))
-	}
-	p.Settings.Thirds = int(math.RoundToEven(raw[controls]))
-	for j := 1; j < 3; j++ {
-		if raw[controls+1+j] > raw[controls+1+p.Settings.ADL] {
-			p.Settings.ADL = j
-		}
-	}
-	return p, nil
+	x, y := m.chart(f)
+	return m.inverse(x, y, origin(f.transferred), f.input.Kelvin > 0)
 }
