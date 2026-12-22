@@ -153,7 +153,6 @@ func (doc *nativeDocument) parameters() (*np3Parameters, error) {
 		return nil, err
 	}
 	extractBasicAdjustments(projection, params)
-	extractEffects(projection, params)
 	extractAdvancedAdjustments(projection, params)
 	if _, found := doc.byTag[0x1f00]; found {
 		extractColorBlender(projection, params)

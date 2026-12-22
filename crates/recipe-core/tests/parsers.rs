@@ -259,7 +259,7 @@ fn description_edits() {
 #[test]
 fn names_come_from_their_record() {
     let controls = controls(&adjusted());
-    // A record in front of the name, and no grain size: the footer lands at 388.
+    // A record in front of the name, and no record 0x1400: the footer lands at 388.
     let moved = [
         &controls[..16],
         &record(0x150, &[1, 2]),
@@ -287,6 +287,37 @@ fn names_come_from_their_record() {
     let missing = [&controls[..16], &controls[44..], &[0; 92]].concat();
     let r = np3::parse(&missing).unwrap();
     assert_eq!((&*r.name, r.contrast), ("", 11));
+}
+
+/// Record 0x800 is contrast in older Picture Controls and 0x1400 belongs to
+/// Quick Sharp. Neither is film grain.
+#[test]
+fn sharpening_records_are_not_grain() {
+    let controls = controls(&adjusted());
+    let unknown = record(0x480, &[1, 2, 3, 4, 5, 6]);
+    let native =
+        include_bytes!("../../../internal/formats/np3/testdata/bi0-curve-offset.np3").to_vec();
+    for mut data in [
+        [&controls[..], &[0; 92]].concat(),
+        [&controls[..AT], &unknown, &controls[AT..], &[0; 92]].concat(),
+        native,
+    ] {
+        for quick_sharp in [0x81, 0x82] {
+            for (tag, value) in [(0x800u64, [0x84, 4]), (0x1400, [quick_sharp, 1])] {
+                let header = (tag << 32 | 2).to_be_bytes();
+                let i = data.windows(8).position(|w| w == header).unwrap();
+                data[i + 8..i + 10].copy_from_slice(&value);
+            }
+            let r = np3::parse(&data).unwrap();
+            assert_eq!((r.grain_amount, r.grain_size), (0, 0));
+            keeps_bytes(&r, &data);
+        }
+    }
+    let mut untagged = vec![0x80; 380];
+    untagged[..3].copy_from_slice(b"NCP");
+    (untagged[0x66], untagged[0xde]) = (0x84, 0x81);
+    let r = np3::parse(&untagged).unwrap();
+    assert_eq!((r.grain_amount, r.grain_size), (0, 0));
 }
 
 #[test]

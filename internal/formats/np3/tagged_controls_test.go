@@ -322,8 +322,8 @@ func TestNamesComeFromTheirRecord(t *testing.T) {
 		copy(data[24:44], name)
 		return data
 	}
-	// A record in front of the name, and no grain size: the footer lands at 388.
-	moved := slices.Concat(controls[:16], recordBytes(0x150, 1, 2), controls[16:OffsetGrainSize-8], controls[OffsetGrainSize+2:], make([]byte, 4))
+	// A record in front of the name, and no record 0x1400: the footer lands at 388.
+	moved := slices.Concat(controls[:16], recordBytes(0x150, 1, 2), controls[16:214], controls[224:], make([]byte, 4))
 	if len(moved) != 392 {
 		t.Fatal(len(moved))
 	}
@@ -353,5 +353,42 @@ func TestLongNameUsesLittleMemory(t *testing.T) {
 	runtime.ReadMemStats(&after)
 	if used := after.TotalAlloc - before.TotalAlloc; len(r.Name) != 16<<10 || used > 1<<20 {
 		t.Errorf("a %d-byte name took %d bytes", len(r.Name), used)
+	}
+}
+
+// Record 0x800 is contrast in older Picture Controls and 0x1400 belongs to
+// Quick Sharp. Neither is film grain.
+func TestSharpeningRecordsAreNotGrain(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	native, err := os.ReadFile("testdata/bi0-curve-offset.np3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{
+		"tagged":  append(bytes.Clone(controls), make([]byte, 92)...),
+		"shifted": slices.Concat(controls[:at], recordBytes(0x480, 1, 2, 3, 4, 5, 6), controls[at:], make([]byte, 92)),
+		"curve":   native,
+	} {
+		for _, quickSharp := range []byte{0x81, 0x82} {
+			for tag, value := range map[uint32][2]byte{0x800: {0x84, 4}, 0x1400: {quickSharp, 1}} {
+				record := binary.BigEndian.AppendUint64(nil, uint64(tag)<<32|2)
+				i := bytes.Index(data, record)
+				if i < 0 {
+					t.Fatalf("%s has no record 0x%x", name, tag)
+				}
+				copy(data[i+8:], value[:])
+			}
+			r := mustParse(t, data)
+			if r.GrainAmount != 0 || r.GrainSize != 0 {
+				t.Errorf("%s: grain amount %d, size %d", name, r.GrainAmount, r.GrainSize)
+			}
+			keepsBytes(t, r, data)
+		}
+	}
+	untagged := bytes.Repeat([]byte{0x80}, 380)
+	copy(untagged, "NCP")
+	untagged[0x66], untagged[0xde] = 0x84, 0x81
+	if r := mustParse(t, untagged); r.GrainAmount != 0 || r.GrainSize != 0 {
+		t.Errorf("untagged: grain amount %d, size %d", r.GrainAmount, r.GrainSize)
 	}
 }

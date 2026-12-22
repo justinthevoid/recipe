@@ -324,19 +324,6 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 		params.clarity = -5.0
 	}
 
-	// Grain Amount: Universal (0-100) → NP3 (0-31.75)
-	params.grainAmount = float64(recipe.GrainAmount) * 31.75 / 100.0
-
-	// Grain Size: Universal (0-100) → NP3 Enum
-	// 1=Large, 2=Small, 127=Off
-	if recipe.GrainSize >= 60 {
-		params.grainSize = 1 // Large
-	} else if recipe.GrainSize > 0 {
-		params.grainSize = 2 // Small
-	} else {
-		params.grainSize = 127 // Off (0xFF)
-	}
-
 	// === Advanced Adjustments (7 parameters) ===
 
 	// Mid-Range Sharpening: Direct mapping (-5.0 to +5.0)
@@ -881,23 +868,6 @@ func writeBasicAdjustments(data []byte, params *np3Parameters) {
 	if len(data) > OffsetClarity {
 		data[OffsetClarity] = EncodeScaled4(params.clarity)
 	}
-}
-
-// writeEffects writes film grain parameters to exact offsets.
-// NOTE: Grain writing is disabled because offset 102 conflicts with TLV chunk 0x08
-// which affects Quick Sharp functionality in NX Studio. Grain is not fully
-// supported in NP3 format anyway (uses enum Large/Small vs XMP numeric values).
-func writeEffects(data []byte, params *np3Parameters) {
-	// Grain Amount (offset 102) - DISABLED: conflicts with chunk 0x08 value bytes
-	// Writing here corrupts Quick Sharp settings, causing it to show +2 instead of 0.
-	// if len(data) > OffsetGrainAmount {
-	// 	data[OffsetGrainAmount] = EncodeScaled4(params.grainAmount)
-	// }
-
-	// Grain Size (offset 222) - DISABLED: Grain not supported in NP3
-	// if len(data) > OffsetGrainSize {
-	// 	data[OffsetGrainSize] = EncodeSigned8(params.grainSize)
-	// }
 }
 
 // writeAdvancedAdjustments writes 7 advanced parameters to exact offsets using Scaled4 and Signed8 encodings.

@@ -110,16 +110,6 @@ pub(super) fn extract(data: &[u8], estimate: bool) -> UniversalRecipe {
         tone_curve_shadow_split: 25,
         tone_curve_midtone_split: 50,
         tone_curve_highlight_split: 75,
-        grain_amount: if data[GRAIN_AMOUNT] == 255 {
-            0
-        } else {
-            ((scaled(GRAIN_AMOUNT) * 3.15) as i32).clamp(0, 100)
-        },
-        grain_size: match signed(GRAIN_SIZE) {
-            1 => 75,
-            2 => 25,
-            _ => 0,
-        },
         highlights: pct(HIGHLIGHTS),
         shadows: pct(SHADOWS),
         whites: pct(WHITE_LEVEL),

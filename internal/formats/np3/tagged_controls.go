@@ -14,7 +14,6 @@ var controlFields = [...]struct {
 	size   int
 }{
 	{0x600, OffsetSharpening, 2}, {0x700, OffsetClarity, 2},
-	{0x800, OffsetGrainAmount, 2}, {0x1400, OffsetGrainSize, 2},
 	{0x1600, OffsetMidRangeSharpening, 2}, {0x1900, OffsetContrast, 2},
 	{0x1a00, OffsetHighlights, 2}, {0x1b00, OffsetShadows, 2},
 	{0x1c00, OffsetWhiteLevel, 2}, {0x1d00, OffsetBlackLevel, 2},
@@ -162,7 +161,6 @@ func (tagged *taggedControls) storeControls(data, before, after []byte) error {
 
 func writeControls(data []byte, params *np3Parameters) {
 	writeBasicAdjustments(data, params)
-	writeEffects(data, params)
 	writeAdvancedAdjustments(data, params)
 	writeColorBlender(data, params)
 	writeColorGrading(data, params)

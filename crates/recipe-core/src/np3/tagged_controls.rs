@@ -6,11 +6,9 @@ use crate::models::UniversalRecipe;
 use std::{collections::BTreeMap, ops::Range};
 
 /// Tag, standard position and value size.
-const FIELDS: [(u32, usize, usize); 13] = [
+const FIELDS: [(u32, usize, usize); 11] = [
     (0x600, SHARPENING, 2),
     (0x700, CLARITY, 2),
-    (0x800, GRAIN_AMOUNT, 2),
-    (0x1400, GRAIN_SIZE, 2),
     (0x1600, MID_RANGE_SHARPENING, 2),
     (0x1900, CONTRAST, 2),
     (0x1a00, HIGHLIGHTS, 2),

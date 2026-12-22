@@ -42,6 +42,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - NP3 description edits are kept when a file has extra records or an older fixed-position comment. Names come from the name record in every file size, without control characters.
 - XMP settings, curves and names count only inside RDF containers. Plain-text descriptions are read, the last name or description wins, and an XMP without an `rdf:Description` is an error.
 - XMP numbers must be decimal. The Go parser no longer accepts forms such as `0x1p0`.
+- NP3 contrast and Quick Sharp records are no longer read as Lightroom film grain. NP3 files made by a few early Recipe builds stored grain in those records; it is no longer read back.
 - NP3 files without a tone curve are read and saved by record tag, so an unknown record no longer shifts the settings after it. A control record of the wrong size is an error, as it already was in files with a curve.
 - XMP settings can be elements as well as attributes, and can be spread over several `rdf:Description` blocks. The last value of a repeated setting wins, also for tone curves. Only names in the Camera Raw namespace count, whatever its prefix; settings without a prefix are ignored.
 - XMP names and descriptions in several languages use the `x-default` text.

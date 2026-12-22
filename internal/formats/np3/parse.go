@@ -209,12 +209,10 @@ type np3Parameters struct {
 	name string
 
 	// Basic Adjustments (exact offset extraction)
-	sharpening  float64 // Offset 82, Scaled4 encoding: -3.0 to +9.0
-	clarity     float64 // Offset 92, Scaled4 encoding: -5.0 to +5.0
-	grainAmount float64 // Offset 102, Scaled4 encoding: 0-32 (approx)
+	sharpening float64 // Offset 82, Scaled4 encoding: -3.0 to +9.0
+	clarity    float64 // Offset 92, Scaled4 encoding: -5.0 to +5.0
 
 	// Advanced Adjustments (exact offset extraction)
-	grainSize          int     // Offset 222, Signed8 encoding: 0-2 (enum)
 	midRangeSharpening float64 // Offset 242, Scaled4 encoding: -5.0 to +5.0
 	contrast           int     // Offset 272, Signed8 encoding: -100 to +100
 	highlights         int     // Offset 282, Signed8 encoding: -100 to +100
@@ -420,7 +418,6 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	// NEW: Exact offset-based extraction (Phase 2 enhancement)
 	// Try exact extraction first for all parameters with known offsets
 	extractBasicAdjustments(controls, params)
-	extractEffects(controls, params)
 	extractAdvancedAdjustments(controls, params)
 	extractColorBlender(controls, params)
 	extractColorGrading(controls, params)
@@ -719,50 +716,6 @@ func extractBasicAdjustments(data []byte, params *np3Parameters) {
 	// Clarity (offset 92, Scaled4 encoding)
 	if ValidateOffset(OffsetClarity) && len(data) > OffsetClarity {
 		params.clarity = DecodeScaled4(data[OffsetClarity])
-	}
-}
-
-// extractEffects reads film grain parameters.
-// NOTE: NP3 Picture Controls don't actually support grain - these offsets often contain
-// uninitialized garbage bytes (0xFF). We detect 0xFF specifically as "not set"
-// since it's a common uninitialized byte pattern that would decode to invalid max values.
-func extractEffects(data []byte, params *np3Parameters) {
-	// Grain Amount (offset 102, Scaled4)
-	// 0xFF (255) is treated as "uninitialized" = no grain
-	// This decodes to 31.75 which then scales to 100 - but NP3 Picture Controls don't support grain
-	if ValidateOffset(OffsetGrainAmount) && len(data) > OffsetGrainAmount {
-		rawByte := data[OffsetGrainAmount]
-		if rawByte == 0xFF {
-			// Uninitialized - no grain
-			params.grainAmount = 0
-		} else {
-			decoded := DecodeScaled4(rawByte)
-			// Valid range is 0 to ~32 (from 0x80 to 0xFF range)
-			// Negative values indicate garbage data
-			if decoded < 0 {
-				params.grainAmount = 0
-			} else {
-				params.grainAmount = decoded
-			}
-		}
-	}
-
-	// Grain Size (offset 222, Signed8)
-	// 0xFF decodes to 127 which is out of valid enum range (0, 1, 2)
-	if ValidateOffset(OffsetGrainSize) && len(data) > OffsetGrainSize {
-		rawByte := data[OffsetGrainSize]
-		if rawByte == 0xFF {
-			params.grainSize = 0
-		} else {
-			decoded := DecodeSigned8(rawByte)
-			// Valid values: 0 (off), 1 (large), 2 (small)
-			// Values outside this range indicate garbage
-			if decoded < 0 || decoded > 2 {
-				params.grainSize = 0
-			} else {
-				params.grainSize = decoded
-			}
-		}
 	}
 }
 
@@ -1417,44 +1370,6 @@ func buildRecipe(params *np3Parameters) (*models.UniversalRecipe, error) {
 	// Clarity: Map -5.0 to +5.0 → -100 to +100
 	// Phase 2: Always set since we use exact offsets (0 is a valid neutral value)
 	builder.WithClarity(int(params.clarity * 20))
-
-	// Grain Amount: Map 0-31.75 → 0-100 (UniversalRecipe)
-	// Scaling factor: 100 / 31.75 ≈ 3.15
-	// But let's check if 127 (0xFF) is actually "Max" in a linear way.
-	// If 0xFF is max, and 0x80 is 0.
-	// Let's assume linear mapping for now.
-	grainAmount := int(params.grainAmount * 3.15)
-	if grainAmount < 0 {
-		grainAmount = 0
-	}
-	if grainAmount > 100 {
-		grainAmount = 100
-	}
-	builder.WithGrainAmount(grainAmount)
-
-	// Grain Size: Map enum
-	// 1 = Large, 2 = Small
-	// UniversalRecipe uses 1=Large, 2=Small? No, UniversalRecipe usually uses 0-100.
-	// But recipe.go says "GrainSize int".
-	// Implementation Plan said: "XMP > 60 -> Large (1), XMP < 40 -> Small (2)".
-	// So UniversalRecipe should probably store the enum value 1 or 2 if we want to preserve it exactly,
-	// OR store a representative value like 80 (Large) and 20 (Small).
-	// The `recipe.go` comment says "Grain size: 0-100".
-	// So I should map:
-	// NP3 1 (Large) -> 80
-	// NP3 2 (Small) -> 20
-	// NP3 0 (Off/Default) -> 0
-	// Wait, "Grain Test.NP3" (Large) had value 1. "Grain Test v3.NP3" (Small) had value 2.
-	// So 1=Large, 2=Small.
-	// I'll map 1 -> 75 (Large), 2 -> 25 (Small).
-	switch params.grainSize {
-	case 1:
-		builder.WithGrainSize(75) // Large
-	case 2:
-		builder.WithGrainSize(25) // Small
-	default:
-		builder.WithGrainSize(0)
-	}
 
 	// Mid-Range Sharpening: Direct mapping
 	// Phase 2: Always set since we use exact offsets (0 is a valid neutral value)
