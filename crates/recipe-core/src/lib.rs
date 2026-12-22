@@ -8,6 +8,7 @@ pub use converter::{
     ConvertOptions, convert_with_options, convert_with_options_report, generate_v5,
     generate_v5_from_canonical_xmp,
 };
+pub mod inspect;
 pub mod wire;
 pub use models::UniversalRecipe;
 pub mod utils;

@@ -1,0 +1,17 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+ <rdf:Description rdf:about="uuid:preset" crs:Vibrance="4">
+  <crs:Exposure2012 rdf:parseType="Resource"><rdf:value>1</rdf:value><rdf:value>2</rdf:value></crs:Exposure2012>
+  <crs:Temperature>&#000000000053;5&#x0000000000000000030;0</crs:Temperature>
+  <crs:Name><rdf:Alt><rdf:li xml:lang="fr">FR</rdf:li><rdf:li rdf:parseType="Resource"><rdf:value xml:lang="x-default">EN</rdf:value></rdf:li></rdf:Alt></crs:Name>
+  <crs:Group><rdf:Alt><rdf:li xml:lang="fr">FR</rdf:li><rdf:li><rdf:Description xml:lang="x-default"><rdf:value>EN</rdf:value></rdf:Description></rdf:li></rdf:Alt></crs:Group>
+  <crs:Description><rdf:Alt><rdf:li>first</rdf:li><rdf:li xml:lang="x-default" rdf:parseType="Resource"><rdf:value>a</rdf:value><rdf:value>b</rdf:value></rdf:li></rdf:Alt></crs:Description>
+  <crs:Look rdf:nodeID="L"/>
+  <crs:FutureShared rdf:resource="#shared"/>
+  <crs:FutureNode rdf:nodeID="N"/>
+ </rdf:Description>
+ <rdf:Description rdf:nodeID="L" crs:Name="Profile" crs:Exposure2012="2" crs:Contrast2012="9"/>
+ <rdf:Description rdf:about="#shared" crs:Shadows2012="3"/>
+ <rdf:Description rdf:ID="shared" crs:Whites2012="4"/>
+ <rdf:Description rdf:nodeID="N" xmlns:o="http://example.com/other/" o:Note="not listed"/>
+ <rdf:Description rdf:about="uuid:preset" crs:Blacks2012="-6"/>
+</rdf:RDF>
