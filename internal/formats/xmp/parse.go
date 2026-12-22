@@ -23,6 +23,7 @@ package xmp
 
 import (
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -295,6 +296,9 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	}
 
 	// Extract and convert parameters from strings to appropriate types
+	if !doc.RDF.Settings.found {
+		return nil, &ConversionError{Operation: "parse", Format: "xmp", Cause: errors.New("missing rdf:Description")}
+	}
 	params, err := extractParameters(&doc.RDF.Settings.Description)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters

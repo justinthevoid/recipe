@@ -40,7 +40,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - NP3 files whose records are followed only by zeros no longer get guessed values. A neutral preset reads as neutral instead of gaining contrast and saturation, and older 1072-byte Recipe files no longer gain an all-black tone curve. Guessing remains for files without tagged records.
 - Saving an NP3 without edits always returns the same file, and an edit changes only the bytes of the edited settings. An edit with no known place in the file is refused instead of being dropped or written over other data.
 - NP3 description edits are kept when a file has extra records or an older fixed-position comment. Names come from the name record in every file size, without control characters.
-- XMP settings, curves and names count only inside RDF containers. Plain-text descriptions are read, and the last name or description wins.
+- XMP settings, curves and names count only inside RDF containers. Plain-text descriptions are read, the last name or description wins, and an XMP without an `rdf:Description` is an error in the Go version too.
 - Control characters in a name can no longer make an XMP file unreadable.
 - XMP numbers must be decimal. The Go parser no longer accepts forms such as `0x1p0`.
 - NP3 contrast and Quick Sharp records are no longer read as Lightroom film grain. NP3 files made by a few early Recipe builds stored grain in those records; it is no longer read back.

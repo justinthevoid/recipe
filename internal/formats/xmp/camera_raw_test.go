@@ -156,13 +156,9 @@ func TestOnlyRDFContainersCount(t *testing.T) {
 	if r.Contrast != 12 || r.Shadows != 0 || r.Name != "Mine" || len(r.PointCurve) != 2 || r.PointCurve[0].Output != 9 || len(r.PointCurveRed) != 0 {
 		t.Fatalf("%+v", r)
 	}
-	// A preset without any settings is neutral.
 	for _, body := range []string{"", `<o:Description crs:Contrast2012="12"/>`} {
-		if r := mustParse(t, body); r.Contrast != 0 {
-			t.Errorf("%q: %+v", body, r)
-		}
-		if _, err := ParseWithOptions(document(body), ParseOptions{CanonicalColorGrading: true}); err == nil {
-			t.Errorf("%q accepted for canonical grading", body)
+		if _, err := Parse(document(body)); err == nil || err.Error() != "parse xmp: missing rdf:Description" {
+			t.Errorf("%q: %v", body, err)
 		}
 	}
 }

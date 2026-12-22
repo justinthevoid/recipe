@@ -17,7 +17,10 @@ type packet struct {
 // settings reads one rdf:Description at a time. RDF lets a setting be written
 // as an attribute or an element, under any prefix bound to the Camera Raw
 // namespace, and spread over several blocks. The last value of a setting wins.
-type settings struct{ Description }
+type settings struct {
+	Description
+	found bool
+}
 
 // settingFields maps a Camera Raw setting to its field in Description.
 var settingFields = func() map[string]int {
@@ -53,6 +56,7 @@ func (s *settings) setText(name, value string) {
 }
 
 func (s *settings) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	s.found = true
 	for _, attr := range start.Attr {
 		if attr.Name.Space == nsCameraRaw {
 			s.set(attr.Name.Local, attr.Value)

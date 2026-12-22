@@ -524,10 +524,10 @@ fn only_rdf_containers_count() {
     assert_eq!((r.point_curve.len(), r.point_curve[0].output), (2, 9));
     assert!(r.point_curve_red.is_empty());
     for body in ["", r#"<o:Description crs:Contrast2012="12"/>"#] {
-        // A preset without any settings is neutral.
-        assert_eq!(parse(body).unwrap().contrast, 0);
-        let canonical = xmp::parse_with_options(document(body).as_bytes(), true);
-        assert!(canonical.is_err());
+        assert_eq!(
+            parse(body).unwrap_err(),
+            "parse xmp: missing rdf:Description"
+        );
     }
 }
 

@@ -51,7 +51,7 @@ var allowedChanges = map[string]struct{ results, reason string }{
 	"cmd/goldengen/testdata/old-comment.np3":      {"settings np3 xmp", synthetic + "the same, with an older comment"},
 	"cmd/goldengen/testdata/camera-raw-forms.xmp": {"settings np3 xmp", synthetic + "settings written as elements were lost"},
 	"cmd/goldengen/testdata/rdf-containers.xmp":   {"settings np3 xmp", synthetic + "containers outside RDF were read"},
-	"cmd/goldengen/testdata/no-description.xmp":   {"settings np3 xmp", synthetic + "the same, without an rdf:Description"},
+	"cmd/goldengen/testdata/no-description.xmp":   {"settings np3 xmp", synthetic + "the same, and nothing else is there. The website refused files without settings already"},
 	"cmd/goldengen/testdata/nonfinite.xmp":        {"settings np3 xmp", synthetic + "NaN is refused"},
 	"cmd/goldengen/testdata/hex-number.xmp":       {"settings np3 xmp", synthetic + "hexadecimal numbers are refused, as Rust always did"},
 	"cmd/goldengen/testdata/negative-nan.xmp":     {"settings np3 xmp", synthetic + "refused before too, with another message"},

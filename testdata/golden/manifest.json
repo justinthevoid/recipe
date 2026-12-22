@@ -841,41 +841,7 @@
         "path": "cmd/goldengen/testdata/no-description.xmp",
         "sha256": "ce2826e18f58b4e47d031710181d88e6903a249507a63728b8b5e3a033a22e95"
       },
-      "model": {
-        "path": "testdata/golden/cmd/goldengen/testdata/no-description.xmp.json",
-        "sha256": "d048a7f7591be283e86f81c1caccb297ae1e1448da60c8c234951a507a44ad88"
-      },
-      "roundtrip": {
-        "path": "testdata/golden/cmd/goldengen/testdata/no-description.xmp.roundtrip.xmp",
-        "sha256": "6c66cf6dbfc85616c26f797db90c9eb0ef35c3fe15ad21fd520e48f8a49afec7"
-      },
-      "converted": {
-        "path": "testdata/golden/cmd/goldengen/testdata/no-description.xmp.converted.np3",
-        "sha256": "24ed26bc6b74d5e79f72ec3da21a14f0bee783889815a95a81412751d86954c9"
-      },
-      "variants": {
-        "canonical-import": {
-          "error": "parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container"
-        },
-        "enhanced": {
-          "sha256": "ee5bc44d5ea32c063966617b72a56ba2e51ad25ab8304c9bf9556742b5be2969"
-        },
-        "flatten": {
-          "output": {
-            "path": "testdata/golden/cmd/goldengen/testdata/no-description.xmp.converted.np3",
-            "sha256": "24ed26bc6b74d5e79f72ec3da21a14f0bee783889815a95a81412751d86954c9"
-          }
-        },
-        "lut": {
-          "sha256": "7a349089505d1e9db95c03ff0aacc477f6b8fa9935193a5071f7a03e561b8181"
-        },
-        "preview": {
-          "sha256": "4796af860e3174789312a5ad4cbc4e74b363b5e4fc44c2fa502dcf189fd2b651"
-        },
-        "profile": {
-          "sha256": "b04710325ffd3b874f95a552edf74749a99b462b09b0392e444c7ed5d6cc6acb"
-        }
-      }
+      "error": "parse xmp: missing rdf:Description"
     },
     {
       "input": {

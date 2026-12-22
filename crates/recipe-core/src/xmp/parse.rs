@@ -167,6 +167,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         settings.add(block);
         desc = Some(block);
     }
+    let desc = desc.ok_or("parse xmp: missing rdf:Description")?;
     let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| {
         match value {
@@ -192,9 +193,9 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             .descendants()
             .filter(|n| n.has_tag_name("Description"))
             .count();
-        let desc = desc
-            .filter(|_| root.has_tag_name((META, "xmpmeta")) && descriptions == 1)
-            .ok_or("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container")?;
+        if !root.has_tag_name((META, "xmpmeta")) || descriptions != 1 {
+            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
+        }
         for field in [
             "SplitToningHighlightHue",
             "ColorGradeHighlightHue",
