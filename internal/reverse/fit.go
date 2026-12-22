@@ -307,7 +307,13 @@ func (s span) move(h *matrix, b vector) vector {
 		bound = max(bound, math.Abs(b[i]/scale[i]))
 	}
 	for i := s.lo; i < s.hi; i++ {
-		b[i] /= -bound
+		// The limiting axis is exactly one scale length. Dividing through
+		// again can move half-integer line trials by one ulp.
+		if bound > 1 && math.Abs(b[i]/scale[i]) == bound {
+			b[i] = math.Copysign(scale[i], -b[i])
+		} else {
+			b[i] /= -bound
+		}
 	}
 	return b
 }

@@ -244,3 +244,13 @@ func BenchmarkSyntheticReverse(b *testing.B) {
 		}
 	})
 }
+
+func TestExactLimitingAxis(t *testing.T) {
+	var h matrix
+	h[3][3] = 1
+	var b vector
+	b[3] = 42.04
+	if got := (span{3, 4}).move(&h, b)[3]; got != -42 {
+		t.Fatalf("bounded step %.17g shifts a half-integer trial", got)
+	}
+}
