@@ -586,6 +586,9 @@ fn packet(
         extra.global = [kelvin, tint, lens, blend, h, s, l];
         // V5-only settings. Preserve the v3 parser's acceptance of unknown fields.
         extra.emulator = (|| {
+            if s != 0 || l != 0 {
+                return Err("reverse v5 does not support global color grading".into());
+            }
             let mut out = [0.25, 0.5, 0.75, 0., 0., 0., 1., 0.];
             for (i, k) in [
                 "ParametricShadowSplit",
@@ -623,6 +626,14 @@ fn packet(
                     _ if v != 0. => out[4] = 1.,
                     _ => (),
                 }
+            }
+            // Preserve the trained mixer proxy only when the switch is absent.
+            if let Some(raw) = settings.values.get("ConvertToGrayscale") {
+                out[4] = match raw.trim().to_ascii_lowercase().as_str() {
+                    "true" | "1" => 1.,
+                    "false" | "0" => 0.,
+                    _ => return Err("invalid ConvertToGrayscale".into()),
+                };
             }
             Ok(out)
         })();

@@ -105,11 +105,17 @@ if (!process.argv.includes("--v5-only")) {
       assert.equal(await compare("card validation", "convert", src, from, "np3", flatten, false, engine), undefined);
     }
   }
+  const v5Start = performance.now();
   for (let i = 0; i < 3; i++) {
     const src = readFileSync(join(dir, "v5-" + i + ".xmp"));
     const result = await compare("reverse v5 " + i, "convert", src, "", "np3", false, false, "v5", v5Model);
     assert(result?.bytes.length > 0);
   }
+  for (const field of ["ColorGradeGlobalSat", "ColorGradeGlobalLum"]) {
+    const src = gradingPacket(`crs:${field}="10"`);
+    assert.equal(await compare(field, "convert", src, "", "np3", false, false, "v5", v5Model), undefined);
+  }
+  log("Reverse v5 synthetic cards and grading checks:", Math.round(performance.now() - v5Start), "ms");
   for (const [engine, model] of [["v5", undefined], ["v5", mini], ["v3", v5Model], ["v5", v5Model.subarray(1)]]) {
     assert.equal(await compare("v5 refusal", "convert", reverseSample, "", "np3", false, false, engine, model), undefined);
   }

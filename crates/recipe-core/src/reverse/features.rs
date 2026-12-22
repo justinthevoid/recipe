@@ -397,6 +397,43 @@ mod tests {
     }
 
     #[test]
+    fn v5_monochrome() {
+        for (attrs, want) in [
+            (r#"crs:ConvertToGrayscale="True""#, 1.),
+            (r#"crs:ConvertToGrayscale="1" crs:GrayMixerRed="0""#, 1.),
+            (
+                r#"crs:ConvertToGrayscale="False" crs:GrayMixerBlue="-12""#,
+                0.,
+            ),
+            (r#"crs:GrayMixerBlue="-12""#, 1.),
+            (r#"crs:GrayMixerBlue="0""#, 0.),
+        ] {
+            let f = Features::parse(&packet(attrs)).unwrap();
+            assert_eq!(f.emulator_input().unwrap()[65], want, "{attrs}");
+        }
+    }
+
+    #[test]
+    fn v5_unsupported_settings() {
+        let global = Some("reverse v5 does not support global color grading");
+        for (attrs, want) in [
+            (
+                r#"crs:ColorGradeGlobalHue="80" crs:ColorGradeGlobalSat="0""#,
+                None,
+            ),
+            (r#"crs:ColorGradeGlobalSat="20""#, global),
+            (r#"crs:ColorGradeGlobalLum="-5""#, global),
+            (
+                r#"crs:ConvertToGrayscale="unknown""#,
+                Some("invalid ConvertToGrayscale"),
+            ),
+        ] {
+            let f = Features::parse(&packet(attrs)).expect("v3 should still accept these settings");
+            assert_eq!(f.emulator_input().err().as_deref(), want, "{attrs}");
+        }
+    }
+
+    #[test]
     fn reject_grading_before_transfer_or_fixed_point_math() {
         for n in [101, 516222, i32::MAX as i64, i64::MAX, i64::MIN, -101] {
             let data = packet(&format!(

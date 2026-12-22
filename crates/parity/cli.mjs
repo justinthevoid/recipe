@@ -87,6 +87,7 @@ if (!process.argv.includes("--v5-only")) {
   }
   const v5Model = syntheticV5();
   for (const dir of dirs) writeFileSync(join(dir, "v5.bin"), v5Model);
+  const v5Start = performance.now();
   for (let i = 0; i < 3; i++) {
     const src = join(reverseDir, "v5-" + i + ".xmp");
     const outputDir = "reverse-v5-" + i;
@@ -97,6 +98,7 @@ if (!process.argv.includes("--v5-only")) {
     check("reverse v5 refusal", ["convert", "sample.xmp", "--to", "np3", "--engine", "v5", "--json", ...flags],
       {status: 1, stdout:true});
   }
+  console.log("Reverse v5 synthetic cards and refusals:", Math.round(performance.now() - v5Start), "ms");
   const card = ["convert", "sample.xmp", "--to", "np3", "--engine", "v3"];
   for (const [id, model, flags] of [
     ["mini", "mini.bin", []], ["full", join(root, "models/reverse-v3.bin"), ["--json"]],

@@ -44,6 +44,18 @@ network contribute equal weights. With a fixed temperature, only the first
 four contribute. The legacy network has no as-shot gain input. The model
 cannot reproduce image-dependent masks or arbitrary embedded Look tables.
 
+The networks learned one monochrome flag from the presence of nonzero
+`GrayMixer*` adjustments. Reverse v5 maps an explicit `ConvertToGrayscale`
+switch to that flag, so a neutral mixer can still select monochrome and
+a disabled switch keeps the look in color. When the switch is absent,
+v5 uses the original mixer rule. Individual mixer strengths are not
+model inputs.
+
+The trained grading inputs cover shadows, midtones and highlights only.
+Reverse v5 rejects nonzero `ColorGradeGlobalSat` or `ColorGradeGlobalLum`
+because the target would omit that adjustment. Global hue alone has
+no effect at zero saturation. Use reverse v3 for active global grading.
+
 After averaging, subtract the neutral Clarity response for the preset
 and clip each channel to [0,1]. Fit the NP3 on this chart with the
 [inverse search](#inverse-fit) shared with v3. The starting controls come
@@ -109,7 +121,7 @@ zero. An omitted process version uses the modern process flag.
 | 18–24 | Parametric shadows, darks, lights, highlights, then splits (default .25, .5, .75) |
 | 25–33 | Shadows, midtones, highlights, each (chroma cos θ, chroma sin θ, luminance) |
 | 34–57 | Eight hue bands per axis in v3 order |
-| 58–66 | Saturation, vibrance, balance, blending, post-crop vignette, lens vignette, shadow tint, nonzero gray mixer flag, grain |
+| 58–66 | Saturation, vibrance, balance, blending, post-crop vignette, lens vignette, shadow tint, monochrome flag, grain |
 | 67–73 | Four profile flags in v3 order, process below 8, process at least 14, lens profile enable |
 | 74–1101 | Master, red, green, blue PCHIP displacements from identity, 257 samples each including both endpoints |
 
