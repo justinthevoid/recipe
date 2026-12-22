@@ -207,6 +207,16 @@ fn decode(s: &str) -> Result<UniversalRecipe, String> {
 pub fn generate(s: &str) -> Result<Vec<u8>, String> {
     np3::generate(&decode(s)?).map_err(|e| format!("NP3 generation failed: {e}"))
 }
+#[wasm_bindgen(js_name=generateV5)]
+pub fn generate_v5(s: &str) -> Result<Vec<u8>, String> {
+    recipe_core::generate_v5(&decode(s)?)
+}
+
+#[wasm_bindgen(js_name=generateV5FromCanonicalXMP)]
+pub fn generate_v5_from_canonical_xmp(input: &[u8]) -> Result<Vec<u8>, String> {
+    recipe_core::generate_v5_from_canonical_xmp(input)
+}
+
 #[wasm_bindgen(js_name=generateLUT)]
 pub fn generate_lut(s: &str, size: i32) -> Result<Vec<u8>, String> {
     let recipe = decode(s)?;

@@ -52,7 +52,48 @@ profile correction, lateral chromatic aberration correction and noise
 reduction (30 luminance, 25 color). It maps Clarity, sharpening and
 texture separately. Adobe preset import and rendering still need native
 verification. Use this option alone. Omitting it preserves the default
-conversion. The website uses the separate Rust engine.
+conversion. Both CLIs support `--engine v5`. The website continues to
+use the default engine.
+
+#### Export from an editable recipe
+
+These opt-in calls write a Flexible Color NP3 in memory, then convert
+those exact bytes to a v5 Look. Both WASM calls return a
+`Promise<Uint8Array>` containing the finished XMP.
+
+| Input | Go | Rust | WASM |
+| --- | --- | --- | --- |
+| UniversalRecipe | `converter.GenerateV5(r)` | `recipe_core::generate_v5(&r)` | `generateV5(JSON.stringify(recipe))` |
+| Canonical XMP bytes | `converter.GenerateV5FromCanonicalXMP(data)` | `recipe_core::generate_v5_from_canonical_xmp(data)` | `generateV5FromCanonicalXMP(bytes)` |
+| NP3 bytes | `converter.ConvertWithOptions` with `EngineV5` | `convert_with_options` with `engine: "v5"` | `convert(bytes, "np3", "xmp", false, false, "v5")` |
+
+Canonical XMP must include all four `SplitToning` shadow and highlight
+hue and saturation attributes, even when zero. Conflicting legacy aliases
+are rejected. For recipe JSON with three grading wheels, set
+`xmpCanonicalColorGrading: true` and supply `colorGrading` to preserve
+luminance and hue when chroma is zero. Use recipe JSON to supply
+`midRangeSharpening` directly. Canonical XMP has no equivalent field and
+its `Texture` value does not set Nikon Mid-Range Sharpening.
+
+Keep the editable source. The calls return bytes or an error and do
+not report individual field losses. The NP3 step has these limits.
+
+- **Omitted** — Exposure, absolute Temperature and Tint, Texture, grain,
+  vignette, sharpening radius/detail/masking, the Adobe profile name,
+  parametric curve controls and splits, individual RGB curves and curve
+  saturation refinement. Output white balance is As Shot. Output Texture
+  comes from Mid-Range Sharpening. Extra metadata and the NP3 description
+  do not appear in the Look.
+- **Approximated** — Vibrance changes saturation, Dehaze changes contrast
+  and blacks, incremental temperature/tint change grading, and camera
+  calibration primaries change the Color Blender. Independent split toning
+  shares the shadow and highlight wheels.
+- **Quantized** — The writer limits the name to 19 UTF-8 bytes and stores
+  sharpening, Clarity and Mid-Range Sharpening in quarter steps. A custom
+  master curve has at most 20 graph points and replaces Contrast,
+  Highlights, Shadows, Whites, Blacks and the Dehaze approximation.
+  The model projects its 257 stored samples to at most eight points.
+  A full linear diagonal keeps the tone sliders.
 
 ### Tone curve options (NP3 ↔ XMP)
 

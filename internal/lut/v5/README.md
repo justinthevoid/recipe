@@ -35,5 +35,9 @@ prefers fewer points. A fused operation or a different transcendental
 implementation can move a quantization boundary. Compare decoded nodes
 and the 65³ test grid first. The table ID covers the uncompressed typed
 stream, so one code changes the ID and Look UUID. Identical streams may
-still produce different zlib bytes or XML escaping. A byte-for-byte Rust
-port will also need the same compressor, Base85 encoding and XML layout.
+still produce different zlib bytes or XML escaping. Rust uses the port
+of Go's compressor and the same Base85 alphabet.
+The v5 table attribute must contain literal Base85, including apostrophes
+inside its double quotes. Check the bytes before XML parsing, since a
+parser would expand character references and hide a transport difference.
+Other attributes, including the preset name, keep normal XML escaping.

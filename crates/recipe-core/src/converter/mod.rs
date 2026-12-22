@@ -18,6 +18,27 @@ pub struct ConvertOptions<'a> {
     pub xmp_lens_profile_enable: Option<bool>,
 }
 
+/// Export a recipe through the existing Flexible Color writer. The Look
+/// reflects NP3 precision, field omissions and master-curve priority.
+pub fn generate_v5(recipe: &UniversalRecipe) -> Result<Vec<u8>, String> {
+    let data = np3::generate(recipe).map_err(|e| format!("generate np3: {e}"))?;
+    convert_with_options(
+        &data,
+        Format::Np3,
+        Format::Xmp,
+        ConvertOptions {
+            engine: "v5",
+            ..Default::default()
+        },
+    )
+}
+
+/// Use strict canonical grading, including explicit zero-valued wheels.
+pub fn generate_v5_from_canonical_xmp(input: &[u8]) -> Result<Vec<u8>, String> {
+    let recipe = xmp::parse_with_options(input, true).map_err(|e| format!("parse xmp: {e}"))?;
+    generate_v5(&recipe)
+}
+
 pub fn convert_with_options(
     input: &[u8],
     from: Format,

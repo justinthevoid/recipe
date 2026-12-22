@@ -12,7 +12,7 @@ const events = new EventTarget();
 globalThis.dispatchEvent = events.dispatchEvent.bind(events);
 let ready = 0;
 events.addEventListener("wasmReady", () => ready++);
-const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateLUT", "getVersion"];
+const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "getVersion"];
 const snapshot = () => Object.fromEntries(methods.map(k => [k, globalThis[k]]));
 
 // The Go JS runtime writes its own timestamped logs via console.log.
@@ -40,7 +40,7 @@ async function call(api, key, args) {
   assert.equal(result instanceof Promise, key !== "getVersion", key);
   try {
     const value = await result;
-    if (["generate", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
+    if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
     else assert.equal(typeof value, "string");
     return { value, warnings: [...warnings] };
   } catch (error) {
@@ -84,6 +84,31 @@ for (const fixture of v5) {
     assert.equal(createHash("sha256").update(bytes).digest("hex"), fixture.variants[engine].sha256, path + " " + engine);
     if (engine === "v5") forward.push(args);
   }
+}
+// Studio's editable recipe and its canonical XMP must take the writer path.
+// The shared canonical fixture includes a curve, an explicit zero-chroma
+// shadow with luminance, an XML metacharacter and a long name.
+const canonical = Uint8Array.from(input(fixtures.find(f => f.input.path === "cmd/goldengen/testdata/canonical.xmp")));
+const direct = await compare("canonical", "generateV5FromCanonicalXMP", canonical);
+assert(direct?.length > 0);
+const parsed = await compare("canonical", "extractFullRecipe", canonical, "xmp");
+const fromRecipe = await compare("canonical", "generateV5", parsed);
+assert(Buffer.from(direct).equals(fromRecipe));
+for (const recipe of [parsed, JSON.stringify({
+  name: "Studio <A> & B", contrast: 12, clarity: -17, exposure: 1.5,
+  orange: {hue: 8, luminance: -6}, texture: 55, grainAmount: 33,
+})]) {
+  const np3 = await compare("studio", "generate", recipe);
+  const expected = await compare("studio", "convert", np3, "np3", "xmp", false, false, "v5");
+  const actual = await compare("studio", "generateV5", recipe);
+  assert(expected?.length > 0 && Buffer.from(expected).equals(actual));
+}
+for (const bad of ["{", "[]", '{"xmpCanonicalColorGrading":true}', '{"description":"bad\\u0000value"}']) {
+  assert.equal(await compare("bad recipe", "generateV5", bad), undefined);
+}
+const incomplete = new TextEncoder().encode(new TextDecoder().decode(canonical).replace('crs:SplitToningShadowSaturation="0"', ""));
+for (const bad of [incomplete, new Uint8Array(), "bad type"]) {
+  assert.equal(await compare("bad canonical", "generateV5FromCanonicalXMP", bad), undefined);
 }
 const scoped = process.argv.includes("--v5-only");
 const sample = scoped ? forward[0][0] : Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
