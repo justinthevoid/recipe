@@ -40,7 +40,9 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - NP3 files whose records are followed only by zeros no longer get guessed values. A neutral preset reads as neutral instead of gaining contrast and saturation, and older 1072-byte Recipe files no longer gain an all-black tone curve. Guessing remains for files without tagged records.
 - Saving an NP3 without edits always returns the same file, and an edit changes only the bytes of the edited settings. An edit with no known place in the file is refused instead of being dropped or written over other data. That includes a new tone curve and settings NP3 does not have, such as exposure.
 - A new name of up to 19 plain characters is saved into an existing NP3 file. It used to be ignored in files without a tone curve.
-- A color grading wheel with zero chroma keeps its hue and brightness when another part of it is edited.
+- A color grading wheel with zero chroma keeps its hue and brightness when another part of it is edited. An edited wheel is saved with a standard hue, which the v5 engine needs.
+- The Rust version, which the website uses, writes the same NP3 bytes as Go for incremental temperature and tint. Some hues and chromas were off by one step. Out-of-range grading values are limited the same way in both.
+- An XMP with elements nested more than 256 levels deep is an error. It could crash the Rust version.
 - NP3 description edits are kept when a file has missing or extra records or an older fixed-position comment, and never replace an unknown record. Names come from the name record in every file size, without control characters.
 - XMP settings, curves and names count only inside RDF containers. Plain-text descriptions are read, the last name or description wins, and an XMP without an `rdf:Description` is an error in the Go version too.
 - Control characters in a name can no longer make an XMP file unreadable.
@@ -48,7 +50,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - XMP numbers must be decimal. The Go parser no longer accepts forms such as `0x1p0`.
 - NP3 contrast and Quick Sharp records are no longer read as Lightroom film grain. NP3 files made by a few early Recipe builds stored grain in those records; it is no longer read back.
 - NP3 files without a tone curve are read and saved by record tag, so an unknown record no longer shifts the settings after it. A control record of the wrong size is an error, as it already was in files with a curve.
-- XMP settings can be elements as well as attributes, and can be spread over several `rdf:Description` blocks. The last value of a repeated setting wins, also for tone curves. Only names in the Camera Raw namespace count, whatever its prefix; settings without a prefix are ignored. Settings that belong to a look, but are written as a block of their own, are not taken for the preset's. A value with notes beside it (`rdf:value`) is read.
+- XMP settings can be elements as well as attributes, and can be spread over several `rdf:Description` blocks. The last value of a repeated setting wins, also for tone curves. Only names in the Camera Raw namespace count, whatever its prefix; settings without a prefix are ignored. Settings in a block of their own that another property refers to, such as a look, are not taken for the preset's. A value with notes beside it (`rdf:value`) is read.
 - XMP names and descriptions in several languages use the `x-default` text.
 - XMP numbers that are not finite are rejected. A midtone grading hue outside 0 to 360 is limited when an XMP is written, as it already was for NP3.
 

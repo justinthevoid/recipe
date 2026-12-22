@@ -1,4 +1,4 @@
-use super::{CRS, META, RDF, validate};
+use super::{CRS, META, RDF};
 use crate::models::{
     COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
     UniversalRecipe,
@@ -221,6 +221,7 @@ fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
         .filter_map(|a| match a.name() {
             "resource" | "about" => Some(a.value().to_owned()),
             "ID" => Some(format!("#{}", a.value())),
+            "nodeID" => Some(format!("_:{}", a.value())),
             _ => None,
         })
         .collect()
@@ -230,10 +231,23 @@ fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
 /// inside a look, and not the preset's own settings. An empty rdf:about is the
 /// file itself.
 fn is_shared(block: Node<'_, '_>, described: &[String]) -> bool {
-    block.attribute((RDF, "nodeID")).is_some()
-        || (block.attribute((RDF, "about")))
-            .is_some_and(|about| !about.is_empty() && described.iter().any(|d| d == about))
-        || (block.attribute((RDF, "ID"))).is_some_and(|id| described.contains(&format!("#{id}")))
+    let names = [("about", ""), ("ID", "#"), ("nodeID", "_:")];
+    names.into_iter().any(|(kind, prefix)| {
+        let id = block
+            .attribute((RDF, kind))
+            .map(|id| format!("{prefix}{id}"));
+        id.is_some_and(|id| !id.is_empty() && described.contains(&id))
+    })
+}
+
+/// No writer comes near this. Some of the code here and in Go is recursive.
+const MAX_DEPTH: usize = 256;
+
+fn nested_too_deeply(doc: &Document<'_>) -> bool {
+    doc.descendants()
+        .filter(Node::is_element)
+        // The document itself is one of the ancestors.
+        .any(|n| n.first_element_child().is_none() && n.ancestors().nth(MAX_DEPTH + 1).is_some())
 }
 
 /// Read a whole number like Go's strconv.Atoi.
@@ -270,6 +284,11 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         }
     }
     let doc = Document::parse(xml).map_err(|e| e.to_string())?;
+    if nested_too_deeply(&doc) {
+        return Err(format!(
+            "parse xmp: elements are nested more than {MAX_DEPTH} levels deep"
+        ));
+    }
     let root = doc.root_element();
     if !root.has_tag_name("xmpmeta") {
         return Err("missing xmpmeta".into());
@@ -425,7 +444,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         }
         r.xmp_point_curve_refine_saturation = Some(value)
     }
-    validate(&r)?;
+    super::validate_settings(&r)?;
     if canonical {
         // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
@@ -503,5 +522,6 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         }
         r.xmp_canonical_color_grading = true;
     }
+    super::validate_white_balance(&r)?;
     Ok(r)
 }

@@ -1,5 +1,6 @@
 use super::native_tagged::{DESCRIPTION, GAMMA};
 use super::offsets::*;
+use crate::lut::go_math::{atan2, cos, sin};
 use crate::models::{
     ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint, UniversalRecipe,
 };
@@ -82,7 +83,7 @@ fn apply_white_balance(cg: &mut ColorGrading, temp: i64, tint: i64) {
     }
     let vector = |hue: i64, chroma: f64| {
         let rad = (hue as f64) * PI / 180.;
-        (chroma * rad.cos(), chroma * rad.sin())
+        (chroma * cos(rad), chroma * sin(rad))
     };
     for z in [&mut cg.highlights, &mut cg.midtone, &mut cg.shadows] {
         let (mut x, mut y) = vector(z.hue, z.chroma as f64);
@@ -96,7 +97,7 @@ fn apply_white_balance(cg: &mut ColorGrading, temp: i64, tint: i64) {
                 y += dy;
             }
         }
-        let mut hue = y.atan2(x) * 180. / PI;
+        let mut hue = atan2(y, x) * 180. / PI;
         if hue < 0. {
             hue += 360.
         }

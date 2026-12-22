@@ -1097,16 +1097,13 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 
 		// Update zone
 		zone.Hue = int(newHue)
-		zone.Chroma = int(newChroma)
+		zone.Chroma = int(min(newChroma, 100))
 
-		// Clamp Chroma to 0-100 (NP3 limit usually 100 for Signed8? No, Chroma is 0-100 unsigned usually)
+		// Chroma is limited to 0-100 (NP3 limit usually 100 for Signed8? No, Chroma is 0-100 unsigned usually)
 		// But in writeColorGrading, Chroma is EncodeSigned8 (-100..100).
 		// Wait, Color Grading Chroma is 0..100? Or -100..100?
 		// models.ColorGradingZone implies Hue, Chroma, Brightness.
 		// Usually Chroma is positive magnitude.
-		if zone.Chroma > 100 {
-			zone.Chroma = 100
-		}
 	}
 
 	// Ensure Blending is sufficient to make this visible if it wasn't already

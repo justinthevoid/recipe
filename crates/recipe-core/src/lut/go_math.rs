@@ -1,4 +1,5 @@
-//! Bounded positive powers for the cube axes, following Go math/pow.go
+//! Go's math functions, where one ulp can change a saved byte.
+//! Bounded positive powers for the cube axes follow Go math/pow.go
 //! and the amd64 log and FMA exponential evaluation order. One ulp can
 //! select a different blender at the inclusive 45-degree hue boundary.
 // Copyright 2009, 2010, 2011 The Go Authors. See GO-LICENSE.
@@ -90,45 +91,213 @@ pub(super) fn pow(x: f64, y: f64) -> f64 {
     if y < 0. { 1. / a } else { a }
 }
 
-// Go math/sin.go, derived from Cephes.
+// Go math/{sin,trig_reduce,atan,atan2}.go, derived from Cephes. The standard
+// library uses the platform's functions, which round some results differently.
 // Copyright 1984, 1987, 1989, 1992, 2000 by Stephen L. Moshier.
-// Only the first quadrant is needed for the blender's hue weights.
-pub(super) fn cos_quadrant(x: f64) -> f64 {
-    let (z, coefficients) = if x * std::f64::consts::FRAC_2_PI >= 0.5 {
-        let z = ((x - 2. * f64::from_bits(0x3fe921fb40000000))
-            - 2. * f64::from_bits(0x3e64442d00000000))
-            - 2. * f64::from_bits(0x3ce8469898cc5170);
-        (
-            z,
-            [
-                0x3de5d8fd1fd19ccd,
-                0xbe5ae5e5a9291f5d,
-                0x3ec71de3567d48a1,
-                0xbf2a01a019bfdf03,
-                0x3f8111111110f7d0,
-                0xbfc5555555555548,
-            ],
-        )
-    } else {
-        (
-            x,
-            [
-                0xbda8fa49a0861a9b,
-                0x3e21ee9d7b4e3f05,
-                0xbe927e4f7eac4bc6,
-                0x3efa01a019c844f5,
-                0xbf56c16c16c14f91,
-                0x3fa555555555554b,
-            ],
-        )
+fn polynomial(x: f64, coefficients: &[u64]) -> f64 {
+    let (first, rest) = coefficients.split_first().unwrap();
+    rest.iter().fold(f64::from_bits(*first), |sum, c| {
+        sum * x + f64::from_bits(*c)
+    })
+}
+
+/// The octant, made even, and the angle from it, for a finite x >= 0.
+fn octant(x: f64) -> (u64, f64) {
+    if x >= (1 << 29) as f64 {
+        return large_octant(x);
+    }
+    let j = (x * f64::from_bits(0x3ff45f306dc9c883)) as u64;
+    let j = j + j % 2;
+    let y = j as f64;
+    let z = ((x - y * f64::from_bits(0x3fe921fb40000000)) - y * f64::from_bits(0x3e64442d00000000))
+        - y * f64::from_bits(0x3ce8469898cc5170);
+    (j % 8, z)
+}
+
+/// Payne-Hanek reduction. The digits of 4/pi suffice for any i64 in degrees.
+fn large_octant(x: f64) -> (u64, f64) {
+    const FOUR_OVER_PI: [u64; 6] = [
+        1,
+        0x45f306dc9c882a53,
+        0xf84eafa3ea69bb81,
+        0xb6c52b3278872083,
+        0xfca2c757bd778ac3,
+        0x6e48dc74849ba5c0,
+    ];
+    let bits = x.to_bits();
+    let position = (bits >> 52) as usize + 61 - 1075;
+    let mantissa = u128::from(bits & ((1 << 52) - 1) | 1 << 52);
+    let digit = |i: usize| {
+        let at = |i: usize| u128::from(FOUR_OVER_PI.get(i).copied().unwrap_or(0));
+        let i = position / 64 + i;
+        u128::from((((at(i) << 64 | at(i + 1)) << (position % 64)) >> 64) as u64)
     };
-    let zz = z * z;
-    let p = coefficients
-        .into_iter()
-        .fold(0., |a, c| a * zz + f64::from_bits(c));
-    if z < 0. {
-        -(z + z * zz * p)
+    let product = ((digit(0) * mantissa) << 64)
+        .wrapping_add(digit(1) * mantissa)
+        .wrapping_add((digit(2) * mantissa) >> 64);
+    let j = (product >> 125) as u64;
+    let high = (product >> 61) as u64;
+    let zeros = high.leading_zeros();
+    // Go fills the lowest bits from the unshifted product.
+    let fraction = u128::from(high) << 64 | u128::from(product as u64);
+    let mantissa = (fraction << zeros << 1 >> 76) as u64;
+    let z = f64::from_bits((1022 - u64::from(zeros)) << 52 | mantissa);
+    let (j, z) = if j % 2 == 1 {
+        ((j + 1) % 8, z - 1.)
     } else {
-        1. - 0.5 * zz + zz * zz * p
+        (j, z)
+    };
+    (j, z * std::f64::consts::FRAC_PI_4)
+}
+
+fn sine(z: f64) -> f64 {
+    let zz = z * z;
+    let p = polynomial(
+        zz,
+        &[
+            0x3de5d8fd1fd19ccd,
+            0xbe5ae5e5a9291f5d,
+            0x3ec71de3567d48a1,
+            0xbf2a01a019bfdf03,
+            0x3f8111111110f7d0,
+            0xbfc5555555555548,
+        ],
+    );
+    z + z * zz * p
+}
+
+fn cosine(z: f64) -> f64 {
+    let zz = z * z;
+    let p = polynomial(
+        zz,
+        &[
+            0xbda8fa49a0861a9b,
+            0x3e21ee9d7b4e3f05,
+            0xbe927e4f7eac4bc6,
+            0x3efa01a019c844f5,
+            0xbf56c16c16c14f91,
+            0x3fa555555555554b,
+        ],
+    );
+    1. - 0.5 * zz + zz * zz * p
+}
+
+pub(crate) fn sin(x: f64) -> f64 {
+    if x == 0. {
+        return x;
+    }
+    let (j, z) = octant(x.abs());
+    let y = if j % 4 == 2 { cosine(z) } else { sine(z) };
+    if (x < 0.) != (j > 3) { -y } else { y }
+}
+
+pub(crate) fn cos(x: f64) -> f64 {
+    let (j, z) = octant(x.abs());
+    let y = if j % 4 == 2 { sine(z) } else { cosine(z) };
+    if j == 2 || j == 4 { -y } else { y }
+}
+
+fn atan(x: f64) -> f64 {
+    use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+    let series = |x: f64| {
+        let z = x * x;
+        let p = polynomial(
+            z,
+            &[
+                0xbfec007fa1f72594,
+                0xc03028545b6b807a,
+                0xc052c08c36880273,
+                0xc05eb8bf2d05ba25,
+                0xc0503669fd28ec8e,
+            ],
+        );
+        let q = polynomial(
+            z,
+            &[
+                0x3ff0000000000000,
+                0x4038dbc45b14603c,
+                0x4064a0dd43b8fa25,
+                0x407b0e18d2e2be3b,
+                0x407e563f13b049ea,
+                0x4068519efbbd62ec,
+            ],
+        );
+        x * (z * p / q) + x
+    };
+    let a = x.abs();
+    let y = if a <= 0.66 {
+        series(a)
+    } else if a > f64::from_bits(0x4003504f333f9de6) {
+        FRAC_PI_2 - series(1. / a) + f64::from_bits(0x3c91a62633145c07)
+    } else {
+        FRAC_PI_4 + series((a - 1.) / (a + 1.)) + f64::from_bits(0x3c81a62633145c07)
+    };
+    if x < 0. { -y } else { y }
+}
+
+/// For finite arguments.
+pub(crate) fn atan2(y: f64, x: f64) -> f64 {
+    use std::f64::consts::{FRAC_PI_2, PI};
+    if y == 0. {
+        return if x.is_sign_positive() { 0_f64 } else { PI }.copysign(y);
+    }
+    if x == 0. {
+        return FRAC_PI_2.copysign(y);
+    }
+    let q = atan(y / x);
+    match (x < 0., q <= 0.) {
+        (false, _) => q,
+        (true, true) => q + PI,
+        (true, false) => q - PI,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Results of Go's math package.
+    #[test]
+    fn trigonometry_matches_go() {
+        for (a, b, sine, cosine, angle) in [
+            (
+                0.3,
+                1.,
+                0x3fd2e9cd95baba33,
+                0x3fe14a280fb5068c,
+                0x3fd2a73a661eaf06,
+            ),
+            (
+                3.,
+                -2.,
+                0x3fc210386db6d55b,
+                0xbfdaa22657537205,
+                0x400145385fa3af71,
+            ),
+            (
+                -3.1,
+                -0.2,
+                0xbfa54a0f8298102e,
+                0x3fef5cb49577627a,
+                0xbffa29dfc4494126,
+            ),
+            (
+                1e10,
+                1e17,
+                0xbfdf334c7896a4e4,
+                0xbfec567c5278afcc,
+                0x3e7ad7f29abcaf2f,
+            ),
+            (
+                100.,
+                -0.001,
+                0xbfe03425b78c4db8,
+                0x3feffffef390876c,
+                0x3ff92205d09ef188,
+            ),
+        ] {
+            let got = [sin(a), cos(b), atan2(a, b)].map(f64::to_bits);
+            assert_eq!(got, [sine, cosine, angle], "{a} {b}");
+        }
     }
 }

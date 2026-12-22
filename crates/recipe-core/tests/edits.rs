@@ -3,20 +3,23 @@
 //! saved byte and error.
 #![forbid(unsafe_code)]
 
+mod support;
+
 use recipe_core::{UniversalRecipe, models::ToneCurvePoint, np3};
+use support::Sequence;
 
 const CASES: usize = 4000;
-const DIGEST: u64 = 0x87dbb65579783e11;
+const DIGEST: u64 = 0x5c1cee96038f237;
+const FILE_EDITS: usize = 60;
+const FILE_DIGEST: u64 = 0xd2d4b6698bf1013f;
 
-struct Sequence(u64);
-impl Sequence {
-    /// A number from 0 to n-1.
-    fn next(&mut self, n: i64) -> i64 {
-        self.0 = (self.0)
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
-        ((self.0 >> 33) % n as u64) as i64
-    }
+trait Generate {
+    fn between(&mut self, low: i64, high: i64) -> i64;
+    fn value(&mut self, low: i64, high: i64) -> u8;
+    fn file(&mut self) -> File;
+    fn edit(&mut self, r: &mut UniversalRecipe) -> u32;
+}
+impl Generate for Sequence {
     /// A number from low to high.
     fn between(&mut self, low: i64, high: i64) -> i64 {
         low + self.next(high - low + 1)
@@ -53,12 +56,15 @@ impl Sequence {
                     payload.clear();
                     for _ in 0..3 {
                         let hue = self.next(400);
+                        // An unset wheel in files from other software.
+                        let unset = self.next(4) == 0;
+                        let hue = if unset { 0 } else { 0x8000 | hue as u16 }.to_be_bytes();
                         let brightness = self.value(-100, 100);
                         let chroma = match self.next(2) {
                             0 => self.value(0, 100),
                             _ => 128,
                         };
-                        payload.extend([(0x80 | hue >> 8) as u8, hue as u8, chroma, brightness]);
+                        payload.extend([hue[0], hue[1], chroma, brightness]);
                     }
                     payload.resize(20, 0);
                     payload[16] = self.value(0, 100);
@@ -152,7 +158,7 @@ impl Sequence {
                 0x1f00
             }
             33..44 => {
-                let grading = r.color_grading.as_mut().unwrap();
+                let grading = r.color_grading.get_or_insert_default();
                 let zone = match (field - 33) / 3 {
                     0 => &mut grading.shadows,
                     1 => &mut grading.midtone,
@@ -221,25 +227,51 @@ fn settings_only(mut r: UniversalRecipe) -> UniversalRecipe {
     r
 }
 
+struct Digest(u64);
+impl Digest {
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x100000001b3);
+        }
+    }
+}
+
+/// Reread an edited file: the edited setting has its new value and nothing
+/// else changed. Go also checks which bytes changed.
+fn check_saved(i: usize, tag: u32, saved: &[u8], mut want: UniversalRecipe) {
+    let after = np3::parse(saved).unwrap();
+    if want.description.is_empty() && after.description == "Imported preset." {
+        // The writer's stand-in for no comment.
+        want.description = after.description.clone();
+    }
+    assert_eq!(
+        settings_only(after),
+        settings_only(want),
+        "case {i}, record 0x{tag:x}"
+    );
+}
+
 #[test]
 fn generated_single_edits() {
     let mut s = Sequence(1);
-    let mut digest: u64 = 0xcbf29ce484222325;
-    let mut hash = |bytes: &[u8]| {
-        for &b in bytes {
-            digest = (digest ^ u64::from(b)).wrapping_mul(0x100000001b3);
-        }
-    };
+    let mut digest = Digest(0xcbf29ce484222325);
     for i in 0..CASES {
         let f = s.file();
         let before = np3::parse(&f.data).unwrap();
         assert_eq!(np3::generate(&before).as_ref(), Ok(&f.data), "case {i}");
         let mut want = before.clone();
         let tag = s.edit(&mut want);
-        let saved = match np3::generate(&want) {
-            Ok(saved) => saved,
+        match np3::generate(&want) {
+            Ok(saved) => {
+                digest.write(&saved);
+                check_saved(i, tag, &saved, want);
+                for record in f.unknown.iter().filter(|_| tag == 0x10100) {
+                    let kept = saved.windows(record.len()).any(|w| w == record);
+                    assert!(kept, "case {i}: lost an unknown record");
+                }
+            }
             Err(e) => {
-                hash(e.as_bytes());
+                digest.write(e.as_bytes());
                 assert!(e.contains("unsupported native NP3 edit"), "case {i}: {e}");
                 let fits = match tag {
                     0x10100 => false,
@@ -247,33 +279,44 @@ fn generated_single_edits() {
                     _ => f.tags.contains(&tag),
                 };
                 assert!(!fits, "case {i}: refused an edit of record 0x{tag:x}: {e}");
-                continue;
             }
-        };
-        hash(&saved);
-        let after = np3::parse(&saved).unwrap();
-        if want.description.is_empty() && after.description == "Imported preset." {
-            // The writer's stand-in for no comment.
-            want.description = after.description.clone();
         }
-        assert_eq!(
-            settings_only(after),
-            settings_only(want),
-            "case {i}, record 0x{tag:x}"
-        );
-        if tag == 0x10100 {
-            for record in &f.unknown {
-                let kept = saved.windows(record.len()).any(|w| w == record);
-                assert!(kept, "case {i}: lost an unknown record");
-            }
-            continue;
-        }
-        assert_eq!(saved.len(), f.data.len(), "case {i}");
-        let changed = saved.iter().zip(&f.data).filter(|(a, b)| a != b).count();
-        assert!(
-            changed <= 2 || tag == 0x200,
-            "case {i}: one setting changed {changed} bytes"
-        );
     }
-    assert_eq!(digest, DIGEST, "digest {digest:#x}");
+    assert_eq!(digest.0, DIGEST, "digest {:#x}", digest.0);
+}
+
+#[test]
+fn single_edits_of_repository_files() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../");
+    let read = |path: &str| std::fs::read(format!("{root}{path}")).unwrap();
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&read("testdata/golden/manifest.json")).unwrap();
+    let mut s = Sequence(2);
+    let mut digest = Digest(0xcbf29ce484222325);
+    let files = (manifest["fixtures"].as_array().unwrap().iter())
+        .filter(|f| f.get("error").is_none())
+        .map(|f| f["input"]["path"].as_str().unwrap())
+        .filter(|path| path.to_ascii_lowercase().ends_with(".np3"));
+    for (i, path) in files.enumerate() {
+        let before = np3::parse(&read(path)).unwrap();
+        for _ in 0..FILE_EDITS {
+            let mut want = before.clone();
+            let tag = s.edit(&mut want);
+            match np3::generate(&want) {
+                Ok(saved) => {
+                    digest.write(&saved);
+                    check_saved(i, tag, &saved, want);
+                }
+                Err(e) => {
+                    digest.write(b"refused");
+                    let long = want.name.len() > 19;
+                    assert!(
+                        long || e.contains("unsupported native NP3 edit"),
+                        "{path}: {e}"
+                    );
+                }
+            }
+        }
+    }
+    assert_eq!(digest.0, FILE_DIGEST, "digest {:#x}", digest.0);
 }

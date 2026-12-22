@@ -2,7 +2,10 @@ package np3
 
 import (
 	"bytes"
+	"encoding/json"
 	"hash/fnv"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -14,7 +17,9 @@ import (
 // the same digest, so Go and Rust agree on every saved byte and error.
 const (
 	editCases  = 4000
-	editDigest = 0x87dbb65579783e11
+	editDigest = 0x5c1cee96038f237
+	fileEdits  = 60
+	fileDigest = 0xd2d4b6698bf1013f
 )
 
 type sequence uint64
@@ -78,6 +83,9 @@ func (s *sequence) file() editFile {
 			for zone := range 3 {
 				hue := s.next(400)
 				payload[4*zone], payload[4*zone+1] = byte(0x80|hue>>8), byte(hue)
+				if s.next(4) == 0 { // An unset wheel in files from other software.
+					payload[4*zone], payload[4*zone+1] = 0, 0
+				}
 				payload[4*zone+2], payload[4*zone+3] = 128, value(-100, 100)
 				if s.next(2) == 0 {
 					payload[4*zone+2] = value(0, 100)
@@ -143,7 +151,10 @@ func (s *sequence) edit(r *models.UniversalRecipe) int {
 		*[]*int{&c.Hue, &c.Saturation, &c.Luminance}[(field-9)%3] = percent
 		return 0x1f00
 	case field < 44:
-		grading := *r.ColorGrading
+		grading := models.ColorGrading{}
+		if r.ColorGrading != nil {
+			grading = *r.ColorGrading
+		}
 		r.ColorGrading = &grading
 		if field == 42 {
 			grading.Blending = s.next(101)
@@ -181,6 +192,64 @@ func settingsOnly(r models.UniversalRecipe) models.UniversalRecipe {
 	return r
 }
 
+// repositoryFiles are the synthetic presets that Rust reads in the same order.
+func repositoryFiles(t *testing.T) []editFile {
+	const root = "../../../"
+	data, err := os.ReadFile(root + "testdata/golden/manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Fixtures []struct {
+			Input struct{ Path string }
+			Error string
+		}
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	var files []editFile
+	for _, f := range manifest.Fixtures {
+		if f.Error == "" && strings.EqualFold(filepath.Ext(f.Input.Path), ".np3") {
+			data, err := os.ReadFile(root + f.Input.Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files = append(files, editFile{data: data})
+		}
+	}
+	return files
+}
+
+func TestSingleEditsOfRepositoryFiles(t *testing.T) {
+	s, digest, saves := sequence(2), fnv.New64a(), 0
+	files := repositoryFiles(t)
+	for i, f := range files {
+		before := mustParse(t, f.data)
+		for range fileEdits {
+			want := *before
+			tag := s.edit(&want)
+			saved, err := Generate(&want)
+			if err != nil {
+				digest.Write([]byte("refused"))
+				if len(want.Name) < 20 && !strings.Contains(err.Error(), ErrUnsupportedNativeEdit.Error()) {
+					t.Fatalf("file %d, record 0x%x: %v", i, tag, err)
+				}
+				continue
+			}
+			digest.Write(saved)
+			saves++
+			checkSaved(t, i, tag, f, saved, want)
+		}
+	}
+	if saves < len(files)*fileEdits/3 {
+		t.Errorf("only %d edits were saved", saves)
+	}
+	if digest.Sum64() != fileDigest {
+		t.Errorf("digest 0x%x, want 0x%x", digest.Sum64(), uint64(fileDigest))
+	}
+}
+
 func TestGeneratedSingleEdits(t *testing.T) {
 	s, digest, saves := sequence(1), fnv.New64a(), 0
 	for i := range editCases {
@@ -209,38 +278,54 @@ func TestGeneratedSingleEdits(t *testing.T) {
 		}
 		digest.Write(saved)
 		saves++
-		after := mustParse(t, saved)
-		if want.Description == "" && after.Description == "Imported preset." {
-			want.Description = after.Description // The writer's stand-in for no comment.
-		}
-		if got, want := settingsOnly(*after), settingsOnly(want); !reflect.DeepEqual(got, want) {
-			t.Fatalf("case %d, record 0x%x:\ngot  %+v\nwant %+v", i, tag, got, want)
-		}
-		if tag == 0x10100 {
-			for _, record := range f.unknown {
-				if !bytes.Contains(saved, record) {
-					t.Fatalf("case %d: lost an unknown record", i)
-				}
-			}
-			continue
-		}
-		changed := 0
-		for at := range saved {
-			if len(saved) != len(f.data) {
-				t.Fatalf("case %d: the size changed", i)
-			}
-			if saved[at] != f.data[at] {
-				changed++
-			}
-		}
-		if changed > 2 && tag != 0x200 {
-			t.Fatalf("case %d: one setting changed %d bytes", i, changed)
-		}
+		checkSaved(t, i, tag, f, saved, want)
 	}
 	if saves < editCases*3/4 {
 		t.Errorf("only %d edits were saved", saves)
 	}
 	if digest.Sum64() != editDigest {
 		t.Errorf("digest 0x%x, want 0x%x", digest.Sum64(), uint64(editDigest))
+	}
+}
+
+// checkSaved rereads an edited file: the edited setting has its new value and
+// nothing else changed.
+func checkSaved(t *testing.T, i, tag int, f editFile, saved []byte, want models.UniversalRecipe) {
+	t.Helper()
+	after := mustParse(t, saved)
+	if want.Description == "" && after.Description == "Imported preset." {
+		want.Description = after.Description // The writer's stand-in for no comment.
+	}
+	if got, want := settingsOnly(*after), settingsOnly(want); !reflect.DeepEqual(got, want) {
+		t.Fatalf("case %d, record 0x%x:\ngot  %+v\nwant %+v", i, tag, got, want)
+	}
+	if tag == 0x10100 {
+		for _, record := range f.unknown {
+			if !bytes.Contains(saved, record) {
+				t.Fatalf("case %d: lost an unknown record", i)
+			}
+		}
+		return
+	}
+	changed := 0
+	for at := range saved {
+		if len(saved) != len(f.data) {
+			t.Fatalf("case %d: the size changed", i)
+		}
+		if saved[at] != f.data[at] {
+			changed++
+		}
+	}
+	// An edited wheel can also get the standard spelling of its hue.
+	if most := map[int]int{0x200: 20, 0x2000: 3}[tag]; changed > max(1, most) {
+		t.Fatalf("case %d: one setting changed %d bytes", i, changed)
+	}
+	if tagged := readTaggedControls(saved); tagged != nil && tag == 0x2000 && !tagged.oldOrder {
+		start := tagged.records[0x2000].start
+		for at := start; at < start+12; at += 4 {
+			if hue := saved[at : at+4]; !bytes.Equal(hue, f.data[at:at+4]) && (hue[0]&0xf0 != 0x80 || DecodeHue12(hue[0], hue[1]) > 360) {
+				t.Fatalf("case %d: an edited wheel has the hue bytes % x", i, hue[:2])
+			}
+		}
 	}
 }

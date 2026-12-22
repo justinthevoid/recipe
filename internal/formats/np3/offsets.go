@@ -272,14 +272,7 @@ func DecodeSigned8(b byte) int {
 // Formula: value + 0x80
 // Clamps to 0-255 range for safety.
 func EncodeSigned8(value int) byte {
-	result := value + BiasValue
-	if result < 0 {
-		return 0
-	}
-	if result > 255 {
-		return 255
-	}
-	return byte(result)
+	return byte(min(max(value, -BiasValue), 255-BiasValue) + BiasValue)
 }
 
 // DecodeScaled4 decodes a scaled fractional parameter.
@@ -296,7 +289,7 @@ func DecodeScaled4(b byte) float64 {
 func EncodeScaled4(value float64) byte {
 	// Round before converting to int to avoid truncation errors
 	// Example: 0.2 * 4 = 0.8 → round(0.8) = 1 (not int(0.8) = 0)
-	scaled := value * ScaleFactor4
+	scaled := min(max(value*ScaleFactor4, -BiasValue), 255-BiasValue)
 	var rounded int
 	if scaled < 0 {
 		rounded = int(scaled - 0.5)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"runtime"
@@ -415,6 +416,52 @@ func TestGradingEditsReplaceWhatIsStored(t *testing.T) {
 		}
 		if got := saved[OffsetShadowsHue:][:4]; !bytes.Equal(got, c.want) {
 			t.Errorf("%+v is saved as % x, want % x", c.zone, got, c.want)
+		}
+	}
+}
+
+// Some files spell the hue of an unset wheel 00 00, which v5 refuses.
+func TestEditedWheelGetsStandardHue(t *testing.T) {
+	data := append(controlBytes(t, adjusted()), make([]byte, 92)...)
+	unset := []byte{0x00, 0x00, 0x80, 0x8a}
+	for _, at := range []int{OffsetShadowsHue, OffsetMidtoneHue, OffsetHighlightsHue} {
+		copy(data[at:], unset)
+	}
+	r := mustParse(t, data)
+	keepsBytes(t, r, data)
+	r.ColorGrading.Shadows.Chroma = 25
+	r.ColorGrading.Highlights.Brightness = 11
+	saved, err := Generate(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{0x80, 0x00, 0x99, 0x8a, 0x00, 0x00, 0x80, 0x8a, 0x80, 0x00, 0x80, 0x8b}
+	if got := saved[OffsetShadowsHue:][:12]; !bytes.Equal(got, want) {
+		t.Errorf("wheels are saved as % x, want % x", got, want)
+	}
+}
+
+// The bytes also depend on how the angle is rounded.
+func TestIncrementalWhiteBalanceBytes(t *testing.T) {
+	saved, err := Generate(&models.UniversalRecipe{IncrementalTemperature: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := bytes.Repeat([]byte{0x80, 0x27, 0x85, 0x80}, 3)
+	if got := saved[OffsetShadowsHue:][:12]; !bytes.Equal(got, want) {
+		t.Errorf("wheels are saved as % x, want % x", got, want)
+	}
+}
+
+func TestEncodersLimitExtremeValues(t *testing.T) {
+	for value, want := range map[int]byte{math.MinInt: 0, -129: 0, -128: 0, 127: 255, 128: 255, math.MaxInt: 255} {
+		if got := EncodeSigned8(value); got != want {
+			t.Errorf("EncodeSigned8(%d) = %d, want %d", value, got, want)
+		}
+	}
+	for value, want := range map[float64]byte{-1e300: 0, -32: 0, 31.75: 255, 1e300: 255} {
+		if got := EncodeScaled4(value); got != want {
+			t.Errorf("EncodeScaled4(%g) = %d, want %d", value, got, want)
 		}
 	}
 }

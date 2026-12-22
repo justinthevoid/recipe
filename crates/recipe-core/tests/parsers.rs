@@ -726,6 +726,11 @@ fn referenced_settings_belong_to_their_owner() {
         (own(nested) + &inner(r#"rdf:about="urn:p""#), (15, 0)),
         (own("") + &inner(r#"rdf:about="urn:p""#), (80, 70)),
         (own("") + &inner(r#"rdf:ID="p""#), (80, 70)),
+        (inner(r#"rdf:nodeID="p""#), (80, 70)),
+        (
+            own(r#"<crs:Look rdf:nodeID="q"/>"#) + &inner(r#"rdf:nodeID="p""#),
+            (80, 70),
+        ),
         (own("") + &inner(r#"rdf:about="""#), (80, 70)),
     ] {
         let r = parse(&body).unwrap();
@@ -879,6 +884,17 @@ fn canonical_grading_errors() {
         ),
         (description(empty, "<o:Description/>"), owner.into()),
         (description(empty, "") + &description("", ""), owner.into()),
+        (
+            description(
+                r#"crs:Tint="151" crs:ColorGradeHighlightHue="30""#,
+                &good.replacen("200", "15", 1),
+            ),
+            "parse xmp (SplitToningHighlightHue): canonical value 15 conflicts with ColorGradeHighlightHue value 30".into(),
+        ),
+        (
+            description(r#"crs:Tint="151""#, good),
+            "build xmp: build recipe: validation errors: [tint value 151 is out of range (must be between -150 and +150)]".into(),
+        ),
         (String::new(), owner.into()),
         (
             format!("<o:a>{}</o:a>", description("", good)),
@@ -887,5 +903,70 @@ fn canonical_grading_errors() {
     ] {
         let result = xmp::parse_with_options(document(&body).as_bytes(), true);
         assert_eq!(result.err().unwrap_or_default(), want, "{body}");
+    }
+}
+
+#[test]
+fn nesting_is_limited() {
+    let nested = |tag: &str, n: usize| {
+        let (open, close) = (format!("<{tag}>"), format!("</{tag}>"));
+        document(&description(
+            r#"crs:Contrast2012="15""#,
+            &format!(
+                "<crs:Texture>{}5{}</crs:Texture>",
+                open.repeat(n),
+                close.repeat(n)
+            ),
+        ))
+    };
+    for tag in ["rdf:value", "o:a"] {
+        let r = xmp::parse(nested(tag, 252).as_bytes()).unwrap();
+        assert_eq!(r.contrast, 15);
+        for n in [253, 20000] {
+            for canonical in [false, true] {
+                let result = xmp::parse_with_options(nested(tag, n).as_bytes(), canonical);
+                let want = "parse xmp: elements are nested more than 256 levels deep";
+                assert_eq!(result.unwrap_err(), want);
+            }
+        }
+    }
+}
+
+/// Some files spell the hue of an unset wheel 00 00, which v5 refuses.
+#[test]
+fn edited_wheel_gets_standard_hue() {
+    let mut data = controls(&adjusted());
+    data.resize(480, 0);
+    data[368..380].copy_from_slice(&[0, 0, 0x80, 0x8a].repeat(3));
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    let grading = r.color_grading.as_mut().unwrap();
+    grading.shadows.chroma = 25;
+    grading.highlights.brightness = 11;
+    let want = [0x80, 0, 0x99, 0x8a, 0, 0, 0x80, 0x8a, 0x80, 0, 0x80, 0x8b];
+    assert_eq!(np3::generate(&r).unwrap()[368..380], want);
+}
+
+/// The bytes also depend on how the angle is rounded.
+#[test]
+fn incremental_white_balance_bytes() {
+    for body in [
+        description(r#"crs:IncrementalTemperature="10""#, ""),
+        description(
+            "",
+            "<crs:IncrementalTemperature>10</crs:IncrementalTemperature>",
+        ),
+    ] {
+        let saved = np3::generate(&parse(&body).unwrap()).unwrap();
+        assert_eq!(saved[368..380], [0x80, 0x27, 0x85, 0x80].repeat(3));
+    }
+}
+
+#[test]
+fn extreme_blending_is_limited() {
+    for (value, want) in [("9223372036854775807", 0xff), ("-9223372036854775808", 0)] {
+        let attrs = format!(r#"crs:ColorGradeBlending="{value}""#);
+        let saved = np3::generate(&parse(&description(&attrs, "")).unwrap()).unwrap();
+        assert_eq!(saved[384], want);
     }
 }

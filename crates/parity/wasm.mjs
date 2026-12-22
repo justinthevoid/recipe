@@ -1,3 +1,4 @@
+import { runSweep } from "./sweep.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -48,6 +49,18 @@ async function call(api, key, args) {
     return { error, warnings: [...warnings] };
   }
 }
+const wide = process.argv.indexOf("--sweep");
+{
+  const started = performance.now();
+  const file = wide < 0 ? new URL("../../testdata/golden/sweep.json", import.meta.url) : process.argv[wide + 1];
+  const { presets, failed } = await runSweep(candidate.convert, file);
+  log("Sweep:", presets, "presets in", Math.round((performance.now() - started) / 1000), "s");
+  if (failed.length) {
+    console.error("Go and Rust WASM differ for", failed.length, failed.slice(0, 20));
+    process.exitCode = 1;
+  }
+}
+if (wide >= 0) process.exit();
 const stats = new Map();
 async function compare(path, key, ...args) {
   const a = await call(reference, key, args);
@@ -169,6 +182,12 @@ await compare("invalid", "detectFormat", empty);
 for (const attrs of ['Exposure2012="oops"', 'Contrast2012="101"', 'Temperature="1000"', 'HueAdjustmentRed="bad"', 'CurveRefineSaturation="-1"']) {
   const xml = '<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:' + attrs + '/></rdf:RDF></x:xmpmeta>';
   await compare(attrs, "extractFullRecipe", new TextEncoder().encode(xml), "xmp");
+}
+for (const levels of [256, 257, 20000]) {
+  const xml = '<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:Contrast2012="15"><crs:Texture>' +
+    "<rdf:value>".repeat(levels - 4) + "5" + "</rdf:value>".repeat(levels - 4) + '</crs:Texture></rdf:Description></rdf:RDF></x:xmpmeta>';
+  const result = await compare("nested " + levels, "convert", new TextEncoder().encode(xml), "xmp", "np3");
+  assert.equal(result?.length > 0, levels === 256);
 }
 for (const bad of ["", "{", "{bad}", "not json", "[]", "42", '{"contrast":null,"pointCurve":null}', '{"contrast":"bad"}', '{"xmpCanonicalColorGrading":true}']) {
   await compare("invalid", "generate", bad);

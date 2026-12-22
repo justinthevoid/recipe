@@ -263,9 +263,9 @@ pub(super) fn edit(source: &[u8], r: &UniversalRecipe) -> Result<Vec<u8>, String
         }
     }
     for hue in ZONES {
-        let hue = hue..hue + 2;
-        if was.get(hue.clone()) != now.get(hue.clone()) {
-            after[hue.clone()].copy_from_slice(&now[hue]);
+        // An edited wheel gets the standard hue bytes, which v5 requires.
+        if was.get(hue..hue + 4) != now.get(hue..hue + 4) {
+            after[hue..hue + 2].copy_from_slice(&now[hue..hue + 2]);
         }
     }
     let mut data = source.to_vec();

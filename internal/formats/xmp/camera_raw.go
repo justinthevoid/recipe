@@ -3,6 +3,7 @@ package xmp
 import (
 	"bytes"
 	"encoding/xml"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -92,7 +93,9 @@ func (s *settings) isShared(attrs []xml.Attr) bool {
 	for _, attr := range attrs {
 		switch attr.Name {
 		case xml.Name{Space: nsRDF, Local: "nodeID"}:
-			return true
+			if s.described()["_:"+attr.Value] {
+				return true
+			}
 		case xml.Name{Space: nsRDF, Local: "about"}:
 			if attr.Value != "" && s.described()[attr.Value] {
 				return true
@@ -130,10 +133,38 @@ func (s *settings) described() map[string]bool {
 						s.resources[attr.Value] = true
 					case xml.Name{Space: nsRDF, Local: "ID"}:
 						s.resources["#"+attr.Value] = true
+					case xml.Name{Space: nsRDF, Local: "nodeID"}:
+						s.resources["_:"+attr.Value] = true
 					}
 				}
 			}
 			path = append(path, element.Name)
+		}
+	}
+}
+
+// maxDepth is far more than any writer needs. Some of the code here and in
+// Rust is recursive.
+const maxDepth = 256
+
+func checkDepth(data []byte) error {
+	if bytes.Count(data, []byte("<")) <= maxDepth {
+		return nil
+	}
+	depth := 0
+	d := xml.NewDecoder(bytes.NewReader(data))
+	for {
+		token, err := d.RawToken()
+		if err != nil {
+			return nil // The caller reports a syntax error.
+		}
+		switch token.(type) {
+		case xml.StartElement:
+			if depth++; depth > maxDepth {
+				return fmt.Errorf("elements are nested more than %d levels deep", maxDepth)
+			}
+		case xml.EndElement:
+			depth--
 		}
 	}
 }

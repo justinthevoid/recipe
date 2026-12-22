@@ -23,6 +23,11 @@ fn check_range(field: &str, n: i64, min: i64, max: i64) -> Result<(), String> {
 }
 
 fn validate(r: &UniversalRecipe) -> Result<(), String> {
+    validate_settings(r)?;
+    validate_white_balance(r)
+}
+
+fn validate_settings(r: &UniversalRecipe) -> Result<(), String> {
     if !(-5.0..=5.0).contains(&r.exposure) {
         return Err(format!(
             "validate xmp (Exposure): value {:.2} out of range (expected -5.0 to +5.0)",
@@ -69,6 +74,11 @@ fn validate(r: &UniversalRecipe) -> Result<(), String> {
         check_range(field, n, 0, max)?;
     }
     check_range("SplitBalance", r.split_balance, -100, 100)?;
+    Ok(())
+}
+
+/// Go checks these while it builds the recipe, after any canonical grading.
+fn validate_white_balance(r: &UniversalRecipe) -> Result<(), String> {
     let mut errors = vec![];
     if let Some(t) = r.temperature
         && !(2000..=50000).contains(&t)

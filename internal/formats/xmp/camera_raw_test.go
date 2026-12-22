@@ -227,12 +227,34 @@ func TestReferencedSettingsBelongToTheirOwner(t *testing.T) {
 		own(`<crs:Look rdf:resource="#p"/>`) + inner(`rdf:ID="p"`):                                    15,
 		own(`<crs:Look><rdf:Description rdf:about="urn:p"/></crs:Look>`) + inner(`rdf:about="urn:p"`): 15,
 		own("") + inner(`rdf:about="urn:p"`):                                                          80,
+		inner(`rdf:nodeID="p"`):                                                                       80,
+		own(`<crs:Look rdf:nodeID="q"/>`) + inner(`rdf:nodeID="p"`):                                   80,
 		own("") + inner(`rdf:ID="p"`):                                                                 80,
 		own("") + inner(`rdf:about=""`):                                                               80,
 	} {
 		r := mustParse(t, body)
 		if shadows := map[int]int{15: 0, 80: 70}[want]; r.Contrast != want || r.Shadows != shadows {
 			t.Errorf("%s: contrast %d, shadows %d, want contrast %d", body, r.Contrast, r.Shadows, want)
+		}
+	}
+}
+
+func TestNestingIsLimited(t *testing.T) {
+	const want = "parse xmp: elements are nested more than 256 levels deep"
+	nested := func(tag string, n int) string {
+		return description(`crs:Contrast2012="15"`, "<crs:Texture>"+strings.Repeat("<"+tag+">", n)+"5"+strings.Repeat("</"+tag+">", n)+"</crs:Texture>")
+	}
+	for _, tag := range []string{"rdf:value", "o:a"} {
+		if r := mustParse(t, nested(tag, 252)); r.Contrast != 15 {
+			t.Errorf("%s: contrast %d", tag, r.Contrast)
+		}
+		for _, n := range []int{253, 20000} {
+			for _, canonical := range []bool{false, true} {
+				_, err := ParseWithOptions(document(nested(tag, n)), ParseOptions{CanonicalColorGrading: canonical})
+				if err == nil || err.Error() != want {
+					t.Errorf("%s nested %d deep: %v", tag, n, err)
+				}
+			}
 		}
 	}
 }
@@ -311,6 +333,10 @@ func TestCanonicalGradingErrors(t *testing.T) {
 		{description(`o:ColorGradeShadowSat="1" crs:SplitToningHighlightHue=""`, ""), field("ColorGradeShadowSat")},
 		{description(`crs:SplitToningHighlightHue=""`, "<o:Description/>"), owner},
 		{description(`crs:SplitToningHighlightHue=""`, "") + description("", ""), owner},
+		{description(`crs:Tint="151" crs:ColorGradeHighlightHue="30"`, strings.Replace(good, "200", "15", 1)),
+			"parse xmp (SplitToningHighlightHue): canonical value 15 conflicts with ColorGradeHighlightHue value 30"},
+		{description(`crs:Tint="151"`, good),
+			"build xmp: build recipe: validation errors: [tint value 151 is out of range (must be between -150 and +150)]"},
 		{"", owner},
 		{"<o:a>" + description("", good) + "</o:a>", owner},
 	} {

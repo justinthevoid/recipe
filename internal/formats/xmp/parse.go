@@ -278,6 +278,10 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		}
 	}
 
+	if err := checkDepth(data); err != nil {
+		return nil, &ConversionError{Operation: "parse", Format: "xmp", Cause: err}
+	}
+
 	if options.CanonicalColorGrading {
 		if err := validateCanonicalGradingAttributes(data); err != nil {
 			return nil, err

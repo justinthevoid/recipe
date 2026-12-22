@@ -201,7 +201,8 @@ func editSource(recipe *models.UniversalRecipe, params *np3Parameters) ([]byte, 
 		}
 	}
 	for _, hue := range []int{OffsetShadowsHue, OffsetMidtoneHue, OffsetHighlightsHue} {
-		if len(after) > hue+1 && !bytes.Equal(was[hue:hue+2], now[hue:hue+2]) {
+		// An edited wheel gets the standard hue bytes, which v5 requires.
+		if len(after) > hue+3 && !bytes.Equal(was[hue:hue+4], now[hue:hue+4]) {
 			copy(after[hue:hue+2], now[hue:hue+2])
 		}
 	}
