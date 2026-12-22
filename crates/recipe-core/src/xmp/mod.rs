@@ -4,6 +4,7 @@ use crate::UniversalRecipe;
 pub use generate::{GenerateOptions, generate, generate_with_options, simplify};
 pub use parse::parse;
 pub use parse::parse_with_options;
+pub(crate) use parse::predictor;
 const META: &str = "adobe:ns:meta/";
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";

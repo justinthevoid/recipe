@@ -5,6 +5,7 @@ pub(crate) use flexible_color::inspect_flexible_color;
 mod offsets;
 mod parse;
 pub use generate::generate;
+pub(crate) use generate::slider_transfer;
 pub use parse::parse;
 mod native_tagged;
 pub use native_tagged::{GAMMA_KEY, NativeCurveCarrier, inspect_native_curve};

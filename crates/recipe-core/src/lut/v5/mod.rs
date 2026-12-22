@@ -2,7 +2,45 @@
 //! internal/lut/v5, including the two historical interpolation weights.
 mod controls;
 mod curve;
+pub(crate) use curve::endpoint;
 mod point;
+
+pub(crate) struct Tone(Curve, Curve, Curve);
+pub(crate) struct Reference {
+    model: Model,
+    settings: Settings,
+}
+impl Reference {
+    pub(crate) fn new(
+        r: &UniversalRecipe,
+        points: Option<&[(usize, usize)]>,
+        bank: Option<&[u16; 257]>,
+    ) -> Result<Self, String> {
+        let mut settings = Settings::prepare(r, bank)?;
+        if let Some(p) = points {
+            settings.authored(p)
+        }
+        Ok(Self {
+            model: Model::new(&REFERENCE),
+            settings,
+        })
+    }
+    pub(crate) fn tone(&self) -> Box<Tone> {
+        Box::new(Tone(
+            self.settings.natural,
+            self.settings.alt,
+            self.settings.bend,
+        ))
+    }
+    pub(crate) fn set_tone(&mut self, t: &Tone) {
+        self.settings.natural = t.0;
+        self.settings.alt = t.1;
+        self.settings.bend = t.2;
+    }
+    pub(crate) fn point(&self, x: Rgb) -> Rgb {
+        self.model.point(x, &self.settings)
+    }
+}
 
 use crate::UniversalRecipe;
 use controls::{Controls, Settings};

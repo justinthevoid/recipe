@@ -1,6 +1,8 @@
 use super::{Common, Format, debug, detect, read, wire, write};
+use recipe_core::reverse;
 use recipe_core::{ConvertOptions, convert_with_options_report};
 use serde::Serialize;
+use std::io::Read;
 use std::{
     path::Path,
     sync::atomic::{AtomicUsize, Ordering},
@@ -19,6 +21,8 @@ struct Conversion {
     file_size_bytes: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     warnings: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    card: Option<reverse::Card>,
     #[serde(skip_serializing_if = "String::is_empty")]
     error: String,
 }
@@ -50,7 +54,7 @@ fn size(n: usize) -> String {
 }
 
 enum Output<'a> {
-    File(Option<String>),
+    File(Option<String>, &'a str),
     Dir(Option<&'a str>),
 }
 fn convert(
@@ -82,7 +86,7 @@ fn convert(
         r.source_format = from.name().into();
         let base = Path::new(input).with_extension(target.name());
         r.output = match out {
-            Output::File(Some(ref path)) if !path.is_empty() => path.clone(),
+            Output::File(Some(ref path), _) if !path.is_empty() => path.clone(),
             Output::Dir(Some(dir)) if !dir.is_empty() => Path::new(dir)
                 .join(base.file_name().unwrap_or_default())
                 .to_string_lossy()
@@ -109,16 +113,58 @@ fn convert(
                 target.name()
             ),
         );
-        let (bytes, report) = convert_with_options_report(&data, from, target, opts)
-            .map_err(|e| format!("conversion failed: {e}"))?;
-        if batch {
-            r.warnings = report.lines().map(String::from).collect()
-        } else if !report.is_empty() {
-            eprintln!("{report}")
-        }
+        let path = match out {
+            Output::File(_, model) => model,
+            Output::Dir(_) => "",
+        };
+        let (bytes, card) = if opts.engine == "v3" {
+            if path.is_empty() {
+                return Err("--engine v3 requires --model FILE".into());
+            }
+            let mut blob = Vec::new();
+            std::fs::File::open(path)
+                .and_then(|file| {
+                    file.take(reverse::MAX_BYTES as u64 + 1)
+                        .read_to_end(&mut blob)
+                })
+                .map_err(|e| format!("open {path}: {e}"))?;
+            let model = reverse::Model::load(&blob)?;
+            if from != Format::Xmp
+                || target != Format::Np3
+                || opts
+                    != (ConvertOptions {
+                        engine: "v3",
+                        ..Default::default()
+                    })
+            {
+                return Err(format!(
+                    "conversion failed: validate {}: engine v3 requires XMP→NP3 without other conversion options",
+                    target.name()
+                ));
+            }
+            let (bytes, card) = model
+                .convert(&data)
+                .map_err(|e| format!("conversion failed: reverse xmp: {e}"))?;
+            r.warnings.push(reverse::WARNING.into());
+            (bytes, Some(card))
+        } else {
+            if !path.is_empty() {
+                return Err("--model requires --engine v3".into());
+            }
+            let (bytes, report) = convert_with_options_report(&data, from, target, opts)
+                .map_err(|e| format!("conversion failed: {e}"))?;
+            if batch {
+                r.warnings = report.lines().map(String::from).collect()
+            } else if !report.is_empty() {
+                eprintln!("{report}")
+            }
+
+            (bytes, None)
+        };
         debug(verbose, &format!("writing output file={}", r.output));
         write(&r.output, &bytes)?;
         r.file_size_bytes = bytes.len();
+        r.card = card;
         Ok(())
     };
     match attempt() {
@@ -132,6 +178,7 @@ pub fn single(
     c: &Common,
     path: Option<String>,
     opts: ConvertOptions<'_>,
+    model: &str,
     json: bool,
     verbose: bool,
 ) -> Result<(), String> {
@@ -139,7 +186,7 @@ pub fn single(
         c,
         &c.input,
         c.to.parse()?,
-        Output::File(path),
+        Output::File(path, model),
         opts,
         verbose,
     );
@@ -152,7 +199,22 @@ pub fn single(
             r.output,
             size(r.file_size_bytes),
             duration(r.duration_ms)
-        )
+        );
+        if let Some(c) = &r.card {
+            let wb = c
+                .kelvin
+                .map_or_else(|| c.white_balance.to_string(), |v| format!("{v} K"));
+            let ev = match c.ev_thirds {
+                0 => "0".into(),
+                n if n % 3 == 0 => format!("{:+}", n / 3),
+                n => format!("{n:+}/3"),
+            };
+            println!(
+                "Zf recipe card — {}\n  White balance  {wb}\n  Exposure compensation  {ev} EV\n  Active D-Lighting  {}",
+                c.name, c.active_d_lighting
+            );
+            eprintln!("⚠ 1 warning(s):\n  - {}", reverse::WARNING)
+        }
     } else {
         eprintln!("✗ Error converting {}: {}", r.input, r.error)
     }

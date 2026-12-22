@@ -33,6 +33,8 @@ enum Command {
         output: Option<String>,
         #[arg(long, default_value = "default")]
         engine: String,
+        #[arg(long, default_value = "")]
+        model: String,
         #[arg(long, action=clap::ArgAction::Set, num_args=0..=1, require_equals=true, default_missing_value="true", default_value_t=false)]
         flatten_curves: bool,
         #[arg(long, action=clap::ArgAction::Set, num_args=0..=1, require_equals=true, default_missing_value="true", default_value_t=false)]
@@ -193,6 +195,7 @@ fn run(args: Cli) -> Result<bool, String> {
             common,
             output,
             engine,
+            model,
             flatten_curves,
             densify_curves,
             preserve_native_curve_points,
@@ -209,7 +212,7 @@ fn run(args: Cli) -> Result<bool, String> {
                 disable_xmp_visual_calibration: common.xmp_raw_stat_transfer,
                 ..Default::default()
             };
-            convert::single(&common, output, opts, args.json, args.verbose)?;
+            convert::single(&common, output, opts, &model, args.json, args.verbose)?;
         }
         Batch {
             common,

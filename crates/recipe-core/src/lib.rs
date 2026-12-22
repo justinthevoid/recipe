@@ -3,6 +3,7 @@
 mod converter;
 pub mod models;
 pub mod np3;
+pub mod reverse;
 pub mod xmp;
 pub use converter::{
     ConvertOptions, convert_with_options, convert_with_options_report, generate_v5,

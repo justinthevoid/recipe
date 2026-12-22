@@ -1,5 +1,6 @@
 //! SDR RGB cubes, matching internal/lut/generator.go.
 mod go_math;
+pub(crate) mod power;
 pub(crate) mod v5;
 use crate::UniversalRecipe;
 use go_math::pow;

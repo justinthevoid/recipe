@@ -38,6 +38,19 @@ pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
     parse_with_options(input, false)
 }
 pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalRecipe, String> {
+    packet(input, canonical, None)
+}
+
+// Additional global attributes needed before ordinary WB and blend defaults.
+pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, [i32; 7]), String> {
+    let mut extra = [0; 7];
+    Ok((packet(input, false, Some(&mut extra))?, extra))
+}
+fn packet(
+    input: &[u8],
+    canonical: bool,
+    extra: Option<&mut [i32; 7]>,
+) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
     if !xml.contains('<') || !xml.contains('>') {
         return Err("parse xmp: invalid XML: no XML tags found".into());
@@ -75,6 +88,44 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     }
     };
     let int = |key: &str| integer(key, attr(key));
+    if let Some(extra) = extra {
+        if !root.has_tag_name((META, "xmpmeta"))
+            || !desc.has_tag_name((RDF, "Description"))
+            || !desc.parent().is_some_and(|n| {
+                n.has_tag_name((RDF, "RDF"))
+                    && n.children()
+                        .filter(|c| c.has_tag_name((RDF, "Description")))
+                        .count()
+                        == 1
+            })
+            || root
+                .children()
+                .filter(|c| c.has_tag_name((RDF, "RDF")))
+                .count()
+                != 1
+        {
+            return Err("reverse model requires one global RDF Description".into());
+        }
+        for (slot, (key, lo, hi)) in extra.iter_mut().zip([
+            ("Temperature", 0, 50000),
+            ("Tint", -150, 150),
+            ("VignetteAmount", -100, 100),
+            ("ColorGradeBlending", 0, 100),
+            ("ColorGradeGlobalHue", 0, 360),
+            ("ColorGradeGlobalSat", 0, 100),
+            ("ColorGradeGlobalLum", -100, 100),
+        ]) {
+            let n = if key == "VignetteAmount" {
+                integer(key, desc.attribute((CRS, key)).unwrap_or_default())?
+            } else {
+                int(key)?
+            };
+            if !(lo..=hi).contains(&n) {
+                return Err(format!("invalid {key}"));
+            }
+            *slot = n
+        }
+    }
     let float = |key: &str| {
         match attr(key) {
         "" => Ok(0.),
