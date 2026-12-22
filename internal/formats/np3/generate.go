@@ -95,7 +95,12 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 	// Truncate name to 19 bytes (NP3 name field limit); rune-boundary-safe
 	name := truncateToBytes(recipe.Name, 19)
 
-	data, err := encodeBinary(params, name)
+	var data []byte
+	if len(params.rawData) > 0 {
+		data, err = editSource(recipe, params)
+	} else {
+		data, err = encodeBinary(params, name)
+	}
 	if err != nil {
 		return nil, result, fmt.Errorf("generate NP3: %w", err)
 	}
@@ -324,19 +329,6 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 		params.clarity = -5.0
 	}
 
-	// Grain Amount: Universal (0-100) → NP3 (0-31.75)
-	params.grainAmount = float64(recipe.GrainAmount) * 31.75 / 100.0
-
-	// Grain Size: Universal (0-100) → NP3 Enum
-	// 1=Large, 2=Small, 127=Off
-	if recipe.GrainSize >= 60 {
-		params.grainSize = 1 // Large
-	} else if recipe.GrainSize > 0 {
-		params.grainSize = 2 // Small
-	} else {
-		params.grainSize = 127 // Off (0xFF)
-	}
-
 	// === Advanced Adjustments (7 parameters) ===
 
 	// Mid-Range Sharpening: Direct mapping (-5.0 to +5.0)
@@ -449,15 +441,17 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 
 	// Map Color Grading if present
 	// Adobe grading imports retain hue/luminance even at zero chroma.
-	// Unmarked recipes keep the legacy non-zero-chroma/fallback policy.
+	// So do edits of a stored preset, whose wheels must read back as they are.
+	// Other recipes keep the legacy non-zero-chroma/fallback policy.
 	if recipe.ColorGrading != nil {
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Highlights.Chroma != 0 {
+		keepAll := recipe.XMPCanonicalColorGrading || len(recipe.FormatSpecificBinary["np3_raw"]) != 0
+		if keepAll || recipe.ColorGrading.Highlights.Chroma != 0 {
 			params.highlightsZone = recipe.ColorGrading.Highlights
 		}
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Midtone.Chroma != 0 {
+		if keepAll || recipe.ColorGrading.Midtone.Chroma != 0 {
 			params.midtoneZone = recipe.ColorGrading.Midtone
 		}
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Shadows.Chroma != 0 {
+		if keepAll || recipe.ColorGrading.Shadows.Chroma != 0 {
 			params.shadowsZone = recipe.ColorGrading.Shadows
 		}
 		params.blending = recipe.ColorGrading.Blending
@@ -677,93 +671,45 @@ func writeChunks(data []byte, params *np3Parameters) {
 
 // encodeBinary writes the fixed controls followed by optional tagged records.
 func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
-	// If we have raw data from parsing, use it as the base to preserve chunks
-	// Otherwise create a new buffer
-	var data []byte
-	if len(params.rawData) > 0 {
-		// Copy raw data to preserve header, chunks, and all structure
-		data = make([]byte, len(params.rawData))
-		copy(data, params.rawData)
-	} else {
-		data = make([]byte, OffsetDescriptionLength-4)
-	}
+	data := make([]byte, controlsEnd)
 
-	// Only write header if we don't have raw data (raw data already has correct header)
-	if len(params.rawData) == 0 {
-		// Write magic bytes "NCP" at offset 0-2
-		copy(data[0:3], magicBytes)
+	// Write magic bytes "NCP" at offset 0-2
+	copy(data[0:3], magicBytes)
 
-		// Write version bytes at offset 3-6 (NP3 v1.0.0.0, little-endian: 0x00000001)
-		copy(data[3:7], []byte{0x00, 0x00, 0x00, 0x01})
+	// Write version bytes at offset 3-6 (NP3 v1.0.0.0, little-endian: 0x00000001)
+	copy(data[3:7], []byte{0x00, 0x00, 0x00, 0x01})
 
-		// Offsets 7-10: Reserved (already zeros)
+	// Offsets 7-10: Reserved (already zeros)
 
-		// Write format header at offsets 11-19
-		data[11] = 0x04                               // Format flag
-		copy(data[12:16], []byte{'0', '3', '1', '0'}) // Format version string "0310"
-		// Offsets 16-17: Reserved (already zeros)
-		data[18] = 0x02 // Unknown flag
-		// Offset 19: Reserved (already zero)
+	// Write format header at offsets 11-19
+	data[11] = 0x04                               // Format flag
+	copy(data[12:16], []byte{'0', '3', '1', '0'}) // Format version string "0310"
+	// Offsets 16-17: Reserved (already zeros)
+	data[18] = 0x02 // Unknown flag
+	// Offset 19: Reserved (already zero)
 
-		// Write name length header at offsets 20-23
-		copy(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) // Name length = 20 (0x14)
-	}
+	// Write name length header at offsets 20-23
+	copy(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) // Name length = 20 (0x14)
 
-	// Only write legacy data structures if we don't have raw data
-	// (raw data already has correct values and writing would corrupt chunks)
-	if len(params.rawData) == 0 {
-		// Phase 2: Legacy heuristic data generation (generateColorData, generateToneCurveData)
-		// has been removed in favor of exact offset writing. The old heuristic approach
-		// wrote data to offsets 100-299 (color) and 150-499 (tone curve), but Phase 2
-		// uses exact offsets for all 48 parameters instead.
-		//
-		// The following legacy functions are still needed for basic file structure:
-
-		// Write preset name at offset 24-43. The field is a 20-byte slot, but the name
-		// must be null-terminated *inside* it — Nikon's reader treats it as a C-string.
-		// A 20-char name with no terminator causes Nikon Imaging Cloud's "Create Recipe"
-		// modal to crash with a ReferenceError as its JS parser runs past the buffer.
-		// Cap at 19 bytes so byte 20 is always null.
-		copy(data[24:44], truncateToBytes(presetName, 19))
-	}
+	// Write preset name at offset 24-43. The field is a 20-byte slot, but the name
+	// must be null-terminated *inside* it — Nikon's reader treats it as a C-string.
+	// A 20-char name with no terminator causes Nikon Imaging Cloud's "Create Recipe"
+	// modal to crash with a ReferenceError as its JS parser runs past the buffer.
+	// Cap at 19 bytes so byte 20 is always null.
+	copy(data[24:44], truncateToBytes(presetName, 19))
 
 	// Offsets 44-45: Padding (already zeros)
 
-	// Only write TLV chunks if we don't have raw data (raw data already has correct chunks)
-	if len(params.rawData) == 0 {
-		// Write TLV chunks at offsets 46-335 (29 chunks × 10 bytes = 290 bytes)
-		// This is required for Nikon NX Studio validation
-		// We write chunks FIRST, then write raw parameter bytes AFTER to avoid overwriting
-		writeChunks(data, params)
-	}
+	// Write TLV chunks at offsets 46-335 (29 chunks × 10 bytes = 290 bytes)
+	// This is required for Nikon NX Studio validation
+	// We write chunks FIRST, then write raw parameter bytes AFTER to avoid overwriting
+	writeChunks(data, params)
 
 	// Write raw parameter bytes at offsets 71-79 (brightness, hue)
 	// NOTE: Sharpness (previously at 66-70) is now handled by TLV chunks
-	if len(params.rawData) == 0 {
-		writeRawParameterBytes(data, params)
-	}
+	writeRawParameterBytes(data, params)
 
-	// === Phase 2: Write all parameters to exact offsets ===
-	// Write exact offset data regardless of whether we have rawData, to ensure
-	// current parameter values are written to the correct locations
-	writeBasicAdjustments(data, params)
-	writeEffects(data, params)
-	writeAdvancedAdjustments(data, params)
-	writeColorBlender(data, params)
-	writeColorGrading(data, params)
-	if len(params.rawData) > 0 {
-		// Keep unknown legacy suffixes intact. Rebuild only a recognized
-		// compact comment when its text actually changed.
-		if !compact0310(data) {
-			return data, nil
-		}
-		var old np3Parameters
-		extractDescription(data, &old)
-		if old.description == params.description {
-			return data, nil
-		}
-		data = data[:OffsetDescriptionLength-4]
-	}
+	writeControls(data, params)
 	return appendRecords(data, params)
 }
 
@@ -926,23 +872,6 @@ func writeBasicAdjustments(data []byte, params *np3Parameters) {
 	if len(data) > OffsetClarity {
 		data[OffsetClarity] = EncodeScaled4(params.clarity)
 	}
-}
-
-// writeEffects writes film grain parameters to exact offsets.
-// NOTE: Grain writing is disabled because offset 102 conflicts with TLV chunk 0x08
-// which affects Quick Sharp functionality in NX Studio. Grain is not fully
-// supported in NP3 format anyway (uses enum Large/Small vs XMP numeric values).
-func writeEffects(data []byte, params *np3Parameters) {
-	// Grain Amount (offset 102) - DISABLED: conflicts with chunk 0x08 value bytes
-	// Writing here corrupts Quick Sharp settings, causing it to show +2 instead of 0.
-	// if len(data) > OffsetGrainAmount {
-	// 	data[OffsetGrainAmount] = EncodeScaled4(params.grainAmount)
-	// }
-
-	// Grain Size (offset 222) - DISABLED: Grain not supported in NP3
-	// if len(data) > OffsetGrainSize {
-	// 	data[OffsetGrainSize] = EncodeSigned8(params.grainSize)
-	// }
 }
 
 // writeAdvancedAdjustments writes 7 advanced parameters to exact offsets using Scaled4 and Signed8 encodings.
@@ -1126,7 +1055,7 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 		wbVectors = append(wbVectors, colorVector{40, float64(temp) * 0.5})
 	} else if temp < 0 {
 		// Cool (Blue) - 220°
-		wbVectors = append(wbVectors, colorVector{220, float64(-temp) * 0.5})
+		wbVectors = append(wbVectors, colorVector{220, -float64(temp) * 0.5})
 	}
 
 	// Tint
@@ -1135,7 +1064,7 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 		wbVectors = append(wbVectors, colorVector{300, float64(tint) * 0.5})
 	} else if tint < 0 {
 		// Green - 120°
-		wbVectors = append(wbVectors, colorVector{120, float64(-tint) * 0.5})
+		wbVectors = append(wbVectors, colorVector{120, -float64(tint) * 0.5})
 	}
 
 	// Apply vectors to all 3 zones
@@ -1168,16 +1097,13 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 
 		// Update zone
 		zone.Hue = int(newHue)
-		zone.Chroma = int(newChroma)
+		zone.Chroma = int(min(newChroma, 100))
 
-		// Clamp Chroma to 0-100 (NP3 limit usually 100 for Signed8? No, Chroma is 0-100 unsigned usually)
+		// Chroma is limited to 0-100 (NP3 limit usually 100 for Signed8? No, Chroma is 0-100 unsigned usually)
 		// But in writeColorGrading, Chroma is EncodeSigned8 (-100..100).
 		// Wait, Color Grading Chroma is 0..100? Or -100..100?
 		// models.ColorGradingZone implies Hue, Chroma, Brightness.
 		// Usually Chroma is positive magnitude.
-		if zone.Chroma > 100 {
-			zone.Chroma = 100
-		}
 	}
 
 	// Ensure Blending is sufficient to make this visible if it wasn't already

@@ -1,0 +1,660 @@
+{
+  "275ff1b-full.np3": {
+    "recipe": {
+      "name": "Full look",
+      "sourceFormat": "np3",
+      "sharpness": 37,
+      "sharpnessRadius": 1,
+      "red": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "colorGrading": {
+        "highlights": {},
+        "midtone": {},
+        "shadows": {}
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "a09bda6-full.np3": {
+    "recipe": {
+      "name": "Full look",
+      "sourceFormat": "np3",
+      "sharpness": 37,
+      "sharpnessRadius": 1,
+      "red": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "colorGrading": {
+        "highlights": {},
+        "midtone": {},
+        "shadows": {}
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "8d9b2c7-basic.np3": {
+    "recipe": {
+      "name": "Basic look",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "blacks": -9,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "red": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "colorGrading": {
+        "highlights": {},
+        "midtone": {},
+        "shadows": {}
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "8d9b2c7-full.np3": {
+    "recipe": {
+      "name": "Full look",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "blacks": -9,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "midRangeSharpening": 2,
+      "red": {
+        "hue": 11,
+        "saturation": -12,
+        "luminance": 13
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 21,
+        "saturation": -22,
+        "luminance": 23
+      },
+      "colorGrading": {
+        "highlights": {
+          "hue": 210,
+          "chroma": 31,
+          "brightness": -32
+        },
+        "midtone": {
+          "hue": 40,
+          "chroma": 11,
+          "brightness": 5
+        },
+        "shadows": {
+          "hue": 300,
+          "chroma": 22,
+          "brightness": 6
+        },
+        "balance": 21
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "fea3951-full.np3": {
+    "recipe": {
+      "name": "Full look",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "blacks": -9,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "midRangeSharpening": 2,
+      "red": {
+        "hue": 11,
+        "saturation": -12,
+        "luminance": 13
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 21,
+        "saturation": -22,
+        "luminance": 23
+      },
+      "colorGrading": {
+        "highlights": {
+          "hue": 210,
+          "chroma": 31,
+          "brightness": -32
+        },
+        "midtone": {
+          "hue": 40,
+          "chroma": 11,
+          "brightness": 5
+        },
+        "shadows": {
+          "hue": 300,
+          "chroma": 22,
+          "brightness": 6
+        },
+        "blending": 60,
+        "balance": 21
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "fea3951-curve.np3": {
+    "error": "parse NP3: native NCP0310: trailing bytes after footer"
+  },
+  "495bd0c-full.np3": {
+    "error": "parse NP3: native NCP0310: tag length exceeds remaining bytes"
+  },
+  "32dbb91-full.np3": {
+    "recipe": {
+      "name": "Full look",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "blacks": -9,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "midRangeSharpening": 2,
+      "red": {
+        "hue": 11,
+        "saturation": -12,
+        "luminance": 13
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 21,
+        "saturation": -22,
+        "luminance": 23
+      },
+      "colorGrading": {
+        "highlights": {
+          "hue": 300,
+          "chroma": 22,
+          "brightness": 6
+        },
+        "midtone": {
+          "hue": 40,
+          "chroma": 11,
+          "brightness": 5
+        },
+        "shadows": {
+          "hue": 210,
+          "chroma": 31,
+          "brightness": -32
+        },
+        "blending": 60,
+        "balance": 21
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "32dbb91-noted.np3": {
+    "error": "parse NP3: native NCP0310: trailing bytes after footer"
+  },
+  "3bc652b-full-edit.np3": {
+    "recipe": {
+      "name": "Full look",
+      "description": "TEST",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "midRangeSharpening": 2,
+      "red": {
+        "hue": 11,
+        "saturation": -12,
+        "luminance": 13
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 5
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 5
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": -30
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": -40
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": -40
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 21,
+        "saturation": -22,
+        "luminance": 23
+      },
+      "colorGrading": {
+        "highlights": {
+          "hue": 300,
+          "chroma": 22,
+          "brightness": 6
+        },
+        "midtone": {
+          "hue": 40,
+          "chroma": 11,
+          "brightness": 5
+        },
+        "shadows": {
+          "hue": 210,
+          "chroma": 31,
+          "brightness": -32
+        },
+        "blending": 60,
+        "balance": 21
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "452e107-full.np3": {
+    "error": "parse NP3: native NCP0310: trailing bytes after footer"
+  },
+  "e1fc8bb-full-edit.np3": {
+    "recipe": {
+      "name": "Full look",
+      "description": "Imported presBI0",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 8,
+      "blacks": -9,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "midRangeSharpening": 2,
+      "red": {
+        "hue": 11,
+        "saturation": -12,
+        "luminance": 13
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 21,
+        "saturation": -22,
+        "luminance": 23
+      },
+      "colorGrading": {
+        "highlights": {
+          "hue": 300,
+          "chroma": 22,
+          "brightness": 6
+        },
+        "midtone": {
+          "hue": 40,
+          "chroma": 11,
+          "brightness": 5
+        },
+        "shadows": {
+          "hue": 210,
+          "chroma": 31,
+          "brightness": -32
+        },
+        "blending": 60,
+        "balance": 21
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  },
+  "e1fc8bb-curve.np3": {
+    "error": "parse NP3: native NCP0310: trailing bytes after footer"
+  },
+  "e3486bd-noted.np3": {
+    "recipe": {
+      "name": "Noted look",
+      "description": "Note",
+      "sourceFormat": "np3",
+      "contrast": 12,
+      "clarity": 20,
+      "saturation": 10,
+      "sharpness": 50,
+      "sharpnessRadius": 1,
+      "red": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "orange": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "yellow": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "green": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "aqua": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "blue": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "purple": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "magenta": {
+        "hue": 0,
+        "saturation": 0,
+        "luminance": 0
+      },
+      "colorGrading": {
+        "highlights": {},
+        "midtone": {},
+        "shadows": {}
+      },
+      "toneCurveShadowSplit": 25,
+      "toneCurveMidtoneSplit": 50,
+      "toneCurveHighlightSplit": 75,
+      "cameraProfileName": "Camera Flexible Color",
+      "cameraProfile": {}
+    }
+  }
+}

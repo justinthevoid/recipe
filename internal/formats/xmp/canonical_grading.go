@@ -5,6 +5,8 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -123,7 +125,7 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters, stric
 }
 
 // validateCanonicalGradingAttributes checks one explicit RDF owner before
-// encoding/xml's local-name struct matching could combine different resources.
+// merging could combine different resources.
 // This deliberately narrow opt-in contract leaves default parsing unchanged.
 func validateCanonicalGradingAttributes(data []byte) error {
 	fields := map[string]bool{
@@ -137,7 +139,19 @@ func validateCanonicalGradingAttributes(data []byte) error {
 		return &ConversionError{Operation: "parse", Format: "xmp", Field: "rdf:Description",
 			Cause: fmt.Errorf("explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container")}
 	}
+	fieldError := func(name string) error {
+		return &ConversionError{Operation: "parse", Format: "xmp", Field: name,
+			Cause: fmt.Errorf("canonical grading attributes must be nonempty, unique and in the Camera Raw namespace")}
+	}
 	seen := make(map[string]bool)
+	// Report the first bad setting, but only once the owner is known to be right.
+	var invalid error
+	check := func(name string, valid bool) {
+		if (seen[name] || !valid) && invalid == nil {
+			invalid = fieldError(name)
+		}
+		seen[name] = true
+	}
 	var path []xml.Name
 	descriptions := 0
 	decoder := xml.NewDecoder(bytes.NewReader(data))
@@ -147,7 +161,7 @@ func validateCanonicalGradingAttributes(data []byte) error {
 			if descriptions != 1 {
 				return ownerError()
 			}
-			return nil
+			return invalid
 		}
 		if err != nil {
 			return &ConversionError{Operation: "parse", Format: "xmp", Field: "xml unmarshal", Cause: err}
@@ -167,16 +181,30 @@ func validateCanonicalGradingAttributes(data []byte) error {
 					if !fields[attr.Name.Local] {
 						continue
 					}
-					if attr.Name.Space != nsCameraRaw || seen[attr.Name.Local] || attr.Value == "" {
-						return &ConversionError{Operation: "parse", Format: "xmp", Field: attr.Name.Local,
-							Cause: fmt.Errorf("canonical grading attributes must be nonempty, unique and in the Camera Raw namespace")}
-					}
-					seen[attr.Name.Local] = true
+					check(attr.Name.Local, attr.Name.Space == nsCameraRaw && attr.Value != "")
 				}
+			}
+			// The element form of a setting follows the same rules.
+			if len(path) == 3 && element.Name.Space == nsCameraRaw && fields[element.Name.Local] {
+				var value node
+				if err := decoder.DecodeElement(&value, &element); err != nil {
+					return &ConversionError{Operation: "parse", Format: "xmp", Field: "xml unmarshal", Cause: err}
+				}
+				if value.contains("Description") {
+					return ownerError()
+				}
+				check(element.Name.Local, len(value.Nodes) == 0 && strings.TrimSpace(value.Text) != "")
+				continue
 			}
 			path = append(path, element.Name)
 		}
 	}
+}
+
+func (n node) contains(name string) bool {
+	return slices.ContainsFunc(n.Nodes, func(child node) bool {
+		return child.XMLName.Local == name || child.contains(name)
+	})
 }
 
 // Nikon chroma is signed; Adobe saturation is not. This opt-in transfer rejects

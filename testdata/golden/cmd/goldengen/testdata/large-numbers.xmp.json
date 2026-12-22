@@ -1,0 +1,55 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {
+    "blueSaturation": 2147483648,
+    "redHue": -9223372036854775808
+  },
+  "contrast": 5,
+  "dehaze": 9223372036854775807,
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "incrementalTemperature": -9223372036854775808,
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sharpnessDetail": -2147483649,
+  "sourceFormat": "xmp",
+  "texture": 2147483648,
+  "toneCurveDarks": 9223372036854775807,
+  "toneCurveLights": -9223372036854775808,
+  "vignetteAmount": 9223372036854775807,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}

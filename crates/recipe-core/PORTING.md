@@ -40,7 +40,15 @@ The generator reads tracked synthetic presets under `cmd/**/testdata` and `inter
 
 The manifest hashes every input and output. Models use sorted keys and 17 significant digits for floats. Tests compare JSON values exactly and serialized files byte for byte against Go output. Identical variants share files. Six representative inputs retain full LUT and profile files. The other large outputs are checked by SHA-256 over all bytes.
 
-CI pins Go because changes to its DEFLATE encoder can change compressed XML. The bounded encoder in `lut/deflate` follows Go for Recipe's 32³ tables. `lut/go_math.rs` follows Go's amd64 evaluation order at hue boundaries. See `GO-LICENSE` and the source notices for the Go-derived code.
+`testdata/golden/sweep.json` covers ordinary slider values. It lists every numeric XMP setting with its normal range, and hashes of Go's output for each value alone, for pairs of incremental temperature and tint, for 2,000 random combinations and for 20 v5 conversions. Go checks that attributes and elements give the same bytes. The Rust tests and the WASM check build the same presets and compare. After changing a converter, also run the wide version by hand. It covers every whole-number white balance pair, 50,000 combinations and 1,000 v5 conversions, and takes a few minutes.
+
+```sh
+go run ./cmd/goldengen -wide-sweep wide.json
+RECIPE_SWEEP="$PWD/wide.json" cargo test --release --locked --manifest-path crates/Cargo.toml -p recipe-core --test sweep
+node crates/parity/wasm.mjs --sweep wide.json
+```
+
+CI pins Go because changes to its DEFLATE encoder can change compressed XML. The bounded encoder in `lut/deflate` follows Go for Recipe's 32³ tables. `lut/go_math.rs` follows Go's amd64 evaluation order at hue boundaries, and has Go's sine, cosine and arctangent. Platform versions differ in the last bit, which changed white balance bytes. See `GO-LICENSE` and the source notices for the Go-derived code.
 
 ### Opt-in v5 parity
 

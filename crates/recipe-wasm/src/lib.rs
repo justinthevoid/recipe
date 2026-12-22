@@ -134,7 +134,7 @@ fn type_error(value: &serde_json::Value) -> Option<String> {
         };
         let detail = err.to_string();
         let types = [
-            ("expected i32", "int"),
+            ("expected i64", "int"),
             ("expected f64", "float64"),
             ("expected a string", "string"),
             ("expected a boolean", "bool"),
