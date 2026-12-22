@@ -21,11 +21,10 @@ fn np3_tolerates_short_sections_and_retains_unknown_bytes() {
     data[418] = 127;
     for len in 300..=data.len() {
         let mut recipe = np3::parse(&data[..len]).unwrap();
+        assert!(np3::generate(&recipe).unwrap() == data[..len]);
+        // Without records nothing says where contrast belongs.
         recipe.contrast = 23;
-        let output = np3::generate(&recipe).unwrap();
-        assert_eq!(output.len(), len);
-        assert_eq!(output[73], 42);
-        assert_eq!(output[0x110], 151);
+        assert!(np3::generate(&recipe).is_err());
     }
 }
 

@@ -135,3 +135,68 @@ func TestCanonicalGradingAcceptsElementsOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyRDFContainersCount(t *testing.T) {
+	seq := "<%s:Seq><%s:li>0, 9</%s:li><%s:li>255, 255</%s:li></%s:Seq>"
+	other, rdf := strings.ReplaceAll(seq, "%s", "o"), strings.ReplaceAll(seq, "%s", "rdf")
+	r := mustParse(t, `<rdf:Description crs:Contrast2012="12"><crs:ToneCurvePV2012>`+rdf+strings.ReplaceAll(other, "0, 9", "0, 7")+`</crs:ToneCurvePV2012>
+<crs:ToneCurvePV2012Red>`+other+`</crs:ToneCurvePV2012Red><crs:Name><rdf:Alt><rdf:li>Mine</rdf:li><o:li>Not mine</o:li></rdf:Alt><o:Alt><rdf:li>Other</rdf:li></o:Alt></crs:Name></rdf:Description>
+<o:Description crs:Shadows2012="98"><crs:Contrast2012>99</crs:Contrast2012></o:Description>`)
+	if r.Contrast != 12 || r.Shadows != 0 || r.Name != "Mine" || len(r.PointCurve) != 2 || r.PointCurve[0].Output != 9 || len(r.PointCurveRed) != 0 {
+		t.Fatalf("%+v", r)
+	}
+	for _, body := range []string{"", `<o:Description crs:Contrast2012="12"/>`} {
+		if _, err := Parse(document(body)); err == nil || err.Error() != "parse xmp: missing rdf:Description" {
+			t.Errorf("%q: %v", body, err)
+		}
+	}
+}
+
+func TestLastNameAndDescriptionWin(t *testing.T) {
+	alt := func(field, text string) string {
+		return "<crs:" + field + "><rdf:Alt><rdf:li>" + text + "</rdf:li></rdf:Alt></crs:" + field + ">"
+	}
+	for _, field := range []string{"Name", "Description"} {
+		for _, c := range []struct{ body, want string }{
+			{description("", alt(field, "Old")) + description("crs:"+field+`="New"`, ""), "New"},
+			{description("", alt(field, "Old")+"<crs:"+field+"> New </crs:"+field+">"), "New"},
+			{description("crs:"+field+`="Old"`, alt(field, "New")), "New"},
+			{description("crs:"+field+`="Old"`, alt(field, "")), "Old"},
+			{description("", "<crs:"+field+">Note</crs:"+field+">"), "Note"},
+			{description("crs:"+field+"=\"A\tnote\"", ""), "A note"},
+		} {
+			r := mustParse(t, c.body)
+			if got := map[string]string{"Name": r.Name, "Description": r.Description}[field]; got != c.want {
+				t.Errorf("%s: %q, want %q", c.body, got, c.want)
+			}
+		}
+	}
+}
+
+func TestOnlyDecimalNumbersCount(t *testing.T) {
+	for value, want := range map[string]float64{"1.25": 1.25, "+0.50": 0.5, "-1": -1, ".5": 0.5, "1.": 1, "1e-1": 0.1, "+1.5E+0": 1.5} {
+		if r := mustParse(t, description(`crs:Exposure2012="`+value+`"`, "")); r.Exposure != want {
+			t.Errorf("%s reads %g", value, r.Exposure)
+		}
+	}
+	for value, reason := range map[string]string{
+		"-NaN": "not a finite number", "+inf": "not a finite number",
+		"0x1p0": "", "1_0e-1": "", "1_0": "", ".": "", "e1": "", "1e": "", "+": "", "1,5": "", " 1": "", "--1": "",
+	} {
+		if reason == "" {
+			reason = `strconv.ParseFloat: parsing "` + value + `": invalid syntax`
+		}
+		want := `parse xmp (Exposure2012): invalid value "` + value + `": ` + reason
+		if _, err := Parse(document(description(`crs:Exposure2012="`+value+`"`, ""))); err == nil || err.Error() != want {
+			t.Errorf("%v, want %s", err, want)
+		}
+	}
+}
+
+func TestCanonicalGradingChecksRangesFirst(t *testing.T) {
+	body := document(description(`crs:Texture="101"`, ""))
+	want := "validate xmp (Texture): value 101 out of range (expected -100 to +100)"
+	if _, err := ParseWithOptions(body, ParseOptions{CanonicalColorGrading: true}); err == nil || err.Error() != want {
+		t.Errorf("%v, want %s", err, want)
+	}
+}

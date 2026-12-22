@@ -23,8 +23,10 @@ package xmp
 
 import (
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -217,31 +219,19 @@ type Description struct {
 	ParametricHighlightSplit string `xml:"ParametricHighlightSplit,attr"`
 
 	// Tone Curves (modern PV2012 nested sequence format)
-	ToneCurvePV2012      ToneCurveSeq `xml:"ToneCurvePV2012>Seq"`
-	ToneCurvePV2012Red   ToneCurveSeq `xml:"ToneCurvePV2012Red>Seq"`
-	ToneCurvePV2012Green ToneCurveSeq `xml:"ToneCurvePV2012Green>Seq"`
-	ToneCurvePV2012Blue  ToneCurveSeq `xml:"ToneCurvePV2012Blue>Seq"`
+	ToneCurvePV2012      ToneCurveSeq `xml:"-"`
+	ToneCurvePV2012Red   ToneCurveSeq `xml:"-"`
+	ToneCurvePV2012Green ToneCurveSeq `xml:"-"`
+	ToneCurvePV2012Blue  ToneCurveSeq `xml:"-"`
 
-	// Preset Name (nested element)
-	PresetDescription NameElement `xml:"http://ns.adobe.com/camera-raw-settings/1.0/ Description"`
-	Name              NameElement `xml:"Name"`
-	// Recipe's own generator writes the name as a crs:Name attribute.
-	NameAttr string `xml:"http://ns.adobe.com/camera-raw-settings/1.0/ Name,attr"`
+	// Name and description come in several forms, see settings.
+	PresetName        string `xml:"-"`
+	PresetDescription string `xml:"-"`
 }
 
 // ToneCurveSeq represents a tone curve as RDF sequence of points
 type ToneCurveSeq struct {
-	Points []string `xml:"li"`
-}
-
-// NameElement represents the nested <crs:Name> element
-type NameElement struct {
-	Alt AltElement `xml:"Alt"`
-}
-
-// AltElement represents the <rdf:Alt> element
-type AltElement struct {
-	Li string `xml:"li"`
+	Points []string `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# li"`
 }
 
 // Parse decodes an Adobe Lightroom CC XMP preset file into a UniversalRecipe.
@@ -306,6 +296,9 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	}
 
 	// Extract and convert parameters from strings to appropriate types
+	if !doc.RDF.Settings.found {
+		return nil, &ConversionError{Operation: "parse", Format: "xmp", Cause: errors.New("missing rdf:Description")}
+	}
 	params, err := extractParameters(&doc.RDF.Settings.Description)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
@@ -496,7 +489,7 @@ func extractParameters(desc *Description) (*xmpParameters, error) {
 	var err error
 
 	// Extract Metadata
-	params.description = desc.PresetDescription.Alt.Li
+	params.description = desc.PresetDescription
 	params.cameraProfileName = desc.CameraProfile
 	if desc.CurveRefineSaturation != "" {
 		value, parseErr := parseInt(desc.CurveRefineSaturation, "CurveRefineSaturation")
@@ -851,16 +844,11 @@ func extractParameters(desc *Description) (*xmpParameters, error) {
 		return nil, err
 	}
 
-	// Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
-	params.name = strings.TrimSpace(desc.Name.Alt.Li)
-	if params.name == "" {
-		params.name = attributeName(desc.NameAttr)
-	}
+	params.name = desc.PresetName
 
 	return params, nil
 }
 
-// parseFloat64 converts a string to float64, returning 0.0 if empty
 // attributeName folds tabs and line breaks to spaces. Parsers differ on
 // whether literal breaks in an attribute survive, so neither form is kept.
 func attributeName(s string) string {
@@ -872,11 +860,31 @@ func attributeName(s string) string {
 	}, s))
 }
 
+var decimal = regexp.MustCompile(`^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+
+// parseDecimal accepts decimal notation only. strconv also reads hexadecimal
+// numbers and underscores, which no XMP writer uses.
+func parseDecimal(s string) (float64, error) {
+	if !decimal.MatchString(s) {
+		unsigned := s
+		if s != "" && (s[0] == '+' || s[0] == '-') {
+			unsigned = s[1:]
+		}
+		switch strings.ToLower(unsigned) {
+		case "nan", "inf", "infinity":
+			return math.NaN(), nil
+		}
+		return 0, &strconv.NumError{Func: "ParseFloat", Num: s, Err: strconv.ErrSyntax}
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+// parseFloat64 converts a string to float64, returning 0.0 if empty
 func parseFloat64(s, fieldName string) (float64, error) {
 	if s == "" {
 		return 0.0, nil
 	}
-	v, err := strconv.ParseFloat(s, 64)
+	v, err := parseDecimal(s)
 	// An overflowing number comes back as infinity with a range error.
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0.0, &ConversionError{

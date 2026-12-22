@@ -108,6 +108,15 @@ for (const from of ["", "unknown", "np3", "xmp"]) {
   await compare("invalid", "extractParameters", empty, from);
   await compare("invalid", "extractFullRecipe", empty, from);
 }
+// One preset from each writer Recipe has had, then the same files damaged.
+for (const f of fixtures.filter(f => f.input.path.includes("/history/"))) {
+  const data = Uint8Array.from(input(f));
+  for (let at = 4; at < data.length; at += 5) {
+    const flipped = data.slice();
+    flipped[at] ^= 1 + at % 255;
+    await compare(f.input.path + " flipped at " + at, "extractFullRecipe", flipped, "np3");
+  }
+}
 await compare("invalid", "detectFormat", empty);
 for (const attrs of ['Exposure2012="oops"', 'Contrast2012="101"', 'Temperature="1000"', 'HueAdjustmentRed="bad"', 'CurveRefineSaturation="-1"']) {
   const xml = '<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:' + attrs + '/></rdf:RDF></x:xmpmeta>';

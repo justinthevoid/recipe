@@ -46,11 +46,36 @@ func projectControls(source []byte, records map[uint32]nativeRecord) ([]byte, er
 // curve. Its records need not sit at the standard positions.
 type taggedControls struct {
 	records map[uint32]nativeRecord
+	// end is where the readable records stop.
+	end int
 	// complete means the records run up to a zero tag or the end of the file,
 	// so a control that was not found is really absent.
 	complete bool
 	// padded means only zeros follow the records, so there is no curve either.
 	padded bool
+	// fixed means every control sits at its standard position, so the bytes
+	// around the records can be read by position too.
+	fixed bool
+	// oldOrder marks files whose records do not say where the values are.
+	oldOrder bool
+}
+
+// oldOrderTags lists the records, each with two value bytes, that follow the
+// name in files from Recipe's first tagged writers. Those writers put the
+// records in this order but the values at the standard positions. For example,
+// sharpening is at 82, inside record 0x800. No other file has this order.
+var oldOrderTags = [...]uint32{
+	0x300, 0x400, 0x500, 0x800, 0x900, 0xa00, 0xb00, 0xc00, 0xd00, 0xe00, 0xf00, 0x1000, 0x1100, 0x1200,
+	0x1300, 0x1500, 0x1700, 0x1800, 0x600, 0x700, 0x1400, 0x1600, 0x1900, 0x1a00, 0x1b00, 0x1c00, 0x1d00, 0x1e00,
+}
+
+func (tagged *taggedControls) hasOldOrder(size int) bool {
+	for i, tag := range oldOrderTags {
+		if record, found := tagged.records[tag]; !found || record.header != 44+10*i || record.end-record.start != 2 {
+			return false
+		}
+	}
+	return size >= controlsEnd && !tagged.has(0x2000)
 }
 
 // readTaggedControls returns nil when the file has no control records.
@@ -78,14 +103,35 @@ func readTaggedControls(data []byte) *taggedControls {
 		}
 		record := nativeRecord{tag: tag, header: cursor, start: cursor + 8, end: cursor + 8 + int(length)}
 		tagged.records[tag] = record
-		cursor = record.end
+		cursor, tagged.end = record.end, record.end
 	}
+	controls := 0
+	tagged.fixed = true
 	for _, field := range controlFields {
-		if tagged.has(field.tag) {
-			return tagged
+		if record, found := tagged.records[field.tag]; found {
+			controls++
+			tagged.fixed = tagged.fixed && record.start == field.offset
 		}
 	}
-	return nil
+	if controls == 0 {
+		return nil
+	}
+	tagged.oldOrder = tagged.hasOldOrder(len(data))
+	tagged.fixed = tagged.fixed || tagged.oldOrder
+	return tagged
+}
+
+// project returns the controls at their standard positions.
+func (tagged *taggedControls) project(data []byte) ([]byte, error) {
+	if tagged.oldOrder {
+		return bytes.Clone(data[:controlsEnd]), nil
+	}
+	projection, err := projectControls(data, tagged.records)
+	if err == nil && tagged.fixed && !tagged.complete {
+		// Controls the damaged part hides are still read at their position.
+		copy(projection, data)
+	}
+	return projection, err
 }
 
 func (tagged *taggedControls) has(tag uint32) bool {
@@ -96,13 +142,126 @@ func (tagged *taggedControls) has(tag uint32) bool {
 // storeControls writes edited standard positions back to the records they came
 // from. A changed control without a record cannot be saved.
 func (tagged *taggedControls) storeControls(data, before, after []byte) error {
+	if tagged.oldOrder {
+		copy(data, after)
+		return nil
+	}
 	for _, field := range controlFields {
 		old, new := before[field.offset:field.offset+field.size], after[field.offset:field.offset+field.size]
-		if record, found := tagged.records[field.tag]; found {
-			copy(data[record.start:record.end], new)
-		} else if !bytes.Equal(old, new) {
+		if bytes.Equal(old, new) {
+			continue
+		}
+		record, found := tagged.records[field.tag]
+		if !found {
 			return fmt.Errorf("%w: missing tag 0x%x", ErrUnsupportedNativeEdit, field.tag)
 		}
+		copy(data[record.start:record.end], new)
 	}
 	return nil
+}
+
+func writeControls(data []byte, params *np3Parameters) {
+	writeBasicAdjustments(data, params)
+	writeEffects(data, params)
+	writeAdvancedAdjustments(data, params)
+	writeColorBlender(data, params)
+	writeColorGrading(data, params)
+}
+
+// editSource saves params into a copy of the file they were read from. Only
+// bytes whose setting changed are written, so a save without edits returns the
+// same file. An edit that has no known place in the file is refused.
+func editSource(params *np3Parameters) ([]byte, error) {
+	source := params.rawData
+	baseline, err := parse(source)
+	if err != nil {
+		return nil, err
+	}
+	old, err := convertToNP3Parameters(baseline)
+	if err != nil {
+		return nil, err
+	}
+	tagged := readTaggedControls(source)
+	before := source
+	if tagged != nil {
+		if before, err = tagged.project(source); err != nil {
+			return nil, err
+		}
+	}
+	was, now, after := bytes.Clone(before), bytes.Clone(before), bytes.Clone(before)
+	writeControls(was, old)
+	writeControls(now, params)
+	for i := range after {
+		if was[i] != now[i] {
+			after[i] = now[i]
+		}
+	}
+	for _, hue := range []int{OffsetShadowsHue, OffsetMidtoneHue, OffsetHighlightsHue} {
+		if len(after) > hue+1 && !bytes.Equal(was[hue:hue+2], now[hue:hue+2]) {
+			copy(after[hue:hue+2], now[hue:hue+2])
+		}
+	}
+	data := bytes.Clone(source)
+	if !bytes.Equal(before, after) {
+		if tagged == nil {
+			return nil, fmt.Errorf("%w: no control records", ErrUnsupportedNativeEdit)
+		}
+		if err := tagged.storeControls(data, before, after); err != nil {
+			return nil, err
+		}
+	}
+	if old.description == params.description {
+		return data, nil
+	}
+	return editDescription(data, tagged, params)
+}
+
+func editDescription(data []byte, tagged *taggedControls, params *np3Parameters) ([]byte, error) {
+	if compact0310(data) {
+		return appendRecords(data[:controlsEnd], params)
+	}
+	refuse := fmt.Errorf("%w: no place for the description", ErrUnsupportedNativeEdit)
+	if tagged == nil || tagged.oldOrder {
+		return nil, refuse
+	}
+	payload, err := commentPayload(params.description)
+	if err != nil {
+		return nil, err
+	}
+	head, tail := data[:tagged.end], data[tagged.end:]
+	if record, found := tagged.records[nativeDescriptionTag]; found {
+		head, tail = data[:record.header], data[record.end:]
+	} else if text, found := fixedComment(data, tagged); found && allZero(data[OffsetDescriptionText+len(text):]) {
+		tail = nil
+	} else if !tagged.padded {
+		return nil, refuse
+	}
+	out := bytes.Clone(head)
+	out = binary.BigEndian.AppendUint32(out, nativeDescriptionTag)
+	out = binary.BigEndian.AppendUint32(out, uint32(len(payload)))
+	out = append(append(out, payload...), tail...)
+	if len(tail) < 4 && allZero(tail) {
+		out = append(out, make([]byte, 4-len(tail))...)
+	}
+	saved, err := parse(out)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", refuse, err)
+	}
+	if reread, err := commentPayload(saved.Description); err != nil || !bytes.Equal(reread, payload) {
+		return nil, refuse
+	}
+	return out, nil
+}
+
+// fixedComment returns the comment that older Recipe files keep at a fixed
+// position, behind an empty record tag.
+func fixedComment(data []byte, tagged *taggedControls) ([]byte, bool) {
+	if !tagged.fixed || len(data) < OffsetDescriptionText || !allZero(data[controlsEnd:OffsetDescriptionLength]) {
+		return nil, false
+	}
+	size := uint64(binary.BigEndian.Uint32(data[OffsetDescriptionLength:]))
+	if size == 0 || size > 3*MaxDescriptionLength+2 || size > uint64(len(data)-OffsetDescriptionText) {
+		return nil, false
+	}
+	return data[OffsetDescriptionText : OffsetDescriptionText+size], true
 }

@@ -10,14 +10,17 @@ import (
 type packet struct {
 	XMLName xml.Name `xml:"xmpmeta"`
 	RDF     struct {
-		Settings settings `xml:"Description"`
-	} `xml:"RDF"`
+		Settings settings `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# Description"`
+	} `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"`
 }
 
 // settings reads one rdf:Description at a time. RDF lets a setting be written
 // as an attribute or an element, under any prefix bound to the Camera Raw
 // namespace, and spread over several blocks. The last value of a setting wins.
-type settings struct{ Description }
+type settings struct {
+	Description
+	found bool
+}
 
 // settingFields maps a Camera Raw setting to its field in Description.
 var settingFields = func() map[string]int {
@@ -31,13 +34,29 @@ var settingFields = func() map[string]int {
 	return fields
 }()
 
+// set stores an attribute or a plain element. An empty name or description
+// does not replace an earlier one.
 func (s *settings) set(name, value string) {
-	if i, known := settingFields[name]; known {
+	if name == "Name" || name == "Description" {
+		s.setText(name, attributeName(value))
+	} else if i, known := settingFields[name]; known {
 		reflect.ValueOf(&s.Description).Elem().Field(i).SetString(value)
 	}
 }
 
+func (s *settings) setText(name, value string) {
+	if strings.TrimSpace(value) == "" {
+		return
+	}
+	if name == "Name" {
+		s.PresetName = strings.TrimSpace(value)
+	} else {
+		s.PresetDescription = value
+	}
+}
+
 func (s *settings) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	s.found = true
 	for _, attr := range start.Attr {
 		if attr.Name.Space == nsCameraRaw {
 			s.set(attr.Name.Local, attr.Value)
@@ -65,13 +84,13 @@ func (s *settings) child(d *xml.Decoder, start xml.StartElement) error {
 	}
 	var value struct {
 		Text string         `xml:",chardata"`
-		Seq  []ToneCurveSeq `xml:"Seq"`
+		Seq  []ToneCurveSeq `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# Seq"`
 		Alt  []struct {
-			Li []localized `xml:"li"`
-		} `xml:"Alt"`
+			Li []localized `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# li"`
+		} `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# Alt"`
 	}
 	var curve *ToneCurveSeq
-	var text *NameElement
+	isText := false
 	switch start.Name.Local {
 	case "ToneCurvePV2012":
 		curve = &s.ToneCurvePV2012
@@ -81,10 +100,8 @@ func (s *settings) child(d *xml.Decoder, start xml.StartElement) error {
 		curve = &s.ToneCurvePV2012Green
 	case "ToneCurvePV2012Blue":
 		curve = &s.ToneCurvePV2012Blue
-	case "Description":
-		text = &s.PresetDescription
-	case "Name":
-		text = &s.Name
+	case "Name", "Description":
+		isText = true
 	default:
 		if _, known := settingFields[start.Name.Local]; !known {
 			return d.Skip()
@@ -98,8 +115,10 @@ func (s *settings) child(d *xml.Decoder, start xml.StartElement) error {
 		if len(value.Seq) > 0 {
 			*curve = value.Seq[len(value.Seq)-1]
 		}
-	case text != nil && len(value.Alt) > 0:
-		text.Alt.Li = preferredText(value.Alt[len(value.Alt)-1].Li)
+	case isText && len(value.Alt) > 0:
+		s.setText(start.Name.Local, preferredText(value.Alt[len(value.Alt)-1].Li))
+	case start.Name.Local == "Description":
+		s.setText(start.Name.Local, strings.TrimSpace(value.Text))
 	default:
 		s.set(start.Name.Local, strings.TrimSpace(value.Text))
 	}

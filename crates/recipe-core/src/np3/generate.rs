@@ -1,7 +1,8 @@
 use super::native_tagged::{DESCRIPTION, GAMMA};
 use super::offsets::*;
-use super::tagged_controls::TaggedControls;
-use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone, UniversalRecipe};
+use crate::models::{
+    ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint, UniversalRecipe,
+};
 use std::f64::consts::PI;
 
 pub(super) fn signed(n: i32) -> u8 {
@@ -157,7 +158,7 @@ pub(super) fn comment_payload(text: &str) -> Result<Vec<u8>, String> {
     Ok(payload)
 }
 
-fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
+pub(super) fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
     data.extend(tag.to_be_bytes());
     data.extend((payload.len() as u32).to_be_bytes());
     data.extend(payload);
@@ -172,29 +173,27 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         .format_specific_binary
         .get("np3_raw")
         .filter(|b| !b.is_empty());
-    let mut data = if let Some(raw) = raw {
+    if let Some(raw) = raw {
         if !(300..=1048576).contains(&raw.len()) || !raw.starts_with(b"NCP") {
             return Err("invalid raw NP3".into());
         }
-        if let Some(doc) = super::native_tagged::Document::read(raw)? {
-            return doc.generate(r);
-        }
-        raw.clone()
-    } else {
-        let mut bytes = vec![0; DESCRIPTION_LENGTH - 4];
-        write_chunks(&mut bytes, &r.name);
-        bytes
-    };
-    // Edit a tagged source at the standard positions, then store each record.
-    let tagged = raw
-        .and_then(|raw| TaggedControls::read(raw))
-        .filter(|tagged| tagged.complete);
-    let mut source = vec![];
-    let mut before = vec![];
-    if let Some(tagged) = &tagged {
-        before = tagged.project(&data)?;
-        source = std::mem::replace(&mut data, before.clone());
+        return match super::native_tagged::Document::read(raw)? {
+            Some(doc) => doc.generate(r),
+            None => super::tagged_controls::edit(raw, r),
+        };
     }
+    let mut data = vec![0; DESCRIPTION_LENGTH - 4];
+    write_chunks(&mut data, &r.name);
+    write_controls(&mut data, r);
+    append_records(
+        data,
+        &r.description,
+        &super::curve::master_points(&r.point_curve),
+    )
+}
+
+/// Write every setting at its standard position.
+pub(super) fn write_controls(data: &mut [u8], r: &UniversalRecipe) {
     data[SHARPENING] = scaled((f64::from(r.sharpness) / 12.5 - 3.).clamp(-3., 9.));
     data[CLARITY] = scaled((f64::from(r.clarity) / 20.).clamp(-5., 5.));
     data[MID_RANGE_SHARPENING] = scaled(r.mid_range_sharpening.clamp(-5., 5.));
@@ -233,26 +232,19 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if let Some(b) = data.get_mut(BALANCE) {
         *b = signed(cg.balance)
     }
-    if let Some(tagged) = &tagged {
-        tagged.store(&mut source, &before, &data)?;
-        data = source;
-    }
-    if raw.is_some() {
-        if !super::parse::compact(&data) || super::parse::description(&data) == r.description {
-            return Ok(data);
-        }
-        data.truncate(DESCRIPTION_LENGTH - 4);
-    }
-    let points = if raw.is_none() {
-        super::curve::master_points(&r.point_curve)
-    } else {
-        vec![]
-    };
-    let placeholder = r.description.is_empty() && points.is_empty();
+}
+
+/// Append the comment, the curve and the footer.
+pub(super) fn append_records(
+    mut data: Vec<u8>,
+    description: &str,
+    points: &[ToneCurvePoint],
+) -> Result<Vec<u8>, String> {
+    let placeholder = description.is_empty() && points.is_empty();
     let text = if placeholder {
         "Imported preset."
     } else {
-        &r.description
+        description
     };
     if !text.is_empty() {
         append_record(&mut data, DESCRIPTION, &comment_payload(text)?);
@@ -261,7 +253,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         for offset in &LEVELS[..5] {
             data[*offset] = 1;
         }
-        append_record(&mut data, GAMMA, &super::curve::record(&points)?);
+        append_record(&mut data, GAMMA, &super::curve::record(points)?);
     }
     data.extend([0; 4]);
     if placeholder {

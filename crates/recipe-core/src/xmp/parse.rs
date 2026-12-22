@@ -6,8 +6,9 @@ use crate::models::{
 use roxmltree::{Document, Node};
 use std::{borrow::Cow, collections::BTreeMap};
 
+/// RDF containers directly inside an element.
 fn children<'a, 'b>(node: Node<'a, 'b>, name: &str) -> impl Iterator<Item = Node<'a, 'b>> {
-    node.children().filter(move |n| n.has_tag_name(name))
+    node.children().filter(move |n| n.has_tag_name((RDF, name)))
 }
 
 /// All text directly inside an element. A comment splits it into several nodes.
@@ -37,12 +38,18 @@ fn preferred_text(alt: Node<'_, '_>) -> String {
 struct Settings<'a, 'b> {
     values: BTreeMap<&'a str, Cow<'a, str>>,
     curves: BTreeMap<&'a str, Node<'a, 'b>>,
-    texts: BTreeMap<&'a str, String>,
+    name: String,
+    description: String,
 }
 impl<'a, 'b: 'a> Settings<'a, 'b> {
     fn add(&mut self, desc: Node<'a, 'b>) {
         for a in desc.attributes().filter(|a| a.namespace() == Some(CRS)) {
-            self.values.insert(a.name(), a.value().into());
+            match a.name() {
+                "Name" | "Description" => self.set_text(a.name(), fold(a.value())),
+                name => {
+                    self.values.insert(name, a.value().into());
+                }
+            }
         }
         for n in desc.children() {
             let tag = n.tag_name();
@@ -54,11 +61,13 @@ impl<'a, 'b: 'a> Settings<'a, 'b> {
                 if let Some(seq) = children(n, "Seq").last() {
                     self.curves.insert(name, seq);
                 }
-            } else if let Some(alt) = children(n, "Alt")
-                .last()
-                .filter(|_| matches!(name, "Name" | "Description"))
-            {
-                self.texts.insert(name, preferred_text(alt));
+            } else if matches!(name, "Name" | "Description") {
+                let value = match children(n, "Alt").last() {
+                    Some(alt) => preferred_text(alt),
+                    None if name == "Name" => fold(&text(n)),
+                    None => text(n).trim().to_owned(),
+                };
+                self.set_text(name, value);
             } else {
                 self.values.insert(name, text(n).trim().to_owned().into());
             }
@@ -67,9 +76,22 @@ impl<'a, 'b: 'a> Settings<'a, 'b> {
     fn get(&self, key: &str) -> &str {
         self.values.get(key).map_or("", |v| v)
     }
-    fn text(&self, key: &str) -> &str {
-        self.texts.get(key).map_or("", |v| v)
+    /// An empty name or description does not replace an earlier one.
+    fn set_text(&mut self, field: &str, value: String) {
+        if value.trim().is_empty() {
+            return;
+        }
+        if field == "Name" {
+            self.name = value.trim().to_owned();
+        } else {
+            self.description = value;
+        }
     }
+}
+
+/// Fold tabs and line breaks to spaces, matching Go for literal and escaped forms.
+fn fold(text: &str) -> String {
+    text.replace(['\t', '\n', '\r'], " ").trim().to_owned()
 }
 
 fn curve(settings: &Settings<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> {
@@ -145,7 +167,7 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         settings.add(block);
         desc = Some(block);
     }
-    let desc = desc.ok_or("missing rdf:Description")?;
+    let desc = desc.ok_or("parse xmp: missing rdf:Description")?;
     let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| {
         match value {
@@ -166,19 +188,36 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             )),
         },
     };
-    // Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
-    let name = match settings.text("Name").trim() {
-        // Tabs and line breaks fold to spaces, matching Go for literal and escaped forms.
-        "" => attr("Name")
-            .replace(['\t', '\n', '\r'], " ")
-            .trim()
-            .to_owned(),
-        name => name.to_owned(),
-    };
+    if canonical {
+        if !root.has_tag_name((META, "xmpmeta"))
+            || !desc.has_tag_name((RDF, "Description"))
+            || !desc.parent().is_some_and(|n| n.has_tag_name((RDF, "RDF")))
+            || doc
+                .descendants()
+                .filter(|n| n.has_tag_name("Description"))
+                .count()
+                != 1
+        {
+            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
+        }
+        for field in [
+            "SplitToningHighlightHue",
+            "ColorGradeHighlightHue",
+            "SplitToningHighlightSaturation",
+            "ColorGradeHighlightSat",
+            "SplitToningShadowHue",
+            "ColorGradeShadowHue",
+            "SplitToningShadowSaturation",
+            "ColorGradeShadowSat",
+            "SplitToningBalance",
+        ] {
+            check_owner(desc, field)?;
+        }
+    }
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
-        name,
-        description: settings.text("Description").to_owned(),
+        name: settings.name.clone(),
+        description: settings.description.clone(),
         exposure: float("Exposure2012")?,
         sharpness_radius: float("SharpenRadius")?,
         contrast: int("Contrast2012")?,
@@ -296,18 +335,19 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         }
         r.xmp_point_curve_refine_saturation = Some(value)
     }
+    validate(&r)?;
+    let midtone_hue = r.color_grading.map_or(0, |cg| cg.midtone.hue);
+    for (field, n, min, max) in [
+        ("Texture", r.texture, -100, 100),
+        ("PostCropVignetteAmount", r.vignette_amount, -100, 100),
+        ("PostCropVignetteMidpoint", r.vignette_midpoint, 0, 100),
+        ("PostCropVignetteFeather", r.vignette_feather, 0, 100),
+        ("PostCropVignetteRoundness", r.vignette_roundness, -100, 100),
+        ("ColorGradeMidtoneHue", midtone_hue, 0, 360),
+    ] {
+        check_range(field, n, min, max)?;
+    }
     if canonical {
-        if !root.has_tag_name((META, "xmpmeta"))
-            || !desc.has_tag_name((RDF, "Description"))
-            || !desc.parent().is_some_and(|n| n.has_tag_name((RDF, "RDF")))
-            || doc
-                .descendants()
-                .filter(|n| n.has_tag_name("Description"))
-                .count()
-                != 1
-        {
-            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
-        }
         // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
@@ -315,8 +355,6 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             ("SplitToningShadowHue", "ColorGradeShadowHue"),
             ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
-            check_owner(desc, field)?;
-            check_owner(desc, alias)?;
             if attr(field).is_empty() {
                 return Err(format!(
                     "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
@@ -331,19 +369,6 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                 }
             }
         }
-        check_owner(desc, "SplitToningBalance")?;
-    }
-    validate(&r)?;
-    let midtone_hue = r.color_grading.map_or(0, |cg| cg.midtone.hue);
-    for (field, n, min, max) in [
-        ("Texture", r.texture, -100, 100),
-        ("PostCropVignetteAmount", r.vignette_amount, -100, 100),
-        ("PostCropVignetteMidpoint", r.vignette_midpoint, 0, 100),
-        ("PostCropVignetteFeather", r.vignette_feather, 0, 100),
-        ("PostCropVignetteRoundness", r.vignette_roundness, -100, 100),
-        ("ColorGradeMidtoneHue", midtone_hue, 0, 360),
-    ] {
-        check_range(field, n, min, max)?;
     }
     if r.color_grading.is_some()
         || [

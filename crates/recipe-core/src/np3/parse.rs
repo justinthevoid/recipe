@@ -22,9 +22,20 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     let mut r = match super::native_tagged::Document::read(data)? {
         Some(doc) => doc.parameters()?,
         None => match TaggedControls::read(data) {
-            Some(tagged) if tagged.complete => tagged.parameters(data)?,
-            // Too damaged to list every record, so read it at fixed offsets.
-            tagged => extract(data, tagged.is_none()),
+            Some(tagged) => tagged.parameters(data)?,
+            None => {
+                let mut r = extract(data, true);
+                r.name = fixed_name(data);
+                r.description = data
+                    .get(DESCRIPTION_LENGTH..)
+                    .and_then(sized_comment)
+                    .map(description)
+                    .unwrap_or_default();
+                if !compact(data) {
+                    extract_tone_curve(data, &mut r);
+                }
+                r
+            }
         },
     };
     r.format_specific_binary
@@ -32,20 +43,30 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     Ok(r)
 }
 
-pub(super) fn text(bytes: &[u8]) -> String {
-    String::from_utf8_lossy(bytes.split(|&b| b == 0).next().unwrap_or_default()).into_owned()
+/// UTF-8 up to a NUL, without invalid bytes and the control characters that XML
+/// cannot hold.
+fn text(bytes: &[u8], keep: &[char]) -> String {
+    bytes
+        .split(|&b| b == 0)
+        .next()
+        .unwrap_or_default()
+        .utf8_chunks()
+        .flat_map(|chunk| chunk.valid().chars())
+        .filter(|c| !c.is_control() || keep.contains(c))
+        .collect()
+}
+pub(super) fn name(record: &[u8]) -> String {
+    text(record, &[])
+}
+pub(super) fn description(record: &[u8]) -> String {
+    text(record, &['\t', '\n', '\r'])
 }
 
-/// Read the preset name, from its own record when the caller located one.
-pub(super) fn name(data: &[u8], slot: Option<&[u8]>) -> String {
-    if compact(data) {
-        return text(&data[24..44]);
-    }
+/// Read the printable ASCII name of a file without a name record.
+pub(super) fn fixed_name(data: &[u8]) -> String {
     // Files with the length header keep the name in its own 20-byte slot.
     // Reading past it picked up stray parameter bytes, such as a trailing space.
-    let raw = if let Some(slot) = slot {
-        slot
-    } else if data[20..24] == [0, 0, 0, 0x14] {
+    let raw = if data[20..24] == [0, 0, 0, 0x14] {
         &data[24..44]
     } else {
         &data[20..60]
@@ -64,8 +85,8 @@ pub(super) fn name(data: &[u8], slot: Option<&[u8]>) -> String {
         .collect()
 }
 
-/// Decode controls at their standard positions. Estimate them only for a
-/// layout without tagged records.
+/// Decode controls at their standard positions, but no text or curve. Estimate
+/// them only for a layout without tagged records.
 pub(super) fn extract(data: &[u8], estimate: bool) -> UniversalRecipe {
     let compact = compact(data);
     let signed = |i: usize| i32::from(data.get(i).copied().unwrap_or(128)) - 128;
@@ -83,7 +104,6 @@ pub(super) fn extract(data: &[u8], estimate: bool) -> UniversalRecipe {
         }
     };
     let mut r = UniversalRecipe {
-        name: name(data, None),
         source_format: "np3".into(),
         camera_profile_name: "Camera Flexible Color".into(),
         sharpness_radius: 1.,
@@ -170,10 +190,6 @@ pub(super) fn extract(data: &[u8], estimate: bool) -> UniversalRecipe {
             };
         }
     }
-    r.description = description(data);
-    if !compact {
-        extract_tone_curve(data, &mut r);
-    }
     r
 }
 
@@ -194,18 +210,11 @@ pub(super) fn compact(data: &[u8]) -> bool {
     }
 }
 
-pub(super) fn description(data: &[u8]) -> String {
-    if let Some(len) = data
-        .get(DESCRIPTION_LENGTH..DESCRIPTION_TEXT)
-        .and_then(|b| b.try_into().ok())
-        .map(u32::from_be_bytes)
-        .filter(|&n| n <= 770)
-        && let Some(bytes) = data.get(DESCRIPTION_TEXT..DESCRIPTION_TEXT + len as usize)
-    {
-        text(bytes)
-    } else {
-        String::new()
-    }
+/// A comment with its length in front.
+pub(super) fn sized_comment(data: &[u8]) -> Option<&[u8]> {
+    let (len, text) = data.split_first_chunk::<4>()?;
+    let len = u32::from_be_bytes(*len) as usize;
+    text.get(..len).filter(|_| (1..=770).contains(&len))
 }
 
 pub(super) fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {

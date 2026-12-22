@@ -3,10 +3,14 @@ package np3
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"reflect"
+	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/justinthevoid/recipe/internal/models"
@@ -125,5 +129,229 @@ func TestControlRecordSizeIsChecked(t *testing.T) {
 	data := slices.Concat(controls[:OffsetContrast-8], recordBytes(0x1900, 0x80, 1, 0, 0), controls[OffsetContrast+2:], make([]byte, 92))
 	if _, err := Parse(data); err == nil {
 		t.Fatal("accepted a four-byte contrast record")
+	}
+}
+
+// testdata/history holds one synthetic look saved by each writer Recipe has
+// had, named after the commit that wrote it. expected.json lists what the
+// parser read before it used tags, minus a black curve it made up from padding.
+func TestEveryHistoricalWriterStillReads(t *testing.T) {
+	raw, err := os.ReadFile("testdata/history/expected.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files map[string]struct {
+		Recipe map[string]any
+		Error  string
+	}
+	if err := json.Unmarshal(raw, &files); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range files {
+		t.Run(name, func(t *testing.T) {
+			data, err := os.ReadFile("testdata/history/" + name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := Parse(data)
+			if want.Error != "" {
+				if err == nil || err.Error() != want.Error {
+					t.Fatalf("%v, want %s", err, want.Error)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if saved, err := Generate(r); err != nil || !bytes.Equal(saved, data) {
+				t.Errorf("no-edit save changed the file: %v", err)
+			}
+			// The same holds for a damaged file that still reads.
+			for i := 3; i < len(data); i++ {
+				damaged := bytes.Clone(data)
+				damaged[i] ^= byte(1 + i%255)
+				if r, err := parse(damaged); err == nil {
+					keepsBytes(t, r, damaged)
+				}
+			}
+			edited := *r
+			edited.Contrast, edited.Sharpness = -31, 75
+			saved, err := Generate(&edited)
+			if strings.HasPrefix(name, "275ff1b") {
+				if !errors.Is(err, ErrUnsupportedNativeEdit) {
+					t.Errorf("edited a file without records: %v", err)
+				}
+			} else if err != nil {
+				t.Error(err)
+			} else if e := mustParse(t, saved); e.Contrast != -31 || e.Sharpness != 75 || e.Clarity != r.Clarity || !reflect.DeepEqual(e.ColorGrading, r.ColorGrading) {
+				t.Errorf("edit read back as %+v", e)
+			}
+			r.NP3ColorData, r.NP3RawParams, r.NP3ToneCurveRaw, r.Metadata = nil, nil, nil, nil
+			text, err := json.Marshal(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got map[string]any
+			if err := json.Unmarshal(text, &got); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want.Recipe) {
+				t.Errorf("got  %v\nwant %v", got, want.Recipe)
+			}
+		})
+	}
+}
+
+func refuses(t *testing.T, r *models.UniversalRecipe) {
+	t.Helper()
+	if saved, err := Generate(r); !errors.Is(err, ErrUnsupportedNativeEdit) {
+		t.Errorf("saved %d bytes, error %v", len(saved), err)
+	}
+}
+
+func keepsBytes(t *testing.T, r *models.UniversalRecipe, data []byte) {
+	t.Helper()
+	if saved, err := Generate(r); err != nil || !bytes.Equal(saved, data) {
+		t.Errorf("no-edit save changed the file: %v", err)
+	}
+}
+
+// Unknown bytes after the last control must not hide a wrong size, and an edit
+// needs a record to go to.
+func TestControlsBeforeAnUnreadableTail(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	junk := append(bytes.Repeat([]byte{0xff}, 8), make([]byte, 84)...)
+	data := slices.Concat(controls[:OffsetContrast-8], recordBytes(0x1900, 0x8b, 1, 0, 0), controls[OffsetContrast+2:], junk)
+	if _, err := Parse(data); err == nil {
+		t.Error("accepted a four-byte contrast record")
+	}
+
+	data = slices.Concat(controls, junk)
+	r := mustParse(t, data)
+	keepsBytes(t, r, data)
+	r.Contrast = 19
+	if saved, err := Generate(r); err != nil || mustParse(t, saved).Contrast != 19 {
+		t.Error(err)
+	}
+
+	// Shifted controls are read by tag here too.
+	data = slices.Concat(controls[:at], recordBytes(0x480, 1, 2, 3, 4, 5, 6), controls[at:], junk)
+	r = mustParse(t, data)
+	keepsBytes(t, r, data)
+	if r.Contrast != 11 || r.Sharpness != 62 || r.Red.Hue != 21 {
+		t.Errorf("contrast %d, sharpness %d, red hue %d", r.Contrast, r.Sharpness, r.Red.Hue)
+	}
+	r.Description = "Changed"
+	refuses(t, r)
+
+	data = slices.Concat(controls[:OffsetContrast-8], junk)
+	r = mustParse(t, data)
+	keepsBytes(t, r, data)
+	r.Saturation = 40
+	refuses(t, r)
+}
+
+func TestSaveKeepsUneditedBytes(t *testing.T) {
+	data := slices.Concat(controlBytes(t, adjusted()), make([]byte, 92))
+	data[OffsetHighlights], data[OffsetColorGradingBlending] = 0xff, 0x05
+	data[OffsetShadowsHue], data[OffsetShadowsHue+1] = 0x0f, 0xff
+	r := mustParse(t, data)
+	keepsBytes(t, r, data)
+	r.Contrast = 19
+	want := bytes.Clone(data)
+	want[OffsetContrast] = EncodeSigned8(19)
+	keepsBytes(t, r, want)
+	r.ColorGrading.Shadows.Hue = 5
+	want[OffsetShadowsHue], want[OffsetShadowsHue+1] = EncodeHue12(5)
+	keepsBytes(t, r, want)
+}
+
+func TestDescriptionEdits(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	unknown := recordBytes(0x480, 1, 2, 3, 4, 5, 6)
+	comment := recordBytes(nativeDescriptionTag, 'N', 'o', 't', 'e', 0, 0)
+	later := recordBytes(0x10200, 7, 8)
+	fixed := make([]byte, 92)
+	copy(fixed[4:], "\x00\x00\x00\x06Note")
+	for name, c := range map[string]struct {
+		data []byte
+		old  string
+	}{
+		"shifted":                {slices.Concat(controls[:at], unknown, controls[at:], comment, make([]byte, 4)), "Note"},
+		"shifted, more records":  {slices.Concat(controls[:at], unknown, controls[at:], comment, later, make([]byte, 40)), "Note"},
+		"shifted, no comment":    {slices.Concat(controls[:at], unknown, controls[at:], make([]byte, 92)), ""},
+		"shifted, no footer":     {slices.Concat(controls[:at], unknown, controls[at:]), ""},
+		"standard, no comment":   {slices.Concat(controls, make([]byte, 92)), ""},
+		"older fixed-offset one": {slices.Concat(controls, fixed), "Note"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := mustParse(t, c.data)
+			if r.Description != c.old {
+				t.Errorf("description %q, want %q", r.Description, c.old)
+			}
+			keepsBytes(t, r, c.data)
+			r.Description, r.Contrast = "Changed", 19
+			saved, err := Generate(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := mustParse(t, saved)
+			if got.Description != "Changed" || got.Contrast != 19 || got.Red.Hue != 21 || got.ColorGrading.Balance != -41 {
+				t.Errorf("%q, contrast %d", got.Description, got.Contrast)
+			}
+			for _, record := range [][]byte{unknown, later} {
+				if bytes.Contains(saved, record) != bytes.Contains(c.data, record) {
+					t.Error("an unknown record was lost")
+				}
+			}
+		})
+	}
+	// Something unknown follows the footer, so there is no safe place.
+	tail := make([]byte, 92)
+	tail[60] = 1
+	r := mustParse(t, slices.Concat(controls[:at], unknown, controls[at:], tail))
+	r.Description = "Changed"
+	refuses(t, r)
+}
+
+func TestNamesComeFromTheirRecord(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	named := func(name string) []byte {
+		data := bytes.Clone(controls)
+		clear(data[24:44])
+		copy(data[24:44], name)
+		return data
+	}
+	// A record in front of the name, and no grain size: the footer lands at 388.
+	moved := slices.Concat(controls[:16], recordBytes(0x150, 1, 2), controls[16:OffsetGrainSize-8], controls[OffsetGrainSize+2:], make([]byte, 4))
+	if len(moved) != 392 {
+		t.Fatal(len(moved))
+	}
+	if r := mustParse(t, moved); r.Name != "Shifted" || r.Contrast != 11 {
+		t.Errorf("%q, contrast %d", r.Name, r.Contrast)
+	}
+	for in, want := range map[string]string{"Café": "Café", "\x00OldPreset": "", "A\x01\tB\xff\xe2\x82C\u0085": "ABC"} {
+		for _, size := range []int{392, 480} {
+			data := named(in)
+			if r := mustParse(t, append(data, make([]byte, size-len(data))...)); r.Name != want {
+				t.Errorf("%q in %d bytes reads %q, want %q", in, size, r.Name, want)
+			}
+		}
+	}
+	missing := slices.Concat(controls[:16], controls[44:], make([]byte, 92))
+	if r := mustParse(t, missing); r.Name != "" || r.Contrast != 11 {
+		t.Errorf("%q, contrast %d", r.Name, r.Contrast)
+	}
+}
+
+func TestLongNameUsesLittleMemory(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	data := slices.Concat(controls[:16], recordBytes(nativeNameTag, bytes.Repeat([]byte{'n'}, 16<<10)...), controls[44:], make([]byte, 4))
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	r := mustParse(t, data)
+	runtime.ReadMemStats(&after)
+	if used := after.TotalAlloc - before.TotalAlloc; len(r.Name) != 16<<10 || used > 1<<20 {
+		t.Errorf("a %d-byte name took %d bytes", len(r.Name), used)
 	}
 }

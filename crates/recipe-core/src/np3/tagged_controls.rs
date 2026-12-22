@@ -48,7 +48,25 @@ pub(super) struct TaggedControls {
     pub(super) complete: bool,
     /// Only zeros follow the records, so there is no curve either.
     padded: bool,
+    /// Where the readable records stop.
+    end: usize,
+    /// Every control sits at its standard position, so the bytes around the
+    /// records can be read by position too.
+    fixed: bool,
+    /// The records do not say where the values are.
+    old_order: bool,
 }
+
+/// The records, each with two value bytes, that follow the name in files from
+/// Recipe's first tagged writers. Those writers put the records in this order
+/// but the values at the standard positions. For example, sharpening is at 82,
+/// inside record 0x800. No other file has this order.
+const OLD_ORDER: [u32; 28] = [
+    0x300, 0x400, 0x500, 0x800, 0x900, 0xa00, 0xb00, 0xc00, 0xd00, 0xe00, 0xf00, 0x1000, 0x1100,
+    0x1200, 0x1300, 0x1500, 0x1700, 0x1800, 0x600, 0x700, 0x1400, 0x1600, 0x1900, 0x1a00, 0x1b00,
+    0x1c00, 0x1d00, 0x1e00,
+];
+const CONTROLS_END: usize = DESCRIPTION_LENGTH - 4;
 
 impl TaggedControls {
     /// None when the file has no control records.
@@ -60,6 +78,9 @@ impl TaggedControls {
             records: BTreeMap::new(),
             complete: false,
             padded: false,
+            end: 4,
+            fixed: true,
+            old_order: false,
         };
         let mut cursor = 4;
         loop {
@@ -86,49 +107,165 @@ impl TaggedControls {
             let start = cursor + 8;
             cursor = start + len;
             tagged.records.insert(tag, start..cursor);
+            tagged.end = cursor;
         }
-        FIELDS
+        let mut starts = FIELDS
             .iter()
-            .any(|(tag, ..)| tagged.records.contains_key(tag))
-            .then_some(tagged)
+            .filter_map(|(tag, start, _)| Some((tagged.records.get(tag)?.start, *start)))
+            .peekable();
+        starts.peek()?;
+        tagged.old_order = data.len() >= CONTROLS_END
+            && !tagged.records.contains_key(&0x2000)
+            && OLD_ORDER.iter().enumerate().all(|(i, tag)| {
+                let start = 52 + 10 * i;
+                tagged.records.get(tag) == Some(&(start..start + 2))
+            });
+        tagged.fixed = starts.all(|(start, standard)| start == standard) || tagged.old_order;
+        Some(tagged)
     }
 
     fn find<'a>(&self, data: &'a [u8], tag: u32) -> Option<&'a [u8]> {
         self.records.get(&tag).map(|range| &data[range.clone()])
     }
 
-    pub(super) fn project(&self, data: &[u8]) -> Result<Vec<u8>, String> {
-        project(|tag| self.find(data, tag))
+    /// The controls at their standard positions.
+    fn project(&self, data: &[u8]) -> Result<Vec<u8>, String> {
+        if self.old_order {
+            return Ok(data[..CONTROLS_END].to_vec());
+        }
+        let mut projection = project(|tag| self.find(data, tag))?;
+        if self.fixed && !self.complete {
+            // Controls the damaged part hides are still read at their position.
+            let len = data.len().min(CONTROLS_END);
+            projection[..len].copy_from_slice(&data[..len]);
+        }
+        Ok(projection)
     }
 
     pub(super) fn parameters(&self, data: &[u8]) -> Result<UniversalRecipe, String> {
         let mut r = super::parse::extract(&self.project(data)?, false);
-        let slot = self.find(data, NAME);
-        r.name = super::parse::name(data, slot);
-        r.description = self
-            .find(data, DESCRIPTION)
-            .filter(|text| text.len() <= 770)
-            .map(super::parse::text)
-            .unwrap_or_default();
+        r.name = match self.find(data, NAME) {
+            Some(slot) => super::parse::name(slot),
+            None if self.complete => String::new(),
+            None => super::parse::fixed_name(data),
+        };
+        r.description = match self.find(data, DESCRIPTION) {
+            Some(text) if text.len() <= 770 => super::parse::description(text),
+            Some(_) => String::new(),
+            None => self
+                .fixed_comment(data)
+                .map(super::parse::description)
+                .unwrap_or_default(),
+        };
         if !super::parse::compact(data) && (!self.padded || self.records.contains_key(&GAMMA)) {
             super::parse::extract_tone_curve(data, &mut r);
         }
         Ok(r)
     }
 
+    /// The comment that older Recipe files keep at a fixed position, behind an
+    /// empty record tag.
+    fn fixed_comment<'a>(&self, data: &'a [u8]) -> Option<&'a [u8]> {
+        let (tag, comment) = data.get(CONTROLS_END..)?.split_first_chunk::<4>()?;
+        (self.fixed && *tag == [0; 4]).then_some(())?;
+        super::parse::sized_comment(comment)
+    }
+
     /// Write edited standard positions back to the records they came from.
     /// A changed control without a record cannot be saved.
-    pub(super) fn store(&self, data: &mut [u8], before: &[u8], after: &[u8]) -> Result<(), String> {
+    fn store(&self, data: &mut [u8], before: &[u8], after: &[u8]) -> Result<(), String> {
+        if self.old_order {
+            data[..CONTROLS_END].copy_from_slice(after);
+            return Ok(());
+        }
         for (tag, start, len) in FIELDS {
             let field = start..start + len;
-            if let Some(record) = self.records.get(&tag) {
-                data[record.clone()].copy_from_slice(&after[field]);
-            } else if before[field.clone()] != after[field] {
-                return Err(format!(
-                    "generate NP3: unsupported native NP3 edit: missing tag 0x{tag:x}"
-                ));
+            if before[field.clone()] == after[field.clone()] {
+                continue;
             }
+            let Some(record) = self.records.get(&tag) else {
+                return Err(refused(&format!("missing tag 0x{tag:x}")));
+            };
+            data[record.clone()].copy_from_slice(&after[field]);
         }
         Ok(())
     }
+}
+
+fn refused(reason: &str) -> String {
+    format!("generate NP3: unsupported native NP3 edit: {reason}")
+}
+
+/// Save `r` into a copy of the file it was read from. Only bytes whose setting
+/// changed are written, so a save without edits returns the same file. An edit
+/// that has no known place in the file is refused.
+pub(super) fn edit(source: &[u8], r: &UniversalRecipe) -> Result<Vec<u8>, String> {
+    let baseline = super::parse(source)?;
+    let tagged = TaggedControls::read(source);
+    let before = match &tagged {
+        Some(tagged) => tagged.project(source)?,
+        None => source.to_vec(),
+    };
+    let (mut was, mut now, mut after) = (before.clone(), before.clone(), before.clone());
+    super::generate::write_controls(&mut was, &baseline);
+    super::generate::write_controls(&mut now, r);
+    for (i, byte) in after.iter_mut().enumerate() {
+        if was[i] != now[i] {
+            *byte = now[i];
+        }
+    }
+    for hue in ZONES {
+        let hue = hue..hue + 2;
+        if was.get(hue.clone()) != now.get(hue.clone()) {
+            after[hue.clone()].copy_from_slice(&now[hue]);
+        }
+    }
+    let mut data = source.to_vec();
+    if before != after {
+        let tagged = tagged
+            .as_ref()
+            .ok_or_else(|| refused("no control records"))?;
+        tagged.store(&mut data, &before, &after)?;
+    }
+    if r.description == baseline.description {
+        return Ok(data);
+    }
+    edit_description(data, tagged.as_ref(), &r.description)
+}
+
+fn edit_description(
+    mut data: Vec<u8>,
+    tagged: Option<&TaggedControls>,
+    text: &str,
+) -> Result<Vec<u8>, String> {
+    if super::parse::compact(&data) {
+        data.truncate(CONTROLS_END);
+        return super::generate::append_records(data, text, &[]);
+    }
+    let refuse = || refused("no place for the description");
+    let tagged = tagged.filter(|t| !t.old_order).ok_or_else(refuse)?;
+    let payload = super::generate::comment_payload(text)?;
+    let zero = |bytes: &[u8]| bytes.iter().all(|&b| b == 0);
+    let (head, tail) = if let Some(record) = tagged.records.get(&DESCRIPTION) {
+        (&data[..record.start - 8], &data[record.end..])
+    } else if let Some(comment) = tagged.fixed_comment(&data)
+        && zero(&data[DESCRIPTION_TEXT + comment.len()..])
+    {
+        (&data[..tagged.end], &[][..])
+    } else if tagged.padded {
+        data.split_at(tagged.end)
+    } else {
+        return Err(refuse());
+    };
+    let mut out = head.to_vec();
+    super::generate::append_record(&mut out, DESCRIPTION, &payload);
+    out.extend(tail);
+    if tail.len() < 4 && zero(tail) {
+        out.resize(out.len() + 4 - tail.len(), 0);
+    }
+    let saved = super::parse(&out).map_err(|e| format!("{}: {e}", refuse()))?;
+    if super::generate::comment_payload(&saved.description)? != payload {
+        return Err(refuse());
+    }
+    Ok(out)
 }

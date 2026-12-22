@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
+	"unicode"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -123,12 +125,23 @@ func allZero(data []byte) bool {
 	return true
 }
 
-func nativeText(data []byte) string {
+// nativeText reads UTF-8 up to a NUL. It leaves out invalid bytes and control
+// characters, which XML cannot hold, apart from the given ones.
+func nativeText(data []byte, keep string) string {
 	if at := bytes.IndexByte(data, 0); at >= 0 {
 		data = data[:at]
 	}
-	return string(data)
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && !strings.ContainsRune(keep, r) {
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(string(data), ""))
 }
+
+func nativeName(data []byte) string { return nativeText(data, "") }
+
+func nativeDescription(data []byte) string { return nativeText(data, "\t\n\r") }
 
 // parameters locates each known value by tag, then reuses the existing scalar
 // and color decoders. The temporary projection is not an exported NP3 file.
@@ -185,11 +198,11 @@ func (doc *nativeDocument) applyNativeCurve(params *np3Parameters) {
 	params.parametricShadows, params.parametricDarks = 0, 0
 	params.parametricLights, params.parametricHighlights = 0, 0
 	if record, found := doc.byTag[nativeNameTag]; found {
-		params.name = nativeText(doc.source[record.start:record.end])
+		params.name = nativeName(doc.source[record.start:record.end])
 	}
 	params.description = ""
 	if record, found := doc.byTag[nativeDescriptionTag]; found {
-		params.description = nativeText(doc.source[record.start:record.end])
+		params.description = nativeDescription(doc.source[record.start:record.end])
 	}
 }
 

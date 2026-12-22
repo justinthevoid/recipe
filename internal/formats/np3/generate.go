@@ -4,7 +4,6 @@
 package np3
 
 import (
-	"bytes"
 	"fmt"
 	"math"
 	"unicode/utf8"
@@ -678,108 +677,48 @@ func writeChunks(data []byte, params *np3Parameters) {
 
 // encodeBinary writes the fixed controls followed by optional tagged records.
 func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
-	// If we have raw data from parsing, use it as the base to preserve chunks
-	// Otherwise create a new buffer
-	var data []byte
 	if len(params.rawData) > 0 {
-		// Copy raw data to preserve header, chunks, and all structure
-		data = make([]byte, len(params.rawData))
-		copy(data, params.rawData)
-	} else {
-		data = make([]byte, OffsetDescriptionLength-4)
+		return editSource(params)
 	}
+	data := make([]byte, controlsEnd)
 
-	// Only write header if we don't have raw data (raw data already has correct header)
-	if len(params.rawData) == 0 {
-		// Write magic bytes "NCP" at offset 0-2
-		copy(data[0:3], magicBytes)
+	// Write magic bytes "NCP" at offset 0-2
+	copy(data[0:3], magicBytes)
 
-		// Write version bytes at offset 3-6 (NP3 v1.0.0.0, little-endian: 0x00000001)
-		copy(data[3:7], []byte{0x00, 0x00, 0x00, 0x01})
+	// Write version bytes at offset 3-6 (NP3 v1.0.0.0, little-endian: 0x00000001)
+	copy(data[3:7], []byte{0x00, 0x00, 0x00, 0x01})
 
-		// Offsets 7-10: Reserved (already zeros)
+	// Offsets 7-10: Reserved (already zeros)
 
-		// Write format header at offsets 11-19
-		data[11] = 0x04                               // Format flag
-		copy(data[12:16], []byte{'0', '3', '1', '0'}) // Format version string "0310"
-		// Offsets 16-17: Reserved (already zeros)
-		data[18] = 0x02 // Unknown flag
-		// Offset 19: Reserved (already zero)
+	// Write format header at offsets 11-19
+	data[11] = 0x04                               // Format flag
+	copy(data[12:16], []byte{'0', '3', '1', '0'}) // Format version string "0310"
+	// Offsets 16-17: Reserved (already zeros)
+	data[18] = 0x02 // Unknown flag
+	// Offset 19: Reserved (already zero)
 
-		// Write name length header at offsets 20-23
-		copy(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) // Name length = 20 (0x14)
-	}
+	// Write name length header at offsets 20-23
+	copy(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) // Name length = 20 (0x14)
 
-	// Only write legacy data structures if we don't have raw data
-	// (raw data already has correct values and writing would corrupt chunks)
-	if len(params.rawData) == 0 {
-		// Phase 2: Legacy heuristic data generation (generateColorData, generateToneCurveData)
-		// has been removed in favor of exact offset writing. The old heuristic approach
-		// wrote data to offsets 100-299 (color) and 150-499 (tone curve), but Phase 2
-		// uses exact offsets for all 48 parameters instead.
-		//
-		// The following legacy functions are still needed for basic file structure:
-
-		// Write preset name at offset 24-43. The field is a 20-byte slot, but the name
-		// must be null-terminated *inside* it — Nikon's reader treats it as a C-string.
-		// A 20-char name with no terminator causes Nikon Imaging Cloud's "Create Recipe"
-		// modal to crash with a ReferenceError as its JS parser runs past the buffer.
-		// Cap at 19 bytes so byte 20 is always null.
-		copy(data[24:44], truncateToBytes(presetName, 19))
-	}
+	// Write preset name at offset 24-43. The field is a 20-byte slot, but the name
+	// must be null-terminated *inside* it — Nikon's reader treats it as a C-string.
+	// A 20-char name with no terminator causes Nikon Imaging Cloud's "Create Recipe"
+	// modal to crash with a ReferenceError as its JS parser runs past the buffer.
+	// Cap at 19 bytes so byte 20 is always null.
+	copy(data[24:44], truncateToBytes(presetName, 19))
 
 	// Offsets 44-45: Padding (already zeros)
 
-	// Only write TLV chunks if we don't have raw data (raw data already has correct chunks)
-	if len(params.rawData) == 0 {
-		// Write TLV chunks at offsets 46-335 (29 chunks × 10 bytes = 290 bytes)
-		// This is required for Nikon NX Studio validation
-		// We write chunks FIRST, then write raw parameter bytes AFTER to avoid overwriting
-		writeChunks(data, params)
-	}
+	// Write TLV chunks at offsets 46-335 (29 chunks × 10 bytes = 290 bytes)
+	// This is required for Nikon NX Studio validation
+	// We write chunks FIRST, then write raw parameter bytes AFTER to avoid overwriting
+	writeChunks(data, params)
 
 	// Write raw parameter bytes at offsets 71-79 (brightness, hue)
 	// NOTE: Sharpness (previously at 66-70) is now handled by TLV chunks
-	if len(params.rawData) == 0 {
-		writeRawParameterBytes(data, params)
-	}
+	writeRawParameterBytes(data, params)
 
-	// === Phase 2: Write all parameters to exact offsets ===
-	// Write exact offset data regardless of whether we have rawData, to ensure
-	// current parameter values are written to the correct locations
-	controls := data
-	var before []byte
-	tagged := readTaggedControls(params.rawData)
-	if tagged != nil && tagged.complete {
-		var err error
-		if before, err = projectControls(data, tagged.records); err != nil {
-			return nil, err
-		}
-		controls = bytes.Clone(before)
-	}
-	writeBasicAdjustments(controls, params)
-	writeEffects(controls, params)
-	writeAdvancedAdjustments(controls, params)
-	writeColorBlender(controls, params)
-	writeColorGrading(controls, params)
-	if before != nil {
-		if err := tagged.storeControls(data, before, controls); err != nil {
-			return nil, err
-		}
-	}
-	if len(params.rawData) > 0 {
-		// Keep unknown legacy suffixes intact. Rebuild only a recognized
-		// compact comment when its text actually changed.
-		if !compact0310(data) {
-			return data, nil
-		}
-		var old np3Parameters
-		extractDescription(data, &old)
-		if old.description == params.description {
-			return data, nil
-		}
-		data = data[:OffsetDescriptionLength-4]
-	}
+	writeControls(data, params)
 	return appendRecords(data, params)
 }
 

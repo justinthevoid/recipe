@@ -115,6 +115,181 @@ fn missing_control_record_is_neutral_and_cannot_be_edited() {
 }
 
 #[test]
+fn every_historical_writer_still_reads() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../internal/formats/np3/testdata/history");
+    let expected = std::fs::read(dir.join("expected.json")).unwrap();
+    let files: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_slice(&expected).unwrap();
+    for (name, want) in files {
+        let data = std::fs::read(dir.join(&name)).unwrap();
+        if let Some(error) = want.get("error") {
+            assert_eq!(np3::parse(&data).unwrap_err(), *error, "{name}");
+            continue;
+        }
+        let r = np3::parse(&data).unwrap();
+        assert!(np3::generate(&r).unwrap() == data, "{name}");
+        // The same holds for a damaged file that still reads.
+        for i in 3..data.len() {
+            let mut damaged = data.clone();
+            damaged[i] ^= (1 + i % 255) as u8;
+            if let Ok(r) = np3::parse(&damaged) {
+                keeps_bytes(&r, &damaged);
+            }
+        }
+        let mut edited = r.clone();
+        (edited.contrast, edited.sharpness) = (-31, 75);
+        if name.starts_with("275ff1b") {
+            refuses(&edited);
+        } else {
+            let e = np3::parse(&np3::generate(&edited).unwrap()).unwrap();
+            assert_eq!((e.contrast, e.sharpness, e.clarity), (-31, 75, r.clarity));
+            assert_eq!(e.color_grading, r.color_grading, "{name}");
+        }
+        let got: UniversalRecipe = serde_json::from_value(want["recipe"].clone()).unwrap();
+        let mut r = r;
+        r.format_specific_binary.clear();
+        r.metadata.clear();
+        assert_eq!(r, got, "{name}");
+    }
+}
+
+fn refuses(r: &UniversalRecipe) {
+    let error = np3::generate(r).unwrap_err();
+    assert!(error.contains("unsupported native NP3 edit"), "{error}");
+}
+fn keeps_bytes(r: &UniversalRecipe, data: &[u8]) {
+    assert!(np3::generate(r).unwrap() == data);
+}
+
+#[test]
+fn controls_before_an_unreadable_tail() {
+    let controls = controls(&adjusted());
+    let unknown = record(0x480, &[1, 2, 3, 4, 5, 6]);
+    let junk = [vec![0xff; 8], vec![0; 84]].concat();
+    let data = [
+        &controls[..CONTRAST - 8],
+        &record(0x1900, &[0x8b, 1, 0, 0]),
+        &controls[CONTRAST + 2..],
+        &junk,
+    ]
+    .concat();
+    assert!(np3::parse(&data).is_err());
+
+    let data = [&controls[..], &junk].concat();
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    r.contrast = 19;
+    let saved = np3::generate(&r).unwrap();
+    assert_eq!(np3::parse(&saved).unwrap().contrast, 19);
+
+    // Shifted controls are read by tag here too.
+    let data = [&controls[..AT], &unknown, &controls[AT..], &junk].concat();
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    assert_eq!((r.contrast, r.sharpness, r.red.hue), (11, 62, 21));
+    r.description = "Changed".into();
+    refuses(&r);
+
+    let data = [&controls[..CONTRAST - 8], &junk].concat();
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    r.saturation = 40;
+    refuses(&r);
+}
+
+#[test]
+fn save_keeps_unedited_bytes() {
+    let mut data = controls(&adjusted());
+    data.resize(480, 0);
+    // An unset highlights value, a stray blending value and a hue out of range.
+    (data[282], data[384]) = (0xff, 5);
+    data[368..370].copy_from_slice(&[0x0f, 0xff]);
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    r.contrast = 19;
+    data[CONTRAST] = 128 + 19;
+    keeps_bytes(&r, &data);
+    r.color_grading.as_mut().unwrap().shadows.hue = 5;
+    data[368..370].copy_from_slice(&[0x80, 5]);
+    keeps_bytes(&r, &data);
+}
+
+#[test]
+fn description_edits() {
+    let controls = controls(&adjusted());
+    let (head, body) = controls.split_at(AT);
+    let unknown = record(0x480, &[1, 2, 3, 4, 5, 6]);
+    let later = record(0x10200, &[7, 8]);
+    let comment = record(DESCRIPTION_TAG, b"Note\0\0");
+    let mut fixed = vec![0; 92];
+    fixed[4..12].copy_from_slice(b"\0\0\0\x06Note");
+    for (data, old) in [
+        ([head, &unknown, body, &comment, &[0; 4]].concat(), "Note"),
+        (
+            [head, &unknown, body, &comment, &later, &[0; 40]].concat(),
+            "Note",
+        ),
+        ([head, &unknown, body, &[0; 92]].concat(), ""),
+        ([head, &unknown, body].concat(), ""),
+        ([head, body, &[0; 92]].concat(), ""),
+        ([head, body, &fixed].concat(), "Note"),
+    ] {
+        let mut r = np3::parse(&data).unwrap();
+        assert_eq!(r.description, old);
+        keeps_bytes(&r, &data);
+        (r.description, r.contrast) = ("Changed".into(), 19);
+        let saved = np3::generate(&r).unwrap();
+        let got = np3::parse(&saved).unwrap();
+        assert_eq!((&*got.description, got.contrast), ("Changed", 19));
+        assert_eq!((got.red.hue, got.color_grading.unwrap().balance), (21, -41));
+        let holds = |file: &[u8], record: &[u8]| file.windows(record.len()).any(|w| w == record);
+        for record in [&unknown, &later] {
+            assert_eq!(holds(&saved, record), holds(&data, record));
+        }
+    }
+    // Something unknown follows the footer, so there is no safe place.
+    let mut tail = [0; 92];
+    tail[60] = 1;
+    let mut r = np3::parse(&[head, &unknown, body, &tail].concat()).unwrap();
+    r.description = "Changed".into();
+    refuses(&r);
+}
+
+#[test]
+fn names_come_from_their_record() {
+    let controls = controls(&adjusted());
+    // A record in front of the name, and no grain size: the footer lands at 388.
+    let moved = [
+        &controls[..16],
+        &record(0x150, &[1, 2]),
+        &controls[16..214],
+        &controls[224..],
+        &[0; 4],
+    ]
+    .concat();
+    assert_eq!(moved.len(), 392);
+    let r = np3::parse(&moved).unwrap();
+    assert_eq!((&*r.name, r.contrast), ("Shifted", 11));
+    for (raw, want) in [
+        ("Café".as_bytes(), "Café"),
+        (b"\0OldPreset", ""),
+        (b"A\x01\tB\xff\xe2\x82C\xc2\x85", "ABC"),
+    ] {
+        for size in [392, 480] {
+            let mut data = controls.clone();
+            data[24..44].fill(0);
+            data[24..24 + raw.len()].copy_from_slice(raw);
+            data.resize(size, 0);
+            assert_eq!(np3::parse(&data).unwrap().name, want);
+        }
+    }
+    let missing = [&controls[..16], &controls[44..], &[0; 92]].concat();
+    let r = np3::parse(&missing).unwrap();
+    assert_eq!((&*r.name, r.contrast), ("", 11));
+}
+
+#[test]
 fn control_record_size_is_checked() {
     let controls = controls(&adjusted());
     let data = [
@@ -284,4 +459,100 @@ fn canonical_grading_accepts_elements_once() {
     ] {
         assert!(convert(body).is_err());
     }
+}
+
+#[test]
+fn only_rdf_containers_count() {
+    let seq =
+        |p: &str, y| format!("<{p}:Seq><{p}:li>0, {y}</{p}:li><{p}:li>255, 255</{p}:li></{p}:Seq>");
+    let r = parse(&format!(
+        r#"<rdf:Description crs:Contrast2012="12"><crs:ToneCurvePV2012>{}{}</crs:ToneCurvePV2012>
+<crs:ToneCurvePV2012Red>{}</crs:ToneCurvePV2012Red><crs:Name><rdf:Alt><rdf:li>Mine</rdf:li><o:li>Not mine</o:li></rdf:Alt><o:Alt><rdf:li>Other</rdf:li></o:Alt></crs:Name></rdf:Description>
+<o:Description crs:Shadows2012="98"><crs:Contrast2012>99</crs:Contrast2012></o:Description>"#,
+        seq("rdf", 9),
+        seq("o", 7),
+        seq("o", 9)
+    ))
+    .unwrap();
+    assert_eq!((r.contrast, r.shadows, &*r.name), (12, 0, "Mine"));
+    assert_eq!((r.point_curve.len(), r.point_curve[0].output), (2, 9));
+    assert!(r.point_curve_red.is_empty());
+    for body in ["", r#"<o:Description crs:Contrast2012="12"/>"#] {
+        assert_eq!(
+            parse(body).unwrap_err(),
+            "parse xmp: missing rdf:Description"
+        );
+    }
+}
+
+#[test]
+fn last_name_and_description_win() {
+    for field in ["Name", "Description"] {
+        let alt =
+            |text| format!("<crs:{field}><rdf:Alt><rdf:li>{text}</rdf:li></rdf:Alt></crs:{field}>");
+        let plain = |text| format!("<crs:{field}>{text}</crs:{field}>");
+        let attr = |text| format!(r#"crs:{field}="{text}""#);
+        for (body, want) in [
+            (
+                description("", &alt("Old")) + &description(&attr("New"), ""),
+                "New",
+            ),
+            (description("", &(alt("Old") + &plain(" New "))), "New"),
+            (description(&attr("Old"), &alt("New")), "New"),
+            (description(&attr("Old"), &alt("")), "Old"),
+            (description("", &plain("Note")), "Note"),
+            (description(&attr("A\tnote"), ""), "A note"),
+        ] {
+            let r = parse(&body).unwrap();
+            let got = if field == "Name" {
+                r.name
+            } else {
+                r.description
+            };
+            assert_eq!(got, want, "{body}");
+        }
+    }
+}
+
+#[test]
+fn only_decimal_numbers_count() {
+    let read = |value: &str| parse(&description(&format!(r#"crs:Exposure2012="{value}""#), ""));
+    for (value, want) in [
+        ("1.25", 1.25),
+        ("+0.50", 0.5),
+        ("-1", -1.),
+        (".5", 0.5),
+        ("1.", 1.),
+        ("1e-1", 0.1),
+        ("+1.5E+0", 1.5),
+    ] {
+        assert_eq!(read(value).unwrap().exposure, want, "{value}");
+    }
+    let error = |value, reason: &str| {
+        let want = format!("parse xmp (Exposure2012): invalid value \"{value}\": {reason}");
+        assert_eq!(read(value).unwrap_err(), want);
+    };
+    for value in ["-NaN", "+inf"] {
+        error(value, "not a finite number");
+    }
+    for value in [
+        "0x1p0", "1_0e-1", "1_0", ".", "e1", "1e", "+", "1,5", " 1", "--1",
+    ] {
+        error(
+            value,
+            &format!("strconv.ParseFloat: parsing \"{value}\": invalid syntax"),
+        );
+    }
+}
+
+#[test]
+fn canonical_grading_checks_ranges_first() {
+    let body = document(&description(r#"crs:Texture="101""#, ""));
+    let options = ConvertOptions {
+        xmp_canonical_grading_import: true,
+        ..Default::default()
+    };
+    let error = convert_with_options(body.as_bytes(), Format::Xmp, Format::Np3, options);
+    let want = "validate xmp (Texture): value 101 out of range (expected -100 to +100)";
+    assert!(error.unwrap_err().to_string().ends_with(want));
 }

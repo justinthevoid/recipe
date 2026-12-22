@@ -84,14 +84,9 @@ impl<'a> Document<'a> {
     pub(super) fn parameters(&self) -> Result<UniversalRecipe, String> {
         let projection = super::tagged_controls::project(|tag| self.records.get(&tag).copied())?;
         let mut r = super::parse::extract(&projection, false);
-        let text = |tag| {
-            self.records
-                .get(&tag)
-                .map(|b| super::parse::text(b))
-                .unwrap_or_default()
-        };
-        r.name = text(NAME);
-        r.description = text(DESCRIPTION);
+        let record = |tag| self.records.get(&tag).copied().unwrap_or_default();
+        r.name = super::parse::name(record(NAME));
+        r.description = super::parse::description(record(DESCRIPTION));
         let g = self.records[&GAMMA];
         r.point_curve = Self::points(g);
         r.format_specific_binary
