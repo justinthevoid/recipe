@@ -1,0 +1,12 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+    crs:Name="Shared prefix for test 03" crs:CameraProfile="Adobe Standard" crs:WhiteBalance="Custom" crs:Temperature="4450" crs:Tint="3"
+    crs:Exposure2012="+0.33" crs:Contrast2012="-32" crs:ParametricDarks="-9"
+    crs:Clarity2012="-22" crs:HueAdjustmentRed="-20" crs:SaturationAdjustmentBlue="25"
+    crs:LuminanceAdjustmentOrange="-26" crs:GreenHue="37" crs:BlueSaturation="30"
+    crs:SplitToningShadowHue="58" crs:SplitToningShadowSaturation="19">
+    <crs:ToneCurvePV2012Blue><rdf:Seq><rdf:li>0, 8</rdf:li><rdf:li>255, 230</rdf:li></rdf:Seq></crs:ToneCurvePV2012Blue>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
