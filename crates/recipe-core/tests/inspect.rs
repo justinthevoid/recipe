@@ -55,6 +55,7 @@ goldens! {
     problems_xmp "problems.xmp"
     references_xmp "references.xmp"
     looks_xmp "looks.xmp"
+    spellings_xmp "spellings.xmp"
     settings_xmp "settings.xmp"
     curve_np3 "curve.np3"
     sliders_np3 "sliders.np3"

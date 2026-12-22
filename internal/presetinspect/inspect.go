@@ -137,8 +137,8 @@ func shortName(s string) string {
 	return s
 }
 
-// number rewrites a plain decimal such as "+0.50" as the JSON number 0.5. It
-// works on text, so no precision is lost and every platform agrees.
+// number rewrites a decimal such as "+0.50" or "5e-1" as the JSON number 0.5.
+// It works on text, so no precision is lost and every platform agrees.
 func number(s string) (string, bool) {
 	s = strings.Trim(s, xmlSpace)
 	if len(s) > maxNumberBytes {
@@ -148,9 +148,19 @@ func number(s string) (string, bool) {
 	if negative || strings.HasPrefix(s, "+") {
 		s = s[1:]
 	}
+	exponent, hasExponent := "", false
+	if i := strings.IndexAny(s, "eE"); i >= 0 {
+		s, exponent, hasExponent = s[:i], s[i+1:], true
+	}
 	whole, fraction, _ := strings.Cut(s, ".")
 	if whole+fraction == "" || strings.Trim(whole+fraction, "0123456789") != "" {
 		return "", false
+	}
+	if hasExponent {
+		var ok bool
+		if whole, fraction, ok = shift(whole, fraction, exponent); !ok {
+			return "", false
+		}
 	}
 	whole = strings.TrimLeft(whole, "0")
 	fraction = strings.TrimRight(fraction, "0")
@@ -164,6 +174,43 @@ func number(s string) (string, bool) {
 		whole = "-" + whole
 	}
 	return whole, true
+}
+
+// shift moves the decimal point as an exponent says. The number must still fit
+// the size limit when written out.
+func shift(whole, fraction, exponent string) (string, string, bool) {
+	digits := strings.TrimPrefix(exponent, "-")
+	left := digits != exponent
+	if !left {
+		digits = strings.TrimPrefix(exponent, "+")
+	}
+	if digits == "" || strings.Trim(digits, "0123456789") != "" {
+		return "", "", false
+	}
+	if strings.Trim(whole+fraction, "0") == "" {
+		return "", "", true
+	}
+	n, err := strconv.Atoi(digits)
+	if err != nil || n > maxNumberBytes {
+		return "", "", false
+	}
+	zeros := strings.Repeat("0", n)
+	if left {
+		whole = zeros + whole
+		whole, fraction = whole[:len(whole)-n], whole[len(whole)-n:]+fraction
+	} else {
+		fraction += zeros
+		whole, fraction = whole+fraction[:n], fraction[n:]
+	}
+	size := len(strings.TrimLeft(whole, "0")) + len(strings.TrimRight(fraction, "0"))
+	return whole, fraction, size <= maxNumberBytes
+}
+
+// integer is number for settings that hold whole numbers. As in the converter,
+// they take no exponent.
+func integer(s string) (string, bool) {
+	n, ok := number(s)
+	return n, ok && !strings.Contains(n, ".") && !strings.ContainsAny(s, "eE")
 }
 
 type unknown struct {

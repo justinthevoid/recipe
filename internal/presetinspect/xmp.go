@@ -435,8 +435,10 @@ func interpret(f xmpField, v value) result {
 	if !ok {
 		return malformed("not_a_number", v.raw)
 	}
-	if f.kind == "integer" && strings.Contains(n, ".") {
-		return malformed("not_an_integer", v.raw)
+	if f.kind == "integer" {
+		if _, ok := integer(v.text); !ok {
+			return malformed("not_an_integer", v.raw)
+		}
 	}
 	return withRaw(ranged(n, f.min, f.max), v.raw)
 }
@@ -471,16 +473,16 @@ func (v value) switchedOff() bool {
 	return off
 }
 
-// preferred picks the default language of a language alternative, else the
-// first entry.
+// preferred picks the text of a language alternative that the converter uses:
+// the default language unless it is blank, else the last entry.
 func preferred(items []value) value {
 	for _, item := range items {
-		if item.lang == "x-default" {
+		if strings.EqualFold(item.lang, "x-default") && !item.blank() {
 			return item
 		}
 	}
 	if len(items) > 0 {
-		return items[0]
+		return items[len(items)-1]
 	}
 	return value{}
 }
@@ -503,8 +505,8 @@ func curve(v value) result {
 			return malformed("bad_points", v.raw)
 		}
 		for i, part := range parts {
-			n, ok := number(part)
-			if !ok || strings.Contains(n, ".") {
+			n, ok := integer(part)
+			if !ok {
 				return malformed("bad_points", v.raw)
 			}
 			if !within(n, "0", "255") {

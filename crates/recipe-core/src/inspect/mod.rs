@@ -160,8 +160,8 @@ fn short_name(s: &str) -> String {
     }
 }
 
-/// Rewrite a plain decimal such as `+0.50` as the JSON number `0.5`. It works
-/// on text, so no precision is lost and every platform agrees.
+/// Rewrite a decimal such as `+0.50` or `5e-1` as the JSON number `0.5`. It
+/// works on text, so no precision is lost and every platform agrees.
 fn number(s: &str) -> Option<String> {
     let s = s.trim_matches(xml::is_space);
     if s.len() > MAX_NUMBER_BYTES {
@@ -169,11 +169,19 @@ fn number(s: &str) -> Option<String> {
     }
     let negative = s.starts_with('-');
     let s = s.strip_prefix(['-', '+']).unwrap_or(s);
+    let (s, exponent) = match s.split_once(['e', 'E']) {
+        Some((s, exponent)) => (s, Some(exponent)),
+        None => (s, None),
+    };
     let (whole, fraction) = s.split_once('.').unwrap_or((s, ""));
     let mut digits = whole.bytes().chain(fraction.bytes()).peekable();
     if digits.peek().is_none() || !digits.all(|b| b.is_ascii_digit()) {
         return None;
     }
+    let (whole, fraction) = match exponent {
+        Some(exponent) => shift(whole, fraction, exponent)?,
+        None => (whole.into(), fraction.into()),
+    };
     let whole = whole.trim_start_matches('0');
     let fraction = fraction.trim_end_matches('0');
     let mut out = String::from(if whole.is_empty() { "0" } else { whole });
@@ -185,6 +193,38 @@ fn number(s: &str) -> Option<String> {
         out.insert(0, '-');
     }
     Some(out)
+}
+
+/// Move the decimal point as an exponent says. The number must still fit the
+/// size limit when written out.
+fn shift(whole: &str, fraction: &str, exponent: &str) -> Option<(String, String)> {
+    let left = exponent.starts_with('-');
+    let places = exponent.strip_prefix(['-', '+']).unwrap_or(exponent);
+    if places.is_empty() || !places.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if whole.bytes().chain(fraction.bytes()).all(|b| b == b'0') {
+        return Some(Default::default());
+    }
+    let n = places.parse().ok().filter(|n| *n <= MAX_NUMBER_BYTES)?;
+    let zeros = "0".repeat(n);
+    let (whole, fraction) = if left {
+        let mut whole = zeros + whole;
+        let moved = whole.split_off(whole.len() - n);
+        (whole, moved + fraction)
+    } else {
+        let mut moved = fraction.to_owned() + &zeros;
+        let fraction = moved.split_off(n);
+        (whole.to_owned() + &moved, fraction)
+    };
+    let size = whole.trim_start_matches('0').len() + fraction.trim_end_matches('0').len();
+    (size <= MAX_NUMBER_BYTES).then_some((whole, fraction))
+}
+
+/// `number` for settings that hold whole numbers. As in the converter, they
+/// take no exponent.
+fn integer(s: &str) -> Option<String> {
+    number(s).filter(|n| !n.contains('.') && !s.contains(['e', 'E']))
 }
 
 struct Unknown {

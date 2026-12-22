@@ -21,7 +21,7 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the synthetic NP3 fixtures and the expected output")
 
-var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "settings.xmp", "curve.np3", "sliders.np3", "problems.np3", "old-writer.np3"}
+var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "settings.xmp", "spellings.xmp", "curve.np3", "sliders.np3", "problems.np3", "old-writer.np3"}
 
 // np3File builds a tagged file from scalar and raw records.
 func np3File(records ...any) []byte {
@@ -234,7 +234,7 @@ func TestStates(t *testing.T) {
 		"problems.xmp": {
 			{"Exposure2012", "out_of_range", "", 7.5}, {"Contrast2012", "malformed", "not_a_number", nil},
 			{"Highlights2012", "malformed", "not_a_number", nil}, {"Shadows2012", "malformed", "not_an_integer", nil},
-			{"Temperature", "malformed", "not_a_number", nil}, {"HasCrop", "malformed", "not_a_boolean", nil},
+			{"Temperature", "malformed", "not_an_integer", nil}, {"HasCrop", "malformed", "not_a_boolean", nil},
 			{"CropTop", "out_of_range", "", -0.1}, {"Clarity2012", "malformed", "duplicate", nil}, {"Tint", "set", "", 0.0},
 			{"ToneCurvePV2012", "out_of_range", "", []any{[]any{0.0, 0.0}, []any{300.0, -4.0}}},
 			{"ToneCurvePV2012Red", "malformed", "bad_points", nil}, {"ToneCurvePV2012Green", "malformed", "wrong_shape", nil},
@@ -266,6 +266,13 @@ func TestStates(t *testing.T) {
 			{"Look", "set", "", 4.0}, {"Look.Name", "set", "", "Film"}, {"Look.Amount", "out_of_range", "", 2.5},
 			{"Look.Tables", "set", "", []any{"CD34"}}, {"Look.Parameters", "set", "", 11.0},
 			{"ConvertToGrayscale", "", "", nil}, {"Exposure2012", "", "", nil}, {"LookTable", "", "", nil},
+		},
+		"spellings.xmp": {
+			{"Name", "set", "", "Photo"}, {"Group", "set", "", "Default"}, {"Description", "set", "", "Texte"}, {"Copyright", "set", "", ""},
+			{"Exposure2012", "set", "", 0.1}, {"SharpenRadius", "set", "", 1.25}, {"Contrast2012", "set", "", 25.0},
+			{"CropTop", "set", "", 0.0}, {"CropLeft", "set", "", 0.015}, {"CropBottom", "malformed", "not_a_number", nil},
+			{"CropRight", "malformed", "not_a_number", nil}, {"CropAngle", "out_of_range", "", -120.0},
+			{"ToneCurvePV2012", "malformed", "bad_points", nil},
 		},
 		"curve.np3": {
 			{"basePictureControl", "set", "", 40.0}, {"version", "set", "", "0310"}, {"name", "set", "", "Synthetic preset"}, {"comment", "set", "", "Sunrise & 朝"},

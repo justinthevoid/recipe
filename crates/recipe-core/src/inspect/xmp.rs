@@ -1,7 +1,7 @@
 use super::xml::{self, Element, Name, is_blank, is_space};
 use super::{
     Field, MAX_CURVE_POINTS, MAX_RAW_BYTES, MAX_TABLE_IDS, Report, Unknown, cut, field_lines,
-    limits, number, quote, short_name, within,
+    integer, limits, number, quote, short_name, within,
 };
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -450,7 +450,7 @@ fn interpret(f: &Known, v: &Value<'_>) -> Field {
     }
     match number(text) {
         None => malformed("not_a_number"),
-        Some(n) if f.kind == "integer" && n.contains('.') => malformed("not_an_integer"),
+        Some(_) if f.kind == "integer" && integer(text).is_none() => malformed("not_an_integer"),
         Some(n) => Field::ranged(n, f.range).with_raw(text),
     }
 }
@@ -472,12 +472,13 @@ fn switched_off(props: &[Property<'_>]) -> bool {
     active.peek().is_some() && active.all(|p| p.value.text().is_some_and(is_false))
 }
 
-/// Pick the default language of a language alternative, else the first entry.
+/// Pick the text of a language alternative that the converter uses: the default
+/// language unless it is blank, else the last entry.
 fn preferred<'v, 'a>(items: &'v [Value<'a>]) -> Option<&'v Value<'a>> {
     items
         .iter()
-        .find(|item| item.lang == "x-default")
-        .or(items.first())
+        .find(|item| item.lang.eq_ignore_ascii_case("x-default") && !item.is_blank())
+        .or(items.last())
 }
 
 /// Read "input, output" pairs. Points are reported as written, without sorting
@@ -492,7 +493,6 @@ fn curve(v: &Value<'_>) -> Field {
     if items.len() > MAX_CURVE_POINTS {
         return malformed("too_many_points");
     }
-    let whole = |s: &str| number(s).filter(|n| !n.contains('.'));
     let mut in_range = true;
     let mut last = f64::NEG_INFINITY;
     let mut points = Vec::with_capacity(items.len());
@@ -500,7 +500,7 @@ fn curve(v: &Value<'_>) -> Field {
         let pair = item
             .text()
             .and_then(|t| t.split_once(','))
-            .and_then(|(x, y)| Some((whole(x)?, whole(y)?)));
+            .and_then(|(x, y)| Some((integer(x)?, integer(y)?)));
         let Some((x, y)) = pair else {
             return malformed("bad_points");
         };

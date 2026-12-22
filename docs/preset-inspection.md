@@ -50,7 +50,7 @@ Every known field is either in the top-level `fields` or in `absent`, never both
 
 | `reason` | Meaning |
 |---|---|
-| `not_a_number`, `not_an_integer`, `not_a_boolean`, `not_text` | The value has the wrong type. Exponents such as `1e4` are not XMP numbers. |
+| `not_a_number`, `not_an_integer`, `not_a_boolean`, `not_text` | The value has the wrong type. As in the converter, an exponent such as `1e-1` is fine for a decimal setting but not for a whole-number setting or a curve point. Numbers longer than 32 digits when written out are `not_a_number`. |
 | `wrong_shape` | A list or structure where a plain value belongs, or the reverse. |
 | `duplicate` | The file sets the field more than once. With two looks, this marks every look field and every look setting that any of them has. For `Tables`, the same table ID appears twice. |
 | `reference` | The value is only a pointer (`rdf:nodeID`) to a description elsewhere in the file. |
@@ -108,7 +108,7 @@ Adobe publishes no full list of current Camera Raw properties. Newer names were 
 
 ### Reading the file
 
-Attributes, elements, `rdf:Description`, `rdf:parseType="Resource"`, `rdf:value` and the Seq, Bag and Alt containers are all read, across every `rdf:Description` in the file. Namespaces are matched by URI. Properties from other namespaces are ignored. A language alternative reports its `x-default` entry, else its first.
+Attributes, elements, `rdf:Description`, `rdf:parseType="Resource"`, `rdf:value` and the Seq, Bag and Alt containers are all read, across every `rdf:Description` in the file. Namespaces are matched by URI. Properties from other namespaces are ignored. A language alternative reports the entry the converter uses: `x-default` in any letter case unless it is blank, else the last.
 
 References are not followed. A description with an `rdf:nodeID`, or one whose `rdf:about` or `rdf:ID` a property refers to, belongs to that property and not to the preset. Its settings never count as the preset's own; it is listed in `notUnderstood` as `rdf:Description`.
 
