@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<m:xmpmeta xmlns:m="adobe:ns:meta/"><r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:q="http://ns.adobe.com/camera-raw-settings/1.0/" xmlns:crs="http://example.com/other/">
+<r:Description r:about="" crs:Exposure2012="4">
+ <q:Exposure2012>-1.25</q:Exposure2012>
+ <q:Contrast2012> 15
+ </q:Contrast2012>
+ <q:Shadows2012 r:parseType="Resource"><r:value>20</r:value><q:Note>qualified</q:Note></q:Shadows2012>
+ <q:Whites2012><r:Description r:value="-5" crs:note="x"/></q:Whites2012>
+ <q:Blacks2012><![CDATA[-7]]></q:Blacks2012>
+ <q:IncrementalTemperature>-12</q:IncrementalTemperature>
+ <q:IncrementalTint>0</q:IncrementalTint>
+ <q:WhiteBalance>As Shot</q:WhiteBalance>
+ <q:Name>Plain name</q:Name>
+</r:Description>
+<r:Description r:about="">
+ <q:Look>
+  <r:Description q:Name="Synthetic Look" q:Amount="0.5" q:Odd="1">
+   <q:Group><r:Alt><r:li xml:lang="x-default">Profiles</r:li></r:Alt></q:Group>
+   <q:Parameters><r:Description q:Exposure2012="2" q:RGBTable="AB12" q:Table_AB12="data"><q:ToneCurvePV2012><r:Seq><r:li>0, 0</r:li></r:Seq></q:ToneCurvePV2012></r:Description></q:Parameters>
+  </r:Description>
+ </q:Look>
+ <q:RGBTable>CD34</q:RGBTable><q:Table_CD34>data</q:Table_CD34>
+ <q:MaskGroupBasedCorrections><r:Seq>
+  <r:li><r:Description q:What="Correction" q:LocalExposure2012="0.1"/></r:li>
+  <r:li r:parseType="Resource"><q:What>Correction</q:What></r:li>
+ </r:Seq></q:MaskGroupBasedCorrections>
+ <q:RetouchAreas><r:Bag/></q:RetouchAreas>
+ <q:PaintBasedCorrections/>
+</r:Description>
+</r:RDF></m:xmpmeta>

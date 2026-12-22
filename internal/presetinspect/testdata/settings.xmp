@@ -1,0 +1,21 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" xmlns:o="http://example.com/other/">
+ <rdf:Description crs:AutoTone="True" crs:AutoGrayscaleMix="False" crs:CompatibleVersion="251658240" crs:SupportsAmount2="True"
+   crs:HDREditMode="1" crs:HDRMaxValue="+4.00" crs:SDRClarity="+5" crs:UprightVersion="151388160" crs:UprightPreview="False"
+   crs:CropConstrainToUnitSquare="1" crs:HighlightRecovery="35" crs:FillLight="120" crs:Exposure="999" crs:Recovery="35"
+   crs:PerspectiveX="-140.00" crs:RGBTableAmount="0.5" crs:Table_DUP="1">
+  <crs:Table_DUP>2</crs:Table_DUP>
+  <crs:PointColors><rdf:Seq><rdf:li>-1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000</rdf:li></rdf:Seq></crs:PointColors>
+  <crs:LensBlur crs:Version="1" crs:Active="false" crs:BlurAmount="50" o:Note="x"/>
+  <crs:ToneCurvePV2012><rdf:Seq><rdf:li>128, 140</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
+  <crs:ToneCurvePV2012Red><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>200, 180</rdf:li><rdf:li>100, 120</rdf:li></rdf:Seq></crs:ToneCurvePV2012Red>
+  <crs:ToneCurvePV2012Green><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>128, 100</rdf:li><rdf:li>128, 150</rdf:li></rdf:Seq></crs:ToneCurvePV2012Green>
+  <crs:Look><rdf:Description crs:Name="Film" crs:Amount="2.5" crs:Table_CD34="data" o:Note="x">
+   <crs:Parameters><rdf:Description crs:Version="16.0" crs:ConvertToGrayscale="True" crs:LookTable="AB12" crs:Exposure2012="+0.50" crs:Contrast2012="oops" crs:Odd="1" crs:Table_AB12="data" o:Note="x">
+    <crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>255, 240</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
+    <crs:PointColors><rdf:Seq><rdf:li>-1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000, -1.000000</rdf:li><rdf:li>1, 0.5</rdf:li></rdf:Seq></crs:PointColors>
+    <crs:LensBlur crs:Active="True"/>
+    <crs:Look crs:Name="Inner"/>
+   </rdf:Description></crs:Parameters>
+  </rdf:Description></crs:Look>
+ </rdf:Description>
+</rdf:RDF>

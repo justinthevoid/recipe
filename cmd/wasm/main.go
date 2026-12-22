@@ -14,8 +14,17 @@ import (
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
 	"github.com/justinthevoid/recipe/internal/lut"
 	"github.com/justinthevoid/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/presetinspect"
 	"github.com/justinthevoid/recipe/internal/reverse"
 )
+
+// newPromise creates a Promise and releases its executor, which would otherwise
+// keep the call's arguments alive. JavaScript runs the executor before the
+// constructor returns and never calls it again.
+func newPromise(executor js.Func) js.Value {
+	defer executor.Release()
+	return js.Global().Get("Promise").New(executor)
+}
 
 // convert exposes the converter.Convert function to JavaScript.
 //
@@ -112,9 +121,7 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	defer handler.Release() // Promise invokes the executor synchronously.
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // detectFormat exposes the converter.DetectFormat function to JavaScript.
@@ -150,8 +157,7 @@ func detectFormatWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // getVersion returns the Recipe version string.
@@ -212,8 +218,7 @@ func extractParametersWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // extractNP3Parameters extracts parameters from NP3 file
@@ -362,8 +367,41 @@ func extractFullRecipeWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
+}
+
+// inspect reports what a preset sets, without converting it.
+//
+// JavaScript signature:
+//
+//	inspect(inputBytes: Uint8Array, format: string) -> Promise<string>
+func inspectWrapper(this js.Value, args []js.Value) interface{} {
+	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
+		resolve := promiseArgs[0]
+		reject := promiseArgs[1]
+
+		go func() {
+			if len(args) < 2 {
+				reject.Invoke("inspect requires 2 arguments: inputBytes, format")
+				return
+			}
+
+			inputBytes := make([]byte, args[0].Get("length").Int())
+			js.CopyBytesToGo(inputBytes, args[0])
+
+			jsonBytes, err := presetinspect.Inspect(inputBytes, args[1].String())
+			if err != nil {
+				reject.Invoke(err.Error())
+				return
+			}
+
+			resolve.Invoke(string(jsonBytes))
+		}()
+
+		return nil
+	})
+
+	return newPromise(handler)
 }
 
 // generateLUT exposes LUT generation for WebGL preview rendering to JavaScript.
@@ -402,8 +440,7 @@ func generateLUTWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 func main() {
@@ -413,6 +450,7 @@ func main() {
 	js.Global().Set("detectFormat", js.FuncOf(detectFormatWrapper))
 	js.Global().Set("extractParameters", js.FuncOf(extractParametersWrapper))
 	js.Global().Set("extractFullRecipe", js.FuncOf(extractFullRecipeWrapper))
+	js.Global().Set("inspect", js.FuncOf(inspectWrapper))
 	js.Global().Set("generate", recipeGenerator("generate", func(r *models.UniversalRecipe) ([]byte, error) {
 		bytes, err := np3.Generate(r)
 		if err != nil {
@@ -435,7 +473,7 @@ func main() {
 	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("wasmReady"))
 
 	println("Recipe WASM module loaded successfully")
-	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), generate(), generateV5(), generateV5FromCanonicalXMP(), generateLUT(), getVersion()")
+	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), inspect(), generate(), generateV5(), generateV5FromCanonicalXMP(), generateLUT(), getVersion()")
 
 	<-c
 }

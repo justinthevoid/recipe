@@ -264,7 +264,9 @@ func main() {
 	}
 	// The parser logs a nonfatal checksum warning on each synthetic NP3 read.
 	slog.SetLogLoggerLevel(slog.LevelError)
-	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3").Output()
+	// The inspection fixtures are damaged on purpose and have their own expected output.
+	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3",
+		":!internal/presetinspect").Output()
 	if err != nil {
 		log.Fatal(err)
 	}

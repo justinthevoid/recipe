@@ -1,0 +1,13 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+ <rdf:Description crs:Exposure2012="1e-1" crs:SharpenRadius="+.125E+01" crs:CropTop="-0e999" crs:CropLeft="1.5e-2"
+   crs:CropBottom="1e33" crs:CropRight="1e" crs:CropAngle="-12e1">
+  <crs:Name><rdf:Alt><rdf:li xml:lang="de">Bild</rdf:li><rdf:li xml:lang="fr">Photo</rdf:li></rdf:Alt></crs:Name>
+  <crs:Group><rdf:Alt><rdf:li xml:lang="X-DEFAULT">Default</rdf:li><rdf:li xml:lang="fr">Groupe</rdf:li></rdf:Alt></crs:Group>
+  <crs:Description><rdf:Alt><rdf:li xml:lang="x-default"> </rdf:li><rdf:li xml:lang="de">Wort</rdf:li><rdf:li xml:lang="fr">Texte</rdf:li></rdf:Alt></crs:Description>
+  <crs:ContactInfo><rdf:Alt><rdf:li rdf:parseType="Resource"><rdf:value xml:lang="x-default">Default</rdf:value></rdf:li><rdf:li xml:lang="de">Bild</rdf:li></rdf:Alt></crs:ContactInfo>
+  <crs:Copyright><rdf:Alt><rdf:li xml:lang="x-default"></rdf:li></rdf:Alt></crs:Copyright>
+  <crs:Contrast2012 rdf:parseType="Resource"><rdf:value>25</rdf:value></crs:Contrast2012>
+  <crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>2e2, 255</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
+ </rdf:Description>
+ <rdf:Description rdf:nodeID="alone" crs:Shadows2012="7"/>
+</rdf:RDF>

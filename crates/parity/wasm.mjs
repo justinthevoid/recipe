@@ -1,11 +1,11 @@
 import { runSweep } from "./sweep.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildWasm, descriptions, fixtures, input, temp, v5, root } from "./common.mjs";
+import { buildWasm, descriptions, fixtures, input, root, temp, v5 } from "./common.mjs";
 
 const pkg = join(temp, "pkg");
 const {go, runtime} = buildWasm(pkg);
@@ -13,7 +13,7 @@ const events = new EventTarget();
 globalThis.dispatchEvent = events.dispatchEvent.bind(events);
 let ready = 0;
 events.addEventListener("wasmReady", () => ready++);
-const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "getVersion"];
+const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "inspect", "generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "getVersion"];
 const snapshot = () => Object.fromEntries(methods.map(k => [k, globalThis[k]]));
 
 // The Go JS runtime writes its own timestamped logs via console.log.
@@ -146,6 +146,19 @@ if (!process.argv.includes("--v5-only")) {
   }
 }
 
+// The Go runtime must let go of inputs once a call has settled. Each input is
+// large enough that Go collects garbage several times on the way.
+const padding = " ".repeat(256 << 10);
+for (const [key, ...rest] of [["convert","xmp","np3"], ["detectFormat"], ["extractParameters","xmp"],
+  ["extractFullRecipe","xmp"], ["inspect","xmp"], ["generate"], ["generateLUT",2]]) {
+  const inputs = Array.from({length: 64}, (_, i) =>
+    key.startsWith("generate") ? '{"name":"' + key + i + '"}' + padding : new TextEncoder().encode(padding));
+  for (const data of inputs) await call(reference, key, [data, ...rest]);
+  const held = new Set(vm._values);
+  const count = inputs.filter(data => held.has(data)).length;
+  assert(count < inputs.length / 2, `${key} still holds ${count} of ${inputs.length} inputs`);
+}
+
 for (const key of methods) await compare("arity", key);
 assert.equal(v5.length, 30);
 const forward = [];
@@ -208,7 +221,7 @@ for (const offset of [15, 53, 0x52, 0x110, 0x14c, 0x170, 0x172, 0x180]) {
 }
 await compare("arity 1", "convert", sample);
 await compare("arity 2", "convert", sample, "np3");
-for (const key of ["extractParameters", "extractFullRecipe"]) await compare("arity 1", key, sample);
+for (const key of ["extractParameters", "extractFullRecipe", "inspect"]) await compare("arity 1", key, sample);
 await compare("arity 1", "generateLUT", "{}");
 
 for (const options of [["true", false], [false, 1], [null, "true"], [{}, []]]) {
@@ -229,8 +242,13 @@ for (const fixture of scoped ? v5 : fixtures) {
     await compare(path, "convert", data, ...args);
   }
   await compare(path, "extractParameters", data, from);
+  const inspection = await compare(path, "inspect", data, from);
   const recipe = await compare(path, "extractFullRecipe", data, from);
   if (recipe !== undefined) {
+    // A preset the parser accepts must be readable here too, except the output
+    // of early Recipe builds without intact records.
+    const early = /\/history\/(275ff1b-full|3bc652b-full-edit|e1fc8bb-full-edit)\.np3$/.test(path);
+    assert.equal(inspection && JSON.parse(inspection).format, early ? undefined : from, path);
     work.push([data,from,to]);
     await compare(path, "generate", recipe);
     for (const size of [9,32]) await compare(path, "generateLUT", recipe, size);
@@ -241,6 +259,21 @@ for (const from of ["", "unknown", "np3", "xmp"]) {
   await compare("invalid", "convert", empty, from, "xmp");
   await compare("invalid", "extractParameters", empty, from);
   await compare("invalid", "extractFullRecipe", empty, from);
+  await compare("invalid", "inspect", empty, from);
+}
+// Synthetic presets with every inspection state, then the same files damaged.
+const inspected = join(root, "internal/presetinspect/testdata");
+for (const name of readdirSync(inspected).filter(f => /\.(np3|xmp)$/.test(f))) {
+  const data = Uint8Array.from(readFileSync(join(inspected, name)));
+  const format = name.split(".").pop();
+  assert(await compare(name, "inspect", data, format));
+  for (let i = 0; i < 200; ++i) {
+    const at = Math.floor(i * data.length / 200);
+    await compare(name + " cut at " + at, "inspect", data.slice(0, at), format);
+    const flipped = data.slice();
+    flipped[at] ^= 1 + i;
+    await compare(name + " flipped at " + at, "inspect", flipped, format);
+  }
 }
 // One preset from each writer Recipe has had, then the same files damaged.
 for (const f of fixtures.filter(f => f.input.path.includes("/history/"))) {

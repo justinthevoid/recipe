@@ -1,0 +1,53 @@
+# group id tag payloadSize valueOffset scaleOffset kind [min max]. Keep both copies identical (tested).
+meta version 0x100 0 0 0 text
+meta name 0x200 0 0 0 text
+meta comment 0x10100 0 0 0 text
+meta basePictureControl 0x500 2 1 0 base
+sharpening sharpening 0x600 2 0 1 quarter -3 9
+sharpening midRangeSharpening 0x1600 2 0 1 quarter -5 5
+presence clarity 0x700 2 0 1 quarter -5 5
+tone contrast 0x1900 2 0 1 tone -100 100
+tone highlights 0x1a00 2 0 1 tone -100 100
+tone shadows 0x1b00 2 0 1 tone -100 100
+tone whiteLevel 0x1c00 2 0 1 tone -100 100
+tone blackLevel 0x1d00 2 0 1 tone -100 100
+presence saturation 0x1e00 2 0 1 whole -100 100
+colorBlender redHue 0x1f00 28 0 24 whole -100 100
+colorBlender redChroma 0x1f00 28 1 25 whole -100 100
+colorBlender redBrightness 0x1f00 28 2 26 whole -100 100
+colorBlender orangeHue 0x1f00 28 3 24 whole -100 100
+colorBlender orangeChroma 0x1f00 28 4 25 whole -100 100
+colorBlender orangeBrightness 0x1f00 28 5 26 whole -100 100
+colorBlender yellowHue 0x1f00 28 6 24 whole -100 100
+colorBlender yellowChroma 0x1f00 28 7 25 whole -100 100
+colorBlender yellowBrightness 0x1f00 28 8 26 whole -100 100
+colorBlender greenHue 0x1f00 28 9 24 whole -100 100
+colorBlender greenChroma 0x1f00 28 10 25 whole -100 100
+colorBlender greenBrightness 0x1f00 28 11 26 whole -100 100
+colorBlender cyanHue 0x1f00 28 12 24 whole -100 100
+colorBlender cyanChroma 0x1f00 28 13 25 whole -100 100
+colorBlender cyanBrightness 0x1f00 28 14 26 whole -100 100
+colorBlender blueHue 0x1f00 28 15 24 whole -100 100
+colorBlender blueChroma 0x1f00 28 16 25 whole -100 100
+colorBlender blueBrightness 0x1f00 28 17 26 whole -100 100
+colorBlender purpleHue 0x1f00 28 18 24 whole -100 100
+colorBlender purpleChroma 0x1f00 28 19 25 whole -100 100
+colorBlender purpleBrightness 0x1f00 28 20 26 whole -100 100
+colorBlender magentaHue 0x1f00 28 21 24 whole -100 100
+colorBlender magentaChroma 0x1f00 28 22 25 whole -100 100
+colorBlender magentaBrightness 0x1f00 28 23 26 whole -100 100
+grading shadowsGradeHue 0x2000 20 0 12 hue 0 360
+grading shadowsGradeChroma 0x2000 20 2 13 whole -100 100
+grading shadowsGradeBrightness 0x2000 20 3 14 whole -100 100
+grading midtoneGradeHue 0x2000 20 4 12 hue 0 360
+grading midtoneGradeChroma 0x2000 20 6 13 whole -100 100
+grading midtoneGradeBrightness 0x2000 20 7 14 whole -100 100
+grading highlightsGradeHue 0x2000 20 8 12 hue 0 360
+grading highlightsGradeChroma 0x2000 20 10 13 whole -100 100
+grading highlightsGradeBrightness 0x2000 20 11 14 whole -100 100
+grading gradeBlending 0x2000 20 16 17 whole 0 100
+grading gradeBalance 0x2000 20 18 19 whole -100 100
+curve curvePoints 0x2 578 8 0 points
+curve curveBounds 0x2 578 2 0 bounds
+curve curveGamma 0x2 578 6 0 gamma 0.05 6
+curve curveSamples 0x2 578 64 0 samples

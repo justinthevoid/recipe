@@ -1,0 +1,16 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+ <rdf:Description crs:Exposure2012="7.5" crs:Contrast2012="oops" crs:Highlights2012="" crs:Shadows2012="1.5"
+   crs:Temperature="1e4" crs:HasCrop="maybe" crs:CropTop="-0.1" crs:Sharpness="999999999999999999999999999999999999"
+   crs:Clarity2012="5" crs:Tint="-0" crs:Look.Name="fake" crs:Tables="fake" crs:Long="éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé">
+  <crs:Clarity2012>6</crs:Clarity2012>
+  <crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>300, -4</rdf:li></rdf:Seq></crs:ToneCurvePV2012>
+  <crs:ToneCurvePV2012Red><rdf:Seq><rdf:li>0; 0</rdf:li></rdf:Seq></crs:ToneCurvePV2012Red>
+  <crs:ToneCurvePV2012Green>0, 0</crs:ToneCurvePV2012Green>
+  <crs:ToneCurvePV2012Blue><rdf:Seq/></crs:ToneCurvePV2012Blue>
+  <crs:Vibrance><rdf:Seq><rdf:li>5</rdf:li></rdf:Seq></crs:Vibrance>
+  <crs:Name><rdf:Alt><rdf:li rdf:parseType="Resource"><crs:A>1</crs:A></rdf:li></rdf:Alt></crs:Name>
+  <crs:MaskGroupBasedCorrections>text</crs:MaskGroupBasedCorrections>
+  <crs:FutureList><rdf:Bag><rdf:li>a</rdf:li></rdf:Bag></crs:FutureList>
+  <crs:FutureInline crs:A="1" crs:B="2"/>
+ </rdf:Description>
+</rdf:RDF>
