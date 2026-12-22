@@ -38,7 +38,7 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 	}
 	resource := packet.RDF[0].Resources[0]
 	d := &resource.Description
-	recipe, err := recipeFromDescription(d, ParseOptions{})
+	recipe, err := recipeFromDescription(d, ParseOptions{}, true)
 	if err != nil {
 		return nil, err
 	}
@@ -46,27 +46,44 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 		return nil, fmt.Errorf("nonfinite exposure")
 	}
 	in := &PredictorInput{UniversalRecipe: recipe}
-	for _, f := range []struct {
-		name, raw string
-		dst       *int
-		lo, hi    int
-	}{
-		{"Temperature", d.Temperature, &in.Kelvin, 0, 50000},
-		{"Tint", d.Tint, &in.AbsoluteTint, -150, 150},
-		{"VignetteAmount", resource.Lens, &in.LensVignette, -100, 100},
-		{"ColorGradeBlending", d.ColorGradeBlending, &in.Blending, 0, 100},
-		{"ColorGradeGlobalHue", d.ColorGradeGlobalHue, &in.Global.Hue, 0, 360},
-		{"ColorGradeGlobalSat", d.ColorGradeGlobalSat, &in.Global.Chroma, 0, 100},
-		{"ColorGradeGlobalLum", d.ColorGradeGlobalLum, &in.Global.Brightness, -100, 100},
-	} {
+	if err := parseBoundedFields(
+		boundedField{"Temperature", d.Temperature, &in.Kelvin, 0, 50000},
+		boundedField{"Tint", d.Tint, &in.AbsoluteTint, -150, 150},
+		boundedField{"VignetteAmount", resource.Lens, &in.LensVignette, -100, 100},
+		boundedField{"ColorGradeBlending", d.ColorGradeBlending, &in.Blending, 0, 100},
+	); err != nil {
+		return nil, err
+	}
+	if err := globalGrading(d, &in.Global); err != nil {
+		return nil, err
+	}
+	return in, nil
+}
+
+func globalGrading(d *Description, g *models.ColorGradingZone) error {
+	return parseBoundedFields(
+		boundedField{"ColorGradeGlobalHue", d.ColorGradeGlobalHue, &g.Hue, 0, 360},
+		boundedField{"ColorGradeGlobalSat", d.ColorGradeGlobalSat, &g.Chroma, 0, 100},
+		boundedField{"ColorGradeGlobalLum", d.ColorGradeGlobalLum, &g.Brightness, -100, 100},
+	)
+}
+
+type boundedField struct {
+	name, raw string
+	dst       *int
+	lo, hi    int
+}
+
+func parseBoundedFields(fields ...boundedField) error {
+	for _, f := range fields {
 		v, err := parseInt(f.raw, f.name)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if v < f.lo || v > f.hi {
-			return nil, fmt.Errorf("invalid %s", f.name)
+			return fmt.Errorf("invalid %s", f.name)
 		}
 		*f.dst = v
 	}
-	return in, nil
+	return nil
 }

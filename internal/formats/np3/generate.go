@@ -51,6 +51,9 @@ func Generate(recipe *models.UniversalRecipe) ([]byte, error) {
 // SliderTransfer exposes the normal XMP slider mapping to predictors,
 // without writing a file or letting an authored curve disable the sliders.
 func SliderTransfer(recipe models.UniversalRecipe) (*models.UniversalRecipe, error) {
+	if err := recipe.ValidateGradingForLUT(); err != nil {
+		return nil, fmt.Errorf("build recipe: validation errors: [%w]", err)
+	}
 	recipe.PointCurve = nil
 	params, err := convertToNP3Parameters(&recipe)
 	if err != nil {

@@ -88,8 +88,9 @@ fn packet(
     }
     };
     let int = |key: &str| integer(key, attr(key));
-    if let Some(extra) = extra {
-        if !root.has_tag_name((META, "xmpmeta"))
+    let predictor = extra.is_some();
+    if predictor
+        && (!root.has_tag_name((META, "xmpmeta"))
             || !desc.has_tag_name((RDF, "Description"))
             || !desc.parent().is_some_and(|n| {
                 n.has_tag_name((RDF, "RDF"))
@@ -102,29 +103,9 @@ fn packet(
                 .children()
                 .filter(|c| c.has_tag_name((RDF, "RDF")))
                 .count()
-                != 1
-        {
-            return Err("reverse model requires one global RDF Description".into());
-        }
-        for (slot, (key, lo, hi)) in extra.iter_mut().zip([
-            ("Temperature", 0, 50000),
-            ("Tint", -150, 150),
-            ("VignetteAmount", -100, 100),
-            ("ColorGradeBlending", 0, 100),
-            ("ColorGradeGlobalHue", 0, 360),
-            ("ColorGradeGlobalSat", 0, 100),
-            ("ColorGradeGlobalLum", -100, 100),
-        ]) {
-            let n = if key == "VignetteAmount" {
-                integer(key, desc.attribute((CRS, key)).unwrap_or_default())?
-            } else {
-                int(key)?
-            };
-            if !(lo..=hi).contains(&n) {
-                return Err(format!("invalid {key}"));
-            }
-            *slot = n
-        }
+                != 1)
+    {
+        return Err("reverse model requires one global RDF Description".into());
     }
     let float = |key: &str| {
         match attr(key) {
@@ -324,6 +305,39 @@ fn packet(
         }
     }
     validate(&r)?;
+    if predictor || canonical {
+        let bounded = |key: &str, lo, hi| {
+            let n = if key == "VignetteAmount" {
+                integer(key, desc.attribute((CRS, key)).unwrap_or_default())?
+            } else {
+                int(key)?
+            };
+            if !(lo..=hi).contains(&n) {
+                return Err(format!("invalid {key}"));
+            }
+            Ok(n)
+        };
+        let global = [
+            bounded("ColorGradeGlobalHue", 0, 360)?,
+            bounded("ColorGradeGlobalSat", 0, 100)?,
+            bounded("ColorGradeGlobalLum", -100, 100)?,
+        ];
+        if let Some(extra) = extra {
+            // Check raw wheels before SplitToning can override an alias.
+            let g = r.color_grading.unwrap_or_default();
+            g.validate_for_lut()
+                .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
+            *extra = [
+                bounded("Temperature", 0, 50000)?,
+                bounded("Tint", -150, 150)?,
+                bounded("VignetteAmount", -100, 100)?,
+                g.blending,
+                global[0],
+                global[1],
+                global[2],
+            ];
+        }
+    }
     if r.color_grading.is_some()
         || [
             "SplitToningHighlightHue",
@@ -374,7 +388,7 @@ fn packet(
         }
         cg.balance = std::mem::take(&mut r.split_balance);
         if canonical {
-            super::check_grading(*cg)?;
+            super::check_grading(*cg, "parse")?;
         }
         r.xmp_canonical_color_grading = true;
     }

@@ -43,7 +43,7 @@ pub(super) fn render(
     if opts.canonical_color_grading {
         super::check_split(r)?;
         let cg = r.color_grading.ok_or("missing grading")?;
-        super::check_grading(cg)?;
+        super::check_grading(cg, "generate")?;
         if r.split_balance != 0 && r.split_balance != cg.balance {
             return Err("conflicting split balance".into());
         }

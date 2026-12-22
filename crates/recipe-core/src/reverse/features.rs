@@ -116,7 +116,7 @@ impl Features {
             Curve::new(&r.point_curve_green)?,
             Curve::new(&r.point_curve_blue)?,
         ];
-        let transferred = np3::slider_transfer(&r);
+        let transferred = np3::slider_transfer(&r)?;
         let prior = Box::new(Reference::new(&transferred, None, None)?);
         let profile = ["Embedded", "Default Color", "Adobe Standard", ""]
             .map(|v| (r.camera_profile_name == v) as u8 as f64);
@@ -342,5 +342,63 @@ impl Features {
         let q = self.prior.point(x);
         g.add(0.35, from_fn::<_, 3, _>(|i| q[i] - x[i]));
         g.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ColorGrading, ColorGradingZone};
+
+    fn packet(attrs: &str) -> Vec<u8> {
+        format!(r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description {attrs}/></rdf:RDF></x:xmpmeta>"#).into_bytes()
+    }
+
+    #[test]
+    fn reject_grading_before_transfer_or_fixed_point_math() {
+        for n in [101, 516222, i32::MAX, -101] {
+            let data = packet(&format!(
+                r#"crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="{n}""#
+            ));
+            let msg = format!("shadows: color grading brightness must be -100 to 100, got {n}");
+            let want = format!("build recipe: validation errors: [{msg}]");
+            assert_eq!(xmp::predictor(&data).unwrap_err(), want);
+            let r = UniversalRecipe {
+                color_grading: Some(ColorGrading {
+                    shadows: ColorGradingZone {
+                        brightness: n,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            assert_eq!(np3::slider_transfer(&r).unwrap_err(), want);
+            assert_eq!(Reference::new(&r, None, None).err().unwrap(), msg);
+        }
+    }
+
+    #[test]
+    fn check_every_grading_wheel() {
+        for zone in ["Highlight", "Midtone", "Shadow", "Global"] {
+            for (key, value) in [
+                ("Hue", -1),
+                ("Hue", 361),
+                ("Sat", -1),
+                ("Sat", 101),
+                ("Lum", -101),
+                ("Lum", 101),
+            ] {
+                let attr = format!(r#"crs:ColorGrade{zone}{key}="{value}""#);
+                assert!(xmp::predictor(&packet(&attr)).is_err(), "{attr}");
+            }
+        }
+        assert!(
+            Features::parse(&packet(
+                r#"crs:ColorGradeShadowHue="361" crs:SplitToningShadowHue="10""#
+            ))
+            .is_err()
+        );
+        Features::parse(&packet(r#"crs:ColorGradeShadowHue="360" crs:ColorGradeShadowSat="100" crs:ColorGradeShadowLum="-100" crs:ColorGradeMidtoneLum="100""#)).unwrap();
     }
 }

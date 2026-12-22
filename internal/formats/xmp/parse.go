@@ -314,10 +314,10 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		}
 	}
 
-	return recipeFromDescription(&doc.RDF.Description, options)
+	return recipeFromDescription(&doc.RDF.Description, options, false)
 }
 
-func recipeFromDescription(desc *Description, options ParseOptions) (*models.UniversalRecipe, error) {
+func recipeFromDescription(desc *Description, options ParseOptions, predictor bool) (*models.UniversalRecipe, error) {
 	params, err := extractParameters(desc)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
@@ -328,6 +328,17 @@ func recipeFromDescription(desc *Description, options ParseOptions) (*models.Uni
 		return nil, err // Already wrapped by validateParameters
 	}
 
+	// Check the raw wheels before SplitToning attributes can override aliases.
+	if predictor {
+		if err := params.colorGrading.ValidateForLUT(); err != nil {
+			return nil, fmt.Errorf("build recipe: validation errors: [%w]", err)
+		}
+	}
+	if options.CanonicalColorGrading {
+		if err := globalGrading(desc, &models.ColorGradingZone{}); err != nil {
+			return nil, err
+		}
+	}
 	if err := importCanonicalColorGrading(desc, params, options.CanonicalColorGrading); err != nil {
 		return nil, err
 	}

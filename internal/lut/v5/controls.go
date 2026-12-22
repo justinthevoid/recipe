@@ -1,7 +1,6 @@
 package v5
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/justinthevoid/recipe/internal/models"
@@ -52,6 +51,9 @@ func signIndex(n int) int {
 }
 
 func (c *calibration) prepare(r *models.UniversalRecipe, samples *[257]uint16) (*settings, error) {
+	if err := r.ColorGrading.ValidateForLUT(); err != nil {
+		return nil, err
+	}
 	s := &settings{contrastShape: &c.contrast}
 	if samples != nil {
 		pts, err := project(samples)
@@ -76,11 +78,6 @@ func (c *calibration) prepare(r *models.UniversalRecipe, samples *[257]uint16) (
 	s.active = s.active || s.sat != 0
 	s.blender(&c.controls, [8]models.ColorAdjustment{r.Red, r.Orange, r.Yellow, r.Green, r.Aqua, r.Blue, r.Purple, r.Magenta})
 	if g := r.ColorGrading; g != nil {
-		for _, z := range []models.ColorGradingZone{g.Shadows, g.Midtone, g.Highlights} {
-			if z.Hue < 0 || z.Hue > 360 || z.Chroma < 0 || z.Chroma > 100 {
-				return nil, fmt.Errorf("v5 requires grading hue 0..360 and saturation 0..100")
-			}
-		}
 		s.grading(&c.controls, g)
 	}
 	return s, nil

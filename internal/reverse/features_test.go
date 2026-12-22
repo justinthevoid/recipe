@@ -1,10 +1,14 @@
 package reverse
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
 
+	"github.com/justinthevoid/recipe/internal/formats/np3"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/lut/v5"
 	"github.com/justinthevoid/recipe/internal/models"
 )
 
@@ -65,6 +69,38 @@ func TestCurvesAndWB(t *testing.T) {
 		if f.Z[1] != 0 || f.Z[2] != 0 || f.Z[3] != 0 {
 			t.Error("inherited WB treated as fixed")
 		}
+	}
+}
+
+func TestPredictorGrading(t *testing.T) {
+	for _, n := range []int{101, 516222, 2147483647, -101} {
+		data := packet(fmt.Sprintf(`crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="%d"`, n), "")
+		msg := fmt.Sprintf("shadows: color grading brightness must be -100 to 100, got %d", n)
+		want := "build recipe: validation errors: [" + msg + "]"
+		if _, err := xmp.ParsePredictor(data); err == nil || err.Error() != want {
+			t.Errorf("predictor: got %v, want %s", err, want)
+		}
+		r := models.UniversalRecipe{ColorGrading: &models.ColorGrading{Shadows: models.ColorGradingZone{Brightness: n}}}
+		if _, err := np3.SliderTransfer(r); err == nil || err.Error() != want {
+			t.Errorf("slider transfer: got %v, want %s", err, want)
+		}
+		if _, err := v5.ReferenceTransform(&r); err == nil || err.Error() != msg {
+			t.Errorf("v5: got %v, want %s", err, msg)
+		}
+	}
+	for _, zone := range []string{"Highlight", "Midtone", "Shadow", "Global"} {
+		for _, attr := range []string{`Hue="-1"`, `Hue="361"`, `Sat="-1"`, `Sat="101"`, `Lum="-101"`, `Lum="101"`} {
+			bad := "crs:ColorGrade" + zone + attr
+			if _, err := xmp.ParsePredictor(packet(bad, "")); err == nil {
+				t.Errorf("accepted %s", bad)
+			}
+		}
+	}
+	if _, err := Parse(packet(`crs:ColorGradeShadowHue="361" crs:SplitToningShadowHue="10"`, "")); err == nil {
+		t.Error("accepted invalid shadow hue masked by SplitToning")
+	}
+	if _, err := Parse(packet(`crs:ColorGradeShadowHue="360" crs:ColorGradeShadowSat="100" crs:ColorGradeShadowLum="-100" crs:ColorGradeMidtoneLum="100"`, "")); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -10,6 +10,12 @@ import (
 // Quantization, curve priority and unsupported fields are identical to
 // generating a Flexible Color NP3 first. Keep the full recipe for editing.
 func GenerateV5(recipe *models.UniversalRecipe) ([]byte, error) {
+	// Reject invalid wheels before the NP3 writer can clamp or discard them.
+	if recipe != nil {
+		if err := recipe.ValidateGradingForLUT(); err != nil {
+			return nil, &ConversionError{Operation: "generate", Format: FormatNP3, Cause: err}
+		}
+	}
 	data, err := np3.Generate(recipe)
 	if err != nil {
 		return nil, &ConversionError{Operation: "generate", Format: FormatNP3, Cause: err}

@@ -162,7 +162,9 @@ fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
     data.extend(payload);
 }
 
-pub(crate) fn slider_transfer(r: &UniversalRecipe) -> UniversalRecipe {
+pub(crate) fn slider_transfer(r: &UniversalRecipe) -> Result<UniversalRecipe, String> {
+    r.validate_grading_for_lut()
+        .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
     let mut out = UniversalRecipe {
         contrast: percent(percent(r.contrast) + r.dehaze / 2),
         highlights: percent(r.highlights),
@@ -180,7 +182,7 @@ pub(crate) fn slider_transfer(r: &UniversalRecipe) -> UniversalRecipe {
     {
         *dst = v
     }
-    out
+    Ok(out)
 }
 
 /// Encode a new 0310 preset or update fields in a copy of the original NP3.
