@@ -143,8 +143,9 @@ Both engines cache unchanged grading inputs and reuse chart values while
 testing nearby integer steps. Rust also caches the trial curve basis, uses
 bounded polynomial approximations for repeated powers and hue terms, and
 splits the normal equations by chart rows. Independent trial scores split
-by candidate. Reducing batches in partition order and keeping the first
-occurrence of a repeated candidate preserve the step selection order.
+by candidate. Both solvers rank lines before axes and keep the first
+minimum. An axis trial that repeats the selected controls keeps the earlier
+score, so rounding differences cannot change the next damping factor.
 The limiting axis uses its exact scale when a step hits its bound. This
 avoids shifting a half-integer by one unit of floating-point precision.
 The original iteration budgets and projected-bank scoring are unchanged.

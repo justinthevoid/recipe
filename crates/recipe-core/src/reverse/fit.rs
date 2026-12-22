@@ -420,7 +420,6 @@ impl Fit {
                 last = Some((current, step))
             }
             let direction = self.direction(s.clone(), q, normal.as_ref().unwrap(), damp)?;
-            let (mut pick, mut loss, mut wide) = (current, best, false);
             let lines = [1.25, 1., 0.72, 0.45, 0.24, 0.12].map(|k| {
                 let mut cand = q;
                 for i in s.clone() {
@@ -429,22 +428,8 @@ impl Fit {
                 discrete(cand, true)
             });
             let line_scores = self.rank(pool, x, s.clone(), &lines, false).await?;
-            for (j, (&v, score)) in lines.iter().zip(line_scores).enumerate() {
-                if score < loss {
-                    pick = v;
-                    loss = score;
-                    wide = j <= 2
-                }
-            }
-            // The same integer move can also be an axis trial. Its sharded
-            // loss may differ by roundoff. Keep the earlier line's damping.
-            for (&v, &score) in vv.iter().zip(&scores).skip(1) {
-                if v != pick && score < loss {
-                    pick = v;
-                    loss = score;
-                    wide = false
-                }
-            }
+            let (pick, loss, wide) =
+                choose_step(current, best, &lines, &line_scores, &vv[1..], &scores[1..]);
             let win = loss < best - 1e-7;
             if win {
                 current = pick;
@@ -526,6 +511,30 @@ impl Fit {
     }
 }
 
+// Reference argmin takes the first minimum, lines before axes. Keep the
+// line's score and damping if sharding changes a duplicate's last bits.
+fn choose_step(
+    current: Vector,
+    best: f64,
+    lines: &[Vector],
+    scores: &[f64],
+    axes: &[Vector],
+    axis_scores: &[f64],
+) -> (Vector, f64, bool) {
+    let (mut pick, mut loss, mut wide) = (current, best, false);
+    for (j, (&v, &score)) in lines.iter().zip(scores).enumerate() {
+        if score < loss {
+            (pick, loss, wide) = (v, score, j <= 2);
+        }
+    }
+    for (&v, &score) in axes.iter().zip(axis_scores) {
+        if score < loss && v != pick {
+            (pick, loss, wide) = (v, score, false);
+        }
+    }
+    (pick, loss, wide)
+}
+
 // Jobs carry only chart values and numerical trials. Split derivative
 // batches by patch, and independent line or bank scores by candidate.
 pub fn evaluate(job: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String> {
@@ -576,6 +585,31 @@ pub fn evaluate(job: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn duplicate_axis_step() {
+        let mut line = [0.; 51];
+        line[0] = 1.;
+        let mut other = line;
+        other[0] = 2.;
+        let lower = 1_f64.next_down();
+        for (axis, score, wide) in [
+            (line, 1., true),
+            (line, lower, true),
+            (other, 1., true),
+            (other, lower, false),
+        ] {
+            let step = choose_step([0.; 51], 2., &[line], &[1.], &[axis], &[score]);
+            assert_eq!(
+                step,
+                if wide {
+                    (line, 1., true)
+                } else {
+                    (axis, score, false)
+                }
+            );
+        }
+    }
 
     #[test]
     fn exact_limiting_axis() {

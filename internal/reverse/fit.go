@@ -425,6 +425,24 @@ func (f *fit) direction(s span, q vector, z []trial, inv vector, damp float64) (
 
 func dot(a, b rgb) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
 
+// The reference takes the first minimum, with lines before axes. Identical
+// controls have the same objective. Keep the line's score and damping if
+// the axis reduction differs by roundoff.
+func chooseStep(current vector, best float64, lines []vector, scores []trial, axes []vector, axisScores []trial) (vector, float64, bool) {
+	pick, loss, wide := current, best, false
+	for j, v := range scores {
+		if v.loss < loss {
+			pick, loss, wide = lines[j], v.loss, j <= 2
+		}
+	}
+	for j, v := range axisScores {
+		if v.loss < loss && axes[j] != pick {
+			pick, loss, wide = axes[j], v.loss, false
+		}
+	}
+	return pick, loss, wide
+}
+
 func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error) {
 	current := start
 	first, err := f.evaluate(x, s, []vector{current}, false, false)
@@ -482,17 +500,7 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 		if err != nil {
 			return vector{}, err
 		}
-		pick, loss, wide := current, best, false
-		for j, v := range scores {
-			if v.loss < loss {
-				pick, loss, wide = lines[j], v.loss, j <= 2
-			}
-		}
-		for j, v := range z[1:] {
-			if v.loss < loss {
-				pick, loss, wide = vv[j+1], v.loss, false
-			}
-		}
+		pick, loss, wide := chooseStep(current, best, lines[:], scores, vv[1:], z[1:])
 		win := loss < best-1e-7
 		if win {
 			current, best = pick, loss
