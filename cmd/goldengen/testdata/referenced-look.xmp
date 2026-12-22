@@ -1,0 +1,11 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" xmlns:n="urn:note">
+  <rdf:Description rdf:about="" crs:Contrast2012="15" crs:Shadows2012="-8">
+   <crs:Name>Referenced look</crs:Name>
+   <crs:Look rdf:nodeID="p"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="p" crs:Saturation="-90">
+   <crs:Contrast2012>80</crs:Contrast2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>

@@ -19,12 +19,10 @@ type Metadata struct {
 	BaseFlag uint8 `json:"baseFlag"`
 
 	// Basic Parameters
-	Sharpening  float64 `json:"sharpening"`
-	Clarity     float64 `json:"clarity"`
-	GrainAmount float64 `json:"grainAmount"`
+	Sharpening float64 `json:"sharpening"`
+	Clarity    float64 `json:"clarity"`
 
 	// Advanced Parameters
-	GrainSize          int     `json:"grainSize"`
 	MidRangeSharpening float64 `json:"midRangeSharpening"`
 	Contrast           int     `json:"contrast"`
 	Highlights         int     `json:"highlights"`

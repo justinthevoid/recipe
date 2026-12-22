@@ -45,7 +45,7 @@ pub(crate) fn generate_v5(
     let attributes = format!(
         r#" crs:Table_{id}="{}" crs:WhiteBalance="As Shot" crs:Texture="{}" crs:LensProfileSetup="LensDefaults" crs:LuminanceSmoothing="30" crs:ColorNoiseReduction="25""#,
         encoded,
-        texture.round_ties_even() as i32
+        texture.round_ties_even() as i64
     );
     let look = format!(
         r#"
@@ -77,9 +77,9 @@ pub(crate) fn generate_v5(
         tone_curve_shadow_split: r.tone_curve_shadow_split,
         tone_curve_midtone_split: r.tone_curve_midtone_split,
         tone_curve_highlight_split: r.tone_curve_highlight_split,
-        clarity: (f64::from(r.clarity) / 20. * if r.clarity < 0 { 6. } else { 9.5 })
-            .round_ties_even() as i32,
-        sharpness: (5.8 * sharpening).max(0.).round_ties_even() as i32,
+        clarity: ((r.clarity as f64) / 20. * if r.clarity < 0 { 6. } else { 9.5 }).round_ties_even()
+            as i64,
+        sharpness: (5.8 * sharpening).max(0.).round_ties_even() as i64,
         ..Default::default()
     };
     if let Some(mut cg) = r.color_grading {
@@ -133,7 +133,7 @@ pub fn generate_with_lut(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
 pub fn generate_profile_with_lut(
     r: &UniversalRecipe,
     base: &str,
-    offset: i32,
+    offset: i64,
 ) -> Result<Vec<u8>, String> {
     super::validate(r)?;
     let temp = if offset == 0 {

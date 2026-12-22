@@ -25,11 +25,11 @@ pub(super) fn flatten(r: &mut UniversalRecipe) {
         ]
         .map(|d| (d * 100 / 128).clamp(-100, 100))
     } else {
-        let [s, d, l, h] = r.parametric().map(i64::from);
+        let [s, d, l, h] = r.parametric().map(|v| v.clamp(-(1 << 30), 1 << 30));
         if [s, d, l, h] == [0; 4] {
             return;
         }
-        [s, (s + d) / 2, (l + h) / 2, h, (l + h - s - d) / 4].map(|v| v as i32)
+        [s, (s + d) / 2, (l + h) / 2, h, (l + h - s - d) / 4]
     };
     for (n, d) in [
         (&mut r.blacks, b),
@@ -82,7 +82,7 @@ pub(super) fn densify(r: &mut UniversalRecipe) {
     }
     let d: Vec<_> = p
         .windows(2)
-        .map(|w| f64::from(w[1].output - w[0].output) / f64::from(w[1].input - w[0].input))
+        .map(|w| ((w[1].output - w[0].output) as f64) / ((w[1].input - w[0].input) as f64))
         .collect();
     let mut m = vec![0.; p.len()];
     for i in 1..d.len() {
@@ -110,17 +110,17 @@ pub(super) fn densify(r: &mut UniversalRecipe) {
             while i < p.len() - 2 && x > p[i + 1].input {
                 i += 1
             }
-            let h = f64::from(p[i + 1].input - p[i].input);
-            let t = f64::from(x - p[i].input) / h;
+            let h = (p[i + 1].input - p[i].input) as f64;
+            let t = ((x - p[i].input) as f64) / h;
             let t2 = t * t;
             let t3 = t2 * t;
-            let y = (2. * t3 - 3. * t2 + 1.) * f64::from(p[i].output)
+            let y = (2. * t3 - 3. * t2 + 1.) * (p[i].output as f64)
                 + (t3 - 2. * t2 + t) * h * m[i]
-                + (3. * t2 - 2. * t3) * f64::from(p[i + 1].output)
+                + (3. * t2 - 2. * t3) * ((p[i + 1].output) as f64)
                 + (t3 - t2) * h * m[i + 1];
             Point {
                 input: x,
-                output: y.round().clamp(0., 255.) as i32,
+                output: y.round().clamp(0., 255.) as i64,
             }
         })
         .collect();

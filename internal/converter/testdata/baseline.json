@@ -1,0 +1,557 @@
+{
+ "cmd/cli/testdata/np3/preset-1.np3": {
+  "np3": "0a5f54bc54b07c7b",
+  "settings": "a0bda7b7d85fff4f",
+  "xmp": "405c7b55d46c8b7f"
+ },
+ "cmd/cli/testdata/xmp/preset-1.np3": {
+  "np3": "bc319e0969343b16",
+  "settings": "61eb38773410a08b",
+  "xmp": "c5c3733547a0b62e"
+ },
+ "cmd/cli/testdata/xmp/preset-1.xmp": {
+  "np3": "064a35bdc4d4027c",
+  "settings": "132e4fa8d8ffcded",
+  "xmp": "e4d9af15ce357b28"
+ },
+ "cmd/cli/testdata/xmp/preset-2.xmp": {
+  "np3": "34caa26f8d8c7fdf",
+  "settings": "b7a0fe3f166a332b",
+  "xmp": "d6360bf8bb2d3951"
+ },
+ "cmd/goldengen/testdata/camera-raw-forms.xmp": {
+  "np3": "fc28cda7e24651c2",
+  "settings": "3dd97559d02cd959",
+  "xmp": "bba0588c15dddf24"
+ },
+ "cmd/goldengen/testdata/canonical.xmp": {
+  "np3": "d0bcb669c3dbe923",
+  "settings": "e3f11c9ba65e9750",
+  "xmp": "ad5fc68277f99717"
+ },
+ "cmd/goldengen/testdata/curve-comment.xmp": {
+  "np3": "4ce1d2ba0cd56d43",
+  "settings": "602130a434caaf4c",
+  "xmp": "605236c6b41f907d"
+ },
+ "cmd/goldengen/testdata/curve-dense.xmp": {
+  "np3": "c2282d419ed01697",
+  "settings": "4dfdce0fe22b5b80",
+  "xmp": "acba88a382b20338"
+ },
+ "cmd/goldengen/testdata/curve-master.xmp": {
+  "np3": "f7e9e7e80b86a945",
+  "settings": "61eb995c265e508f",
+  "xmp": "da6b23275ab507a7"
+ },
+ "cmd/goldengen/testdata/hex-number.xmp": {
+  "np3": "24ed26bc6b74d5e7",
+  "settings": "4df87347681966b2",
+  "xmp": "a52b828d12e0cc2e"
+ },
+ "cmd/goldengen/testdata/large-numbers.xmp": {
+  "np3": "596f8ceb8bad3e80",
+  "settings": "0a6f70b99f913082",
+  "xmp": "f6c881c65ef6186d"
+ },
+ "cmd/goldengen/testdata/legacy-recipe.xmp": {
+  "np3": "d2398cf23b3b9a28",
+  "settings": "5bd9d45ea20ae97f",
+  "xmp": "d49fd0224df04d0f"
+ },
+ "cmd/goldengen/testdata/moved-name.np3": {
+  "np3": "d43c24714e756bfc",
+  "settings": "334926dd7b12073c",
+  "xmp": "0d6fd521c3c45921"
+ },
+ "cmd/goldengen/testdata/negative-nan.xmp": {
+  "np3": "error: parse xmp: parse xmp (Exposure2012): invalid value \"-NaN\": strconv.ParseFloat: parsing \"-NaN\": invalid syntax",
+  "settings": "error: parse xmp (Exposure2012): invalid value \"-NaN\": strconv.ParseFloat: parsing \"-NaN\": invalid syntax",
+  "xmp": "error: parse xmp: parse xmp (Exposure2012): invalid value \"-NaN\": strconv.ParseFloat: parsing \"-NaN\": invalid syntax"
+ },
+ "cmd/goldengen/testdata/no-description.xmp": {
+  "np3": "218ab50d4d2bd80b",
+  "settings": "724c8319ed3ba4be",
+  "xmp": "1642b71e760a5df4"
+ },
+ "cmd/goldengen/testdata/nonfinite.xmp": {
+  "np3": "24ed26bc6b74d5e7",
+  "settings": "e3b0c44298fc1c14",
+  "xmp": "ec23c65e3c9c8e4c"
+ },
+ "cmd/goldengen/testdata/old-comment.np3": {
+  "np3": "de08f07a3e2de5f7",
+  "settings": "4fce8130d6213aca",
+  "xmp": "70f99bdb9e7c892f"
+ },
+ "cmd/goldengen/testdata/padded-neutral.np3": {
+  "np3": "3914e3d28ce145e3",
+  "settings": "d50cddc83e6575d7",
+  "xmp": "70f99bdb9e7c892f"
+ },
+ "cmd/goldengen/testdata/qualified-values.xmp": {
+  "np3": "c5f1b38040f81460",
+  "settings": "f4b14b4722806975",
+  "xmp": "dc2257112f507128"
+ },
+ "cmd/goldengen/testdata/rdf-containers.xmp": {
+  "np3": "1eae18f495b0afac",
+  "settings": "84a4d4a61be3dd06",
+  "xmp": "32816c019903682c"
+ },
+ "cmd/goldengen/testdata/referenced-look.xmp": {
+  "np3": "e693c64a500471df",
+  "settings": "82fe16a1883fef8d",
+  "xmp": "ab9bb13921fa9426"
+ },
+ "cmd/goldengen/testdata/split-toning-only.xmp": {
+  "np3": "3c7fd2314618ccc8",
+  "settings": "8f3780cde349c492",
+  "xmp": "f0ebe0c315ca1d1b"
+ },
+ "cmd/goldengen/testdata/unknown-record.np3": {
+  "np3": "e048e4aacd33a6b2",
+  "settings": "2c45221acec48059",
+  "xmp": "cc74684608cac4ab"
+ },
+ "internal/converter/testdata/np3/preset-1.np3": {
+  "np3": "0a5f54bc54b07c7b",
+  "settings": "a0bda7b7d85fff4f",
+  "xmp": "405c7b55d46c8b7f"
+ },
+ "internal/converter/testdata/np3/preset-2.np3": {
+  "np3": "eed2973bd97157cf",
+  "settings": "1148ab2f89c778da",
+  "xmp": "132c12daace706b3"
+ },
+ "internal/converter/testdata/np3/preset-3.np3": {
+  "np3": "a3ad995645738470",
+  "settings": "b9fbcabdc2a3a1f0",
+  "xmp": "2711c6b72f87d997"
+ },
+ "internal/converter/testdata/np3/preset-4.np3": {
+  "np3": "4ff8065d64470a8f",
+  "settings": "93480c8a108eb2df",
+  "xmp": "b0f1da167b5c0e73"
+ },
+ "internal/converter/testdata/xmp/preset-1.xmp": {
+  "np3": "064a35bdc4d4027c",
+  "settings": "132e4fa8d8ffcded",
+  "xmp": "e4d9af15ce357b28"
+ },
+ "internal/converter/testdata/xmp/preset-2.xmp": {
+  "np3": "34caa26f8d8c7fdf",
+  "settings": "b7a0fe3f166a332b",
+  "xmp": "d6360bf8bb2d3951"
+ },
+ "internal/converter/testdata/xmp/preset-3.xmp": {
+  "np3": "2cec7fd5e6c4610c",
+  "settings": "e004639a7ec25701",
+  "xmp": "760524277595f222"
+ },
+ "internal/formats/np3/testdata/bi0-curve-offset.np3": {
+  "np3": "5ddc1e0cd4c2ebdc",
+  "settings": "0ddafbd91e502068",
+  "xmp": "de681bce50d8bbef"
+ },
+ "internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3": {
+  "np3": "3ef366f96a128cdb",
+  "settings": "e566f55b4cb36097",
+  "xmp": "fc2dbc2638d7ae58"
+ },
+ "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-03.NP3": {
+  "np3": "125c9b930f0be2fa",
+  "settings": "f4b9a4e22af9329a",
+  "xmp": "5c721b266be2cdbe"
+ },
+ "internal/formats/np3/testdata/curve_tests/FLEXIBLECOLOR-05.NP3": {
+  "np3": "f68bb181cefb4350",
+  "settings": "75acdd9a6cee20d9",
+  "xmp": "075a8f24dec03231"
+ },
+ "internal/formats/np3/testdata/curve_tests/Parametric_All_Lift_25.np3": {
+  "np3": "a78504e6ab957dd7",
+  "settings": "cae09b97b7b01803",
+  "xmp": "aaaa8906c17793e3"
+ },
+ "internal/formats/np3/testdata/curve_tests/Parametric_Classic_SCurve.np3": {
+  "np3": "63214848e390923c",
+  "settings": "eab64ea2b85725ec",
+  "xmp": "8fdeb1becb365337"
+ },
+ "internal/formats/np3/testdata/curve_tests/Parametric_Dramatic_SCurve.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/curve_tests/Parametric_Highlight_Compress.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/curve_tests/Parametric_Shadow_Lift_50.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/curve_tests/from_xmp_test.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/curve_tests/synthetic_look_converted.np3": {
+  "np3": "3ef366f96a128cdb",
+  "settings": "e566f55b4cb36097",
+  "xmp": "fc2dbc2638d7ae58"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_S_curve.np3": {
+  "np3": "b6268adb44b6e626",
+  "settings": "c0a44855389ef2e6",
+  "xmp": "402a96bf31d0c5be"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_both_linear.np3": {
+  "np3": "47c0b2b2454555ca",
+  "settings": "cb3e7166bc0899cd",
+  "xmp": "5bca49cd2aa0ad5c"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_both_linear2.np3": {
+  "np3": "457ecbd0b9dc14dd",
+  "settings": "37f100607fe14e62",
+  "xmp": "2adf255ea7c9dc0f"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_custom_linear.np3": {
+  "np3": "68a6aec448a338d0",
+  "settings": "ba235e5cc67bdeff",
+  "xmp": "234aa44653156337"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_diagonal_v2.np3": {
+  "np3": "5e8cdcd9298976ee",
+  "settings": "6ec0bbc3fd2e2bbe",
+  "xmp": "38239e5ca04dad4d"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_drama_scurve.np3": {
+  "np3": "37ae1ad5383e869b",
+  "settings": "91735c00c5eb6149",
+  "xmp": "c4238f4e4daea448"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_full_copy.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_gentle_scurve.np3": {
+  "np3": "6e00136110f6bf42",
+  "settings": "c2828df572d4d6fe",
+  "xmp": "96492a19c20ea017"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_highlights_minus20.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_lights_highlights_compress.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_linear.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_linear_from_synthetic.np3": {
+  "np3": "2742f5a4f02d3e54",
+  "settings": "990d5f9f13a1e75c",
+  "xmp": "944380844dc275d4"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_linear_v3.np3": {
+  "np3": "f9a19ff63f4814ee",
+  "settings": "f7f85f57c9d99d04",
+  "xmp": "86566b9e4970f409"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_proper_curve.np3": {
+  "np3": "5b09817d8353de6b",
+  "settings": "1828898a40f377c5",
+  "xmp": "0e1c05c42c8102fb"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_proper_linear.np3": {
+  "np3": "e93b24b91e41d323",
+  "settings": "c976f8fc1ef5f57a",
+  "xmp": "9a39c778df002cde"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_pure_synthetic_linear.np3": {
+  "np3": "ae9ab4826f739183",
+  "settings": "6b4b262906b479fb",
+  "xmp": "cd5154f107427328"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_scurve.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_scurve_from_linear.np3": {
+  "np3": "eb5c154acfdb0599",
+  "settings": "cb9792b608109f48",
+  "xmp": "f95e37fdec81f5f4"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_scurve_v2.np3": {
+  "np3": "2f8a6f2217ac28a9",
+  "settings": "cd073a3dc2895dea",
+  "xmp": "fad343456fc45980"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_shadows_darks_boost.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_shadows_plus20.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_single_byte_change.np3": {
+  "np3": "b08202d5a8eb1328",
+  "settings": "1828898a40f377c5",
+  "xmp": "0e1c05c42c8102fb"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_synthetic_clone.np3": {
+  "np3": "a11b7d6bba916a0a",
+  "settings": "4f8e9edf40dbb914",
+  "xmp": "976397133dee2254"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_true_endpoints.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: graphical X coordinates must increase strictly",
+  "settings": "error: parse NP3: native NCP0310: graphical X coordinates must increase strictly",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: graphical X coordinates must increase strictly"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_true_linear.np3": {
+  "np3": "a4267963230ef311",
+  "settings": "489d52660a5af8ad",
+  "xmp": "7cfa86fd4369c5d2"
+ },
+ "internal/formats/np3/testdata/curve_tests/test_with_bi0.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/densify-curves-input.np3": {
+  "np3": "99a002e67503f55d",
+  "settings": "32b13ea905803b48",
+  "xmp": "699a55b40c89aaf9"
+ },
+ "internal/formats/np3/testdata/grading-84.np3": {
+  "np3": "adf19ee889427768",
+  "settings": "c8bec9f1a31acf2b",
+  "xmp": "b19b8da8a5917a4e"
+ },
+ "internal/formats/np3/testdata/history/275ff1b-full.np3": {
+  "np3": "dccd5d9e9f445e9f",
+  "settings": "6bfa85b5d7e30617",
+  "xmp": "5f3975fab2b8b12e"
+ },
+ "internal/formats/np3/testdata/history/32dbb91-full.np3": {
+  "np3": "08d61f756f3f930e",
+  "settings": "01b418c549f63a92",
+  "xmp": "4d60463a20d80cf2"
+ },
+ "internal/formats/np3/testdata/history/32dbb91-noted.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/history/3bc652b-full-edit.np3": {
+  "np3": "76a11007e7d30177",
+  "settings": "15c06176dc818bd0",
+  "xmp": "e8ef1e68af6cc08e"
+ },
+ "internal/formats/np3/testdata/history/452e107-full.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/history/495bd0c-full.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "settings": "error: parse NP3: native NCP0310: tag length exceeds remaining bytes",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: tag length exceeds remaining bytes"
+ },
+ "internal/formats/np3/testdata/history/8d9b2c7-basic.np3": {
+  "np3": "bfc2eb37ba21a05e",
+  "settings": "6af7acecdc0ce83a",
+  "xmp": "7302e002f0184792"
+ },
+ "internal/formats/np3/testdata/history/8d9b2c7-full.np3": {
+  "np3": "ac4603f6e783d1df",
+  "settings": "2a9ba129a42b31f3",
+  "xmp": "f8bb2b1050e5155b"
+ },
+ "internal/formats/np3/testdata/history/a09bda6-full.np3": {
+  "np3": "2a3ce8ff5a06a52a",
+  "settings": "6bfa85b5d7e30617",
+  "xmp": "5f3975fab2b8b12e"
+ },
+ "internal/formats/np3/testdata/history/e1fc8bb-curve.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/history/e1fc8bb-full-edit.np3": {
+  "np3": "6174e62afee3a9f7",
+  "settings": "17c29bda5b765936",
+  "xmp": "e3512e8e930cc18a"
+ },
+ "internal/formats/np3/testdata/history/e3486bd-noted.np3": {
+  "np3": "3d616da7932056cb",
+  "settings": "4a202a324a049828",
+  "xmp": "eeeeae463dbf1708"
+ },
+ "internal/formats/np3/testdata/history/fea3951-curve.np3": {
+  "np3": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer",
+  "settings": "error: parse NP3: native NCP0310: trailing bytes after footer",
+  "xmp": "error: parse np3: parse NP3: native NCP0310: trailing bytes after footer"
+ },
+ "internal/formats/np3/testdata/history/fea3951-full.np3": {
+  "np3": "354399624b1e963f",
+  "settings": "2ccb5fa01b1ebf2e",
+  "xmp": "3476dfa432974cba"
+ },
+ "internal/formats/np3/testdata/invalid-1.NP3": {
+  "np3": "40bbae6961ca9f51",
+  "settings": "3010653d50bbc00e",
+  "xmp": "603459c79736dc96"
+ },
+ "internal/formats/np3/testdata/preset-1.np3": {
+  "np3": "0a5f54bc54b07c7b",
+  "settings": "a0bda7b7d85fff4f",
+  "xmp": "405c7b55d46c8b7f"
+ },
+ "internal/formats/np3/testdata/preset-2.np3": {
+  "np3": "eed2973bd97157cf",
+  "settings": "1148ab2f89c778da",
+  "xmp": "132c12daace706b3"
+ },
+ "internal/formats/np3/testdata/preset-3.np3": {
+  "np3": "4ff8065d64470a8f",
+  "settings": "93480c8a108eb2df",
+  "xmp": "b0f1da167b5c0e73"
+ },
+ "internal/formats/np3/testdata/preset-4.NP3": {
+  "np3": "535d08e3c0fa5782",
+  "settings": "53704fd45b1af568",
+  "xmp": "172b345dd84c84f6"
+ },
+ "internal/formats/np3/testdata/ssssota/comment-a-tonecurve.NP3": {
+  "np3": "b5276fb5dcb9c614",
+  "settings": "19200f8f751572c7",
+  "xmp": "18c2989ec7bd2055"
+ },
+ "internal/formats/np3/testdata/ssssota/comment-a.NP3": {
+  "np3": "7dbd632bded3cce0",
+  "settings": "51fa9cc4163e36bf",
+  "xmp": "29c9bc0d3ae1dda9"
+ },
+ "internal/formats/np3/testdata/ssssota/comment-ab.NP3": {
+  "np3": "e6aec7d9f8a88888",
+  "settings": "404b63a14ad2b263",
+  "xmp": "84bbf74e1ac32c56"
+ },
+ "internal/formats/np3/testdata/ssssota/comment-abcde.NP3": {
+  "np3": "d8502700a92fe21f",
+  "settings": "cf491ee315b20efc",
+  "xmp": "7c976173165b1234"
+ },
+ "internal/formats/np3/testdata/ssssota/comment-hello-in-jp.NP3": {
+  "np3": "135f55d376302355",
+  "settings": "a092642c86dc0bfe",
+  "xmp": "7709fbcc42a080fa"
+ },
+ "internal/formats/np3/testdata/ssssota/longest-comment-emj.NP3": {
+  "np3": "15a7e73a621a474a",
+  "settings": "86157993b51d1e0f",
+  "xmp": "2a450591c33e512e"
+ },
+ "internal/formats/np3/testdata/ssssota/longest-comment-jp.NP3": {
+  "np3": "e8e2da7015cfefa0",
+  "settings": "6e0596cfc7a8d39e",
+  "xmp": "b06e64f3d410520d"
+ },
+ "internal/formats/np3/testdata/ssssota/longest-comment.NP3": {
+  "np3": "32ec54094a1151f4",
+  "settings": "1dabb339621fac5d",
+  "xmp": "d126fc5de7fe255a"
+ },
+ "internal/formats/np3/testdata/ssssota/tonecurve-black.NP3": {
+  "np3": "b88a2c6f8aaf4efe",
+  "settings": "43d343307f830033",
+  "xmp": "d55233cbf7c484d4"
+ },
+ "internal/formats/np3/testdata/ssssota/tonecurve-max-point.NP3": {
+  "np3": "97d53c0ef90483e7",
+  "settings": "23a00d927aa76482",
+  "xmp": "72fdb7f95224cd37"
+ },
+ "internal/formats/np3/testdata/ssssota/tonecurve-noop.NP3": {
+  "np3": "0ac44780b31751d8",
+  "settings": "e94c99036f124197",
+  "xmp": "1540404341d4c6af"
+ },
+ "internal/formats/np3/testdata/ssssota/tonecurve-white.NP3": {
+  "np3": "5fdc8c4b4d2025b3",
+  "settings": "a300bebfda6b4a80",
+  "xmp": "b14426158f3dc93f"
+ },
+ "internal/formats/np3/testdata/ssssota/vanilla.NP3": {
+  "np3": "1199d1e5ca7a1d0b",
+  "settings": "a524f3a3f174fcca",
+  "xmp": "b6d3b7a0c4914426"
+ },
+ "internal/formats/xmp/testdata/preset-1.xmp": {
+  "np3": "064a35bdc4d4027c",
+  "settings": "132e4fa8d8ffcded",
+  "xmp": "e4d9af15ce357b28"
+ },
+ "internal/formats/xmp/testdata/preset-2.xmp": {
+  "np3": "00ee67c73565ceed",
+  "settings": "e43c93ca8e5ed33b",
+  "xmp": "795b91c735914dfd"
+ },
+ "internal/formats/xmp/testdata/preset-3.xmp": {
+  "np3": "00ee67c73565ceed",
+  "settings": "8e2caf52e54383c5",
+  "xmp": "1a44619958a634fe"
+ },
+ "internal/formats/xmp/testdata/preset-4.xmp": {
+  "np3": "34caa26f8d8c7fdf",
+  "settings": "b7a0fe3f166a332b",
+  "xmp": "d6360bf8bb2d3951"
+ },
+ "internal/formats/xmp/testdata/preset-5.xmp": {
+  "np3": "2cec7fd5e6c4610c",
+  "settings": "e004639a7ec25701",
+  "xmp": "760524277595f222"
+ },
+ "internal/inspect/testdata/np3/preset-1.np3": {
+  "np3": "0a5f54bc54b07c7b",
+  "settings": "a0bda7b7d85fff4f",
+  "xmp": "405c7b55d46c8b7f"
+ },
+ "internal/inspect/testdata/np3/preset-2.np3": {
+  "np3": "4ff8065d64470a8f",
+  "settings": "93480c8a108eb2df",
+  "xmp": "b0f1da167b5c0e73"
+ },
+ "internal/inspect/testdata/xmp/preset-1.xmp": {
+  "np3": "064a35bdc4d4027c",
+  "settings": "132e4fa8d8ffcded",
+  "xmp": "e4d9af15ce357b28"
+ },
+ "internal/inspect/testdata/xmp/preset-2.xmp": {
+  "np3": "34caa26f8d8c7fdf",
+  "settings": "b7a0fe3f166a332b",
+  "xmp": "d6360bf8bb2d3951"
+ },
+ "web/public/demo-preset.np3": {
+  "np3": "e12e341677e28334",
+  "settings": "bc51999e3fd5558e",
+  "xmp": "1e89fd40b5a516bb"
+ }
+}

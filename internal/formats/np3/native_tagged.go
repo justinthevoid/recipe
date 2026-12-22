@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
+	"unicode"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -123,41 +125,34 @@ func allZero(data []byte) bool {
 	return true
 }
 
-func nativeText(data []byte) string {
+// nativeText reads UTF-8 up to a NUL. It leaves out invalid bytes and control
+// characters, which XML cannot hold, apart from the given ones.
+func nativeText(data []byte, keep string) string {
 	if at := bytes.IndexByte(data, 0); at >= 0 {
 		data = data[:at]
 	}
-	return string(data)
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && !strings.ContainsRune(keep, r) {
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(string(data), ""))
 }
+
+func nativeName(data []byte) string { return nativeText(data, "") }
+
+func nativeDescription(data []byte) string { return nativeText(data, "\t\n\r") }
 
 // parameters locates each known value by tag, then reuses the existing scalar
 // and color decoders. The temporary projection is not an exported NP3 file.
 // Unknown records can therefore move known fields without changing their values.
 func (doc *nativeDocument) parameters() (*np3Parameters, error) {
 	params := &np3Parameters{rawData: bytes.Clone(doc.source)}
-	projection := bytes.Repeat([]byte{0x80}, 388)
-	for _, field := range []struct {
-		tag    uint32
-		offset int
-		size   int
-	}{
-		{0x600, OffsetSharpening, 2}, {0x700, OffsetClarity, 2},
-		{0x800, OffsetGrainAmount, 2}, {0x1400, OffsetGrainSize, 2},
-		{0x1600, OffsetMidRangeSharpening, 2}, {0x1900, OffsetContrast, 2},
-		{0x1a00, OffsetHighlights, 2}, {0x1b00, OffsetShadows, 2},
-		{0x1c00, OffsetWhiteLevel, 2}, {0x1d00, OffsetBlackLevel, 2},
-		{0x1e00, OffsetSaturation, 2}, {0x1f00, OffsetRedHue, 28},
-		{0x2000, OffsetShadowsHue, 20},
-	} {
-		if record, found := doc.byTag[field.tag]; found {
-			if record.end-record.start != field.size {
-				return nil, fmt.Errorf("native tag 0x%x has an unsupported value extent", field.tag)
-			}
-			copy(projection[field.offset:field.offset+field.size], doc.source[record.start:record.end])
-		}
+	projection, err := projectControls(doc.source, doc.byTag)
+	if err != nil {
+		return nil, err
 	}
 	extractBasicAdjustments(projection, params)
-	extractEffects(projection, params)
 	extractAdvancedAdjustments(projection, params)
 	if _, found := doc.byTag[0x1f00]; found {
 		extractColorBlender(projection, params)
@@ -202,11 +197,11 @@ func (doc *nativeDocument) applyNativeCurve(params *np3Parameters) {
 	params.parametricShadows, params.parametricDarks = 0, 0
 	params.parametricLights, params.parametricHighlights = 0, 0
 	if record, found := doc.byTag[nativeNameTag]; found {
-		params.name = nativeText(doc.source[record.start:record.end])
+		params.name = nativeName(doc.source[record.start:record.end])
 	}
 	params.description = ""
 	if record, found := doc.byTag[nativeDescriptionTag]; found {
-		params.description = nativeText(doc.source[record.start:record.end])
+		params.description = nativeDescription(doc.source[record.start:record.end])
 	}
 }
 

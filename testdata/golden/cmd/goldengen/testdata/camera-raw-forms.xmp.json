@@ -1,0 +1,75 @@
+{
+  "aqua": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "blue": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "cameraProfile": {},
+  "colorGrading": {
+    "blending": 50,
+    "highlights": {},
+    "midtone": {},
+    "shadows": {
+      "chroma": 12,
+      "hue": 210
+    }
+  },
+  "contrast": 15,
+  "exposure": 5.0000000000000000e-01,
+  "green": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "highlights": -20,
+  "magenta": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "name": "Default name",
+  "orange": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "pointCurve": [
+    {
+      "input": 0,
+      "output": 8
+    },
+    {
+      "input": 128,
+      "output": 136
+    },
+    {
+      "input": 255,
+      "output": 250
+    }
+  ],
+  "purple": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "red": {
+    "hue": -7,
+    "luminance": 0,
+    "saturation": 0
+  },
+  "sourceFormat": "xmp",
+  "texture": 12,
+  "vignetteAmount": -10,
+  "whites": 9,
+  "xmpCanonicalColorGrading": true,
+  "yellow": {
+    "hue": 0,
+    "luminance": 0,
+    "saturation": 0
+  }
+}
