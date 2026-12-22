@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 const root = "testdata/golden/";
 const manifest = root + "manifest.json";
-const expected = new Set([manifest, root + ".gitattributes"]);
+const expected = new Set([manifest, root + ".gitattributes", root + "v5.json"]);
 JSON.parse(readFileSync(manifest, "utf8"), (key, value) => {
   if (key === "path" && value.startsWith(root)) expected.add(value);
   return value;

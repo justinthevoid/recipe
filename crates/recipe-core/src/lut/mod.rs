@@ -1,5 +1,6 @@
 //! SDR RGB cubes, matching internal/lut/generator.go.
 mod go_math;
+pub(crate) mod v5;
 use crate::UniversalRecipe;
 use go_math::pow;
 use std::f64::consts::PI;
@@ -205,3 +206,4 @@ fn hsl_to_rgb([h, s, l]: Triple) -> Triple {
 mod adobe_rgb_table;
 mod deflate;
 pub use adobe_rgb_table::compress_and_encode;
+pub(crate) use adobe_rgb_table::fixed_look;

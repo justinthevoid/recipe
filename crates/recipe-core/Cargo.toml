@@ -11,3 +11,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 md-5 = "0.10"
 sha2 = "0.10"
+
+[build-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
