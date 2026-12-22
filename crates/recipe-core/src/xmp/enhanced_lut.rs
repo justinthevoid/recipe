@@ -13,8 +13,7 @@ impl Table {
         let payload = format!("{:?}|{base:?}|{id:?}|{temperature:?}", r.name);
         let uuid = format!("{:X}", Sha256::digest(payload))[..32].to_owned();
         let attributes = format!(
-            r#" crs:RGBTable="{id}" crs:Table_{id}="{}" crs:CameraModelRestriction="""#,
-            escape(&encoded)
+            r#" crs:RGBTable="{id}" crs:Table_{id}="{encoded}" crs:CameraModelRestriction="""#
         );
         Ok(Self {
             uuid,
@@ -32,11 +31,6 @@ pub(crate) fn generate_v5(
 ) -> Result<Vec<u8>, String> {
     super::validate(r)?;
     let (id, encoded) = lut::fixed_look(nodes)?;
-    // Camera Raw consumes literal Base85. An apostrophe in this double-
-    // quoted attribute must stay a single byte. Keep escaping all names.
-    if encoded.contains(['"', '<', '&', '\r', '\n', '\t']) {
-        return Err("v5 table contains unsafe XML attribute bytes".into());
-    }
     let name = format!("Recipe {}", r.name);
     let uuid = format!(
         "{:X}",

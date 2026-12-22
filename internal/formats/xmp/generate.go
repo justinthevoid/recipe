@@ -466,11 +466,11 @@ func GenerateWithLUT(recipe *models.UniversalRecipe) ([]byte, error) {
 
 	// Add LUT reference and data to XMP
 	xmpDoc.RDF.Description.RGBTable = tableID
-	xmpDoc.RDF.Description.LUTAttributes = tableAttributes(tableID, encodedLUT)
+	xmpDoc.RDF.Description.LUTAttributes = tableAttributes(tableID)
 	xmpDoc.RDF.Description.UUID = enhancedProfileUUID(xmpDoc.RDF.Description.Name, xmpDoc.RDF.Description.CameraProfile, tableID, xmpDoc.RDF.Description.Temperature)
 
 	// Marshal to XML with proper formatting
-	output, err := xml.MarshalIndent(xmpDoc, "", "  ")
+	output, err := marshalTable(xmpDoc, tableID, encodedLUT)
 	if err != nil {
 		return nil, &ConversionError{
 			Operation: "marshal",
@@ -479,11 +479,7 @@ func GenerateWithLUT(recipe *models.UniversalRecipe) ([]byte, error) {
 		}
 	}
 
-	// Prepend XML declaration
-	result := append([]byte(xml.Header), output...)
-	result = append(result, '\n')
-
-	return result, nil
+	return append(output, '\n'), nil
 }
 
 // GenerateProfileWithLUT creates an experimental SDR enhanced profile on the
@@ -541,10 +537,10 @@ func GenerateProfileWithLUT(recipe *models.UniversalRecipe, baseCameraProfile st
 	}
 
 	// Build profile XMP document (modeled after Adobe's Dream profile)
-	profileDoc := buildProfileXMPDocument(recipe, baseCameraProfile, tableID, encodedLUT, temperatureOffset)
+	profileDoc := buildProfileXMPDocument(recipe, baseCameraProfile, tableID, temperatureOffset)
 
 	// Marshal to XML with proper formatting
-	output, err := xml.MarshalIndent(profileDoc, "", "  ")
+	output, err := marshalTable(profileDoc, tableID, encodedLUT)
 	if err != nil {
 		return nil, &ConversionError{
 			Operation: "marshal",
@@ -553,17 +549,13 @@ func GenerateProfileWithLUT(recipe *models.UniversalRecipe, baseCameraProfile st
 		}
 	}
 
-	// Prepend XML declaration
-	result := append([]byte(xml.Header), output...)
-	result = append(result, '\n')
-
-	return result, nil
+	return append(output, '\n'), nil
 }
 
 // buildProfileXMPDocument constructs an XMP profile document like Adobe's creative profiles.
 // This includes minimal parametric adjustments (only what's needed) and focuses on the
 // embedded 3D LUT for accurate color transformation.
-func buildProfileXMPDocument(recipe *models.UniversalRecipe, baseCameraProfile, tableID, encodedLUT string, temperatureOffset int) *xmpDocWrapper {
+func buildProfileXMPDocument(recipe *models.UniversalRecipe, baseCameraProfile, tableID string, temperatureOffset int) *xmpDocWrapper {
 	// Calculate final temperature (if recipe has temperature, add offset; otherwise just use offset)
 	var finalTemp *int
 	if temperatureOffset != 0 {
@@ -608,7 +600,7 @@ func buildProfileXMPDocument(recipe *models.UniversalRecipe, baseCameraProfile, 
 
 		// 3D LUT reference and data
 		RGBTable:      tableID,
-		LUTAttributes: tableAttributes(tableID, encodedLUT),
+		LUTAttributes: tableAttributes(tableID),
 	}
 
 	// Construct complete XMP document with namespace declarations
@@ -788,7 +780,7 @@ type descriptionWrapper struct {
 	// 3D LUT Support (for high-accuracy color transformation)
 	RGBTable      string     `xml:"crs:RGBTable,attr,omitempty"` // MD5 hash reference to the LUT table
 	Look          *look      `xml:"crs:Look>rdf:Description,omitempty"`
-	LUTAttributes []xml.Attr `xml:",any,attr"` // Encoder-escaped dynamic crs:Table_<fingerprint> attributes.
+	LUTAttributes []xml.Attr `xml:",any,attr"` // Dynamic table slot and related attributes.
 }
 
 // toneCurveSeqWrapper wraps the RDF sequence for tone curve points

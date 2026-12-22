@@ -22,7 +22,7 @@ func CompressAndEncodeLUT(lutData []byte) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
-	return encodeTableStream(stream, false)
+	return encodeTableStream(stream)
 }
 
 // EncodeFixedLook wraps a blue-fastest sRGB cube with fixed strength 1.
@@ -39,10 +39,10 @@ func EncodeFixedLook(nodes [][3]uint16) (string, string, error) {
 			offset += 2
 		}
 	}
-	return encodeTableStream(stream, true)
+	return encodeTableStream(stream)
 }
 
-func encodeTableStream(stream []byte, fixedLook bool) (string, string, error) {
+func encodeTableStream(stream []byte) (string, string, error) {
 	var compressed bytes.Buffer
 	if err := binary.Write(&compressed, binary.LittleEndian, uint32(len(stream))); err != nil {
 		return "", "", err
@@ -57,10 +57,8 @@ func encodeTableStream(stream []byte, fixedLook bool) (string, string, error) {
 	}
 	// Camera Raw can hang on a partial Base85 word. Complete the last
 	// word outside the zlib stream and the typed table fingerprint.
-	if fixedLook {
-		for compressed.Len()%4 != 0 {
-			compressed.WriteByte(0)
-		}
+	for compressed.Len()%4 != 0 {
+		compressed.WriteByte(0)
 	}
 	identity := md5.Sum(stream) // Adobe format identity, not a security primitive.
 	return fmt.Sprintf("%X", identity), encodeZ85ForXML(compressed.Bytes()), nil

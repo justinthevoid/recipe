@@ -66,8 +66,12 @@ func TestEnhancedXMLPayloadBaseAndInputPreservation(t *testing.T) {
 		if !regexp.MustCompile(`^[0-9A-F]{32}$`).MatchString(id) {
 			t.Fatal("table identity", id)
 		}
-		if props["Table_"+id] == "" {
-			t.Fatal("table dependency missing")
+		payload := props["Table_"+id]
+		if len(payload)%5 != 0 || !strings.Contains(string(data), " crs:Table_"+id+"=\""+payload+"\"") {
+			t.Fatal("expected complete, literal Base85 words")
+		}
+		if !strings.Contains(payload, "'") {
+			t.Fatal("test table must exercise literal apostrophes")
 		}
 		if !regexp.MustCompile(`^[0-9A-F]{32}$`).MatchString(props["UUID"]) {
 			t.Fatal("profile UUID")
@@ -145,13 +149,13 @@ func TestEnhancedValidationAndExplicitTemperature(t *testing.T) {
 }
 
 func TestEnhancedDynamicAttributeEscapingAndIdentity(t *testing.T) {
-	d := descriptionWrapper{XMLNS: nsCameraRaw, LUTAttributes: tableAttributes(strings.Repeat("A", 32), "<>&\"'")}
-	data, err := xml.Marshal(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := enhancedProperties(t, data)["Table_"+strings.Repeat("A", 32)]; got != "<>&\"'" {
-		t.Fatal("attribute escaping", got)
+	id := strings.Repeat("A", 32)
+	doc := buildXMPDocument(enhancedSample())
+	doc.RDF.Description.LUTAttributes = tableAttributes(id)
+	for _, bad := range []string{"<", "&", "\"", "\r", "\n", "\t"} {
+		if packet, err := marshalTable(doc, id, bad); err == nil || packet != nil {
+			t.Fatalf("unsafe XML attribute accepted: %q", bad)
+		}
 	}
 	a := enhancedProfileUUID(strings.Repeat("a", 100), "base", "one", "")
 	b := enhancedProfileUUID(strings.Repeat("a", 100), "base", "two", "")

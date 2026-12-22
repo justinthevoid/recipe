@@ -37,7 +37,13 @@ and the 65³ test grid first. The table ID covers the uncompressed typed
 stream, so one code changes the ID and Look UUID. Identical streams may
 still produce different zlib bytes or XML escaping. Rust uses the port
 of Go's compressor and the same Base85 alphabet.
-The v5 table attribute must contain literal Base85, including apostrophes
+
+Camera Raw can hang on a partial Base85 word. All three RGBTable writers
+(v5, enhanced preset and profile) append zero to three NUL bytes after
+the zlib checksum to complete the last four-byte word. This leaves the
+table ID and the compressed data unchanged.
+
+The table attribute must contain literal Base85, including apostrophes
 inside its double quotes. Check the bytes before XML parsing, since a
 parser would expand character references and hide a transport difference.
 Other attributes, including the preset name, keep normal XML escaping.

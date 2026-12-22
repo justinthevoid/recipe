@@ -59,18 +59,18 @@ fn encode(
     data.extend(super::deflate::compress(&stream));
     // Camera Raw needs complete Base85 words. Only pad the envelope,
     // after the zlib checksum and outside the typed table fingerprint.
-    if min == max {
-        data.resize(data.len().next_multiple_of(4), 0);
-    }
-    let mut text = String::new();
-    for chunk in data.chunks(4) {
-        let mut bytes = [0; 4];
-        bytes[..chunk.len()].copy_from_slice(chunk);
+    data.resize(data.len().next_multiple_of(4), 0);
+    let mut text = String::with_capacity(data.len() / 4 * 5);
+    for &bytes in data.as_chunks::<4>().0 {
         let mut word = u32::from_le_bytes(bytes);
-        for _ in 0..=chunk.len() {
+        for _ in 0..5 {
             text.push(ALPHABET[(word % 85) as usize] as char);
             word /= 85
         }
+    }
+    // The table is the only literal attribute value in the XMP writer.
+    if text.contains(['"', '<', '&', '\r', '\n', '\t']) {
+        return Err("RGBTable contains unsafe XML attribute bytes".into());
     }
     Ok((id, text))
 }
