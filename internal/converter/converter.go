@@ -9,8 +9,12 @@ import (
 
 	"github.com/justinthevoid/recipe/internal/formats/np3"
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/lut/v5"
 	"github.com/justinthevoid/recipe/internal/models"
 )
+
+// EngineV5 opts into the experimental forward color model.
+const EngineV5 = "v5"
 
 // Supported format identifiers
 const (
@@ -23,6 +27,10 @@ var np3MagicBytes = []byte{'N', 'C', 'P'}
 
 // ConvertOptions controls optional behaviors during conversion.
 type ConvertOptions struct {
+	// Engine selects the experimental, fixed-strength NP3→XMP Look with EngineV5.
+	// Empty and "default" preserve the ordinary conversion.
+	Engine string
+
 	// FlattenCurves, when true and converting NP3→XMP, approximates the NP3 tone
 	// curve as basic parameters (Contrast, Highlights, Shadows, Whites, Blacks) and
 	// suppresses all curve fields in the output XMP. Ignored for all other paths.
@@ -163,6 +171,16 @@ func ConvertWithOptionsReport(input []byte, from, to string, opts ConvertOptions
 		}
 	}
 
+	switch opts.Engine {
+	case "", "default":
+	case EngineV5:
+		if from != FormatNP3 || to != FormatXMP || opts != (ConvertOptions{Engine: EngineV5}) {
+			return nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine v5 requires NP3→XMP without other conversion options")}
+		}
+	default:
+		return nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("unknown engine %q", opts.Engine)}
+	}
+
 	if (opts.XMPAutoLateralCA != nil || opts.XMPLensProfileEnable != nil) &&
 		(from != FormatNP3 || to != FormatXMP) {
 		return nil, "", &ConversionError{
@@ -225,6 +243,22 @@ func ConvertWithOptionsReport(input []byte, from, to string, opts ConvertOptions
 			Format:    from,
 			Cause:     err,
 		}
+	}
+
+	if opts.Engine == EngineV5 {
+		source, err := np3.InspectFlexibleColor(input)
+		if err != nil {
+			return nil, "", &ConversionError{Operation: "validate", Format: from, Cause: err}
+		}
+		table, err := v5.Table(recipe, source.Samples)
+		if err != nil {
+			return nil, "", &ConversionError{Operation: "generate", Format: to, Cause: err}
+		}
+		output, err := xmp.GenerateV5(recipe, source.Sharpening, table)
+		if err != nil {
+			return nil, "", &ConversionError{Operation: "generate", Format: to, Cause: err}
+		}
+		return output, "", nil
 	}
 
 	if opts.PreserveNativeCurvePoints {

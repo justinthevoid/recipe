@@ -36,6 +36,24 @@ make cli
 ./recipe batch *.xmp --to np3
 ```
 
+### Experimental forward color engine
+
+```bash
+./recipe convert preset.np3 --to xmp --engine v5
+```
+
+Use v5 with a Flexible Color NCP0310 preset. It combines the tone curve,
+Color Blender, saturation and grading in a fixed-strength 32³ sRGB Look.
+The corresponding Lightroom sliders are reset. Converting this XMP back
+to NP3 will lose the Look. Keep the original NP3 for editing.
+
+The preset selects Camera Flexible Color, As Shot white balance, lens
+profile correction, lateral chromatic aberration correction and noise
+reduction (30 luminance, 25 color). It maps Clarity, sharpening and
+texture separately. Adobe preset import and rendering still need native
+verification. Use this option alone. Omitting it preserves the default
+conversion. The website uses the separate Rust engine.
+
 ### Tone curve options (NP3 ↔ XMP)
 
 **XMP → NP3** writes the Lightroom master point curve and a matching 257-sample bank. A linear (default) curve is not written, so the tone sliders carry over unchanged. Curves with more than 20 points are simplified with a warning. In Nikon curve mode the master curve replaces Contrast, Highlights, Shadows, Whites and Blacks. Recipe warns when it drops those adjustments or the Dehaze approximation. Saturation remains independent. Parametric sliders and separate red, green and blue curves also produce warnings and are omitted.

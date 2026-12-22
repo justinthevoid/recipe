@@ -20,7 +20,7 @@ import (
 // JavaScript signature:
 //
 //	convert(inputBytes: Uint8Array, fromFormat: string, toFormat: string,
-//	        flattenCurves?: boolean, densifyCurves?: boolean) -> Promise<Uint8Array>
+//	        flattenCurves?: boolean, densifyCurves?: boolean, engine?: string) -> Promise<Uint8Array>
 //
 // Parameters:
 //   - inputBytes: Uint8Array containing the source file data
@@ -28,6 +28,7 @@ import (
 //   - toFormat: Target format ("np3" or "xmp")
 //   - flattenCurves: optional; NP3→XMP curve → basic params
 //   - densifyCurves: optional; NP3→XMP 16-point monotonic cubic densification
+//   - engine: optional, "v5" selects the fixed-strength Flexible Color Look
 func convertWrapper(this js.Value, args []js.Value) interface{} {
 	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
 		resolve := promiseArgs[0]
@@ -53,6 +54,10 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 			}
 			if len(args) >= 5 && args[4].Type() == js.TypeBoolean {
 				opts.DensifyCurves = args[4].Bool()
+			}
+
+			if len(args) >= 6 && args[5].Type() == js.TypeString {
+				opts.Engine = args[5].String()
 			}
 
 			outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, opts)

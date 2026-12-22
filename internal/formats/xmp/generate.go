@@ -787,7 +787,8 @@ type descriptionWrapper struct {
 
 	// 3D LUT Support (for high-accuracy color transformation)
 	RGBTable      string     `xml:"crs:RGBTable,attr,omitempty"` // MD5 hash reference to the LUT table
-	LUTAttributes []xml.Attr `xml:",any,attr"`                   // Encoder-escaped dynamic crs:Table_<fingerprint> attributes.
+	Look          *look      `xml:"crs:Look>rdf:Description,omitempty"`
+	LUTAttributes []xml.Attr `xml:",any,attr"` // Encoder-escaped dynamic crs:Table_<fingerprint> attributes.
 }
 
 // toneCurveSeqWrapper wraps the RDF sequence for tone curve points
