@@ -41,10 +41,28 @@ export default async function load(options) {
 }
 // Keep the module local. Shards exchange numeric chart rows, never the
 // source XMP or model. No shared memory or special HTTP headers needed.
-async function reverse(input, from, to, flatten, densify, model) {
-  const width = typeof Worker === "function" ? Math.min(8, globalThis.navigator?.hardwareConcurrency || 2) : 1;
-  const fit = core.convertCard(input, from, to, flatten, densify, model, width);
+function startWorkers(width) {
   const workers = [];
+  if (typeof Worker !== "function") return workers;
+  try {
+    const module = core.compiledModule();
+    for (let id = 0; id < width; id++) {
+      const worker = new Worker(new URL("./reverse-worker.mjs", import.meta.url), { type: "module" });
+      workers.push(worker);
+      worker.postMessage({ module, id, width });
+    }
+    return workers;
+  } catch {
+    // A browser policy may block worker creation partway through the pool.
+    for (const worker of workers) worker.terminate();
+    return [];
+  }
+}
+
+async function reverse(input, from, to, flatten, densify, model) {
+  const width = Math.min(8, globalThis.navigator?.hardwareConcurrency || 2);
+  const fit = core.convertCard(input, from, to, flatten, densify, model, width);
+  let workers;
   try {
     let reply = new Float64Array();
     for (;;) {
@@ -54,19 +72,16 @@ async function reverse(input, from, to, flatten, densify, model) {
         result.bytes = Uint8Array.from(result.bytes);
         return result;
       }
-      if (!workers.length) {
-        for (let id = 0; id < width; id++) {
-          const worker = new Worker(new URL("./reverse-worker.mjs", import.meta.url), { type: "module" });
-          workers.push(worker);
-          worker.postMessage({ module: core.compiledModule(), id, width });
-        }
-      }
+      workers ??= startWorkers(width);
       const request = fit.request();
-      const parts = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
-        worker.onmessage = ({data}) => data.error ? reject(data.error) : resolve(data);
-        worker.onerror = e => reject(e.message || "Reverse worker failed");
-        worker.postMessage(request);
-      })));
+      // The fit already expects exactly width partitions in index order.
+      const parts = workers.length
+        ? await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
+            worker.onmessage = ({data}) => data.error ? reject(data.error) : resolve(data);
+            worker.onerror = e => reject(e.message || "Reverse worker failed");
+            worker.postMessage(request);
+          })))
+        : Array.from({ length: width }, (_, id) => core.runBatch(request, id, width));
       reply = new Float64Array(parts.reduce((n, part) => n + part.length, 0));
       let start = 0;
       for (const part of parts) {
@@ -75,7 +90,7 @@ async function reverse(input, from, to, flatten, densify, model) {
       }
     }
   } finally {
-    for (const worker of workers) worker.terminate();
+    for (const worker of workers ?? []) worker.terminate();
     fit.free();
   }
 }

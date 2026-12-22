@@ -75,6 +75,10 @@ async function compare(path, key, ...args) {
   return a.value;
 }
 
+const gradingPacket = attrs => new TextEncoder().encode(
+  `<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description ${attrs}/></rdf:RDF></x:xmpmeta>`
+);
+const badLuminance = [101, 516222, 2147483647];
 if (!process.argv.includes("--v5-only")) {
   const dir = join(root, "internal/reverse/testdata");
   const reverseSample = readFileSync(join(dir, "sample-03.xmp"));
@@ -84,25 +88,39 @@ if (!process.argv.includes("--v5-only")) {
   for (const params of [undefined, {}, mini.subarray(0, -1)]) {
     await compare("v3 refusal", "convert", ...args, params);
   }
-  for (const [params, file] of [[mini, "mini.json"], [full, "exported.json"]]) {
-    const expected = JSON.parse(readFileSync(join(dir, file)))[3];
-    const out = await compare("v3", "convert", ...args, params);
-    assert.deepEqual(out.card, expected.card);
-    assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
+  for (const n of badLuminance) {
+    const bad = gradingPacket(`crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="${n}"`);
+    assert.equal(await compare("v3 grading " + n, "convert", bad, "xmp", "np3", false, false, "v3", mini), undefined);
   }
-  // Node has no browser Worker global. Run the actual module worker and
-  // check that partitioning the fit leaves the NP3 and card unchanged.
+  // Exercise the full chart so the solver actually requests batches.
   const { BrowserWorker } = await import("./reverse-workers.mjs");
   const prior = globalThis.Worker;
   const navigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   try {
-    globalThis.Worker = BrowserWorker;
+    globalThis.Worker = undefined;
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: 4 } });
-    const expected = JSON.parse(readFileSync(join(dir, "exported.json")))[3];
-    const out = await candidate.convert(...args, full);
+    let serial;
+    for (const [params, file] of [[mini, "mini.json"], [full, "exported.json"]]) {
+      const expected = JSON.parse(readFileSync(join(dir, file)))[3];
+      const out = await compare("v3 inline", "convert", ...args, params);
+      assert.deepEqual(out.card, expected.card);
+      assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
+      if (params === full) serial = out;
+    }
+    let attempts = 0, terminated = 0;
+    globalThis.Worker = class {
+      constructor() {
+        if (++attempts === 2) throw new Error("Worker blocked");
+      }
+      postMessage() {}
+      terminate() { terminated++; }
+    };
+    assert.deepEqual(await candidate.convert(...args, full), serial);
+    assert.equal(attempts, 2);
+    assert.equal(terminated, 1);
+    globalThis.Worker = BrowserWorker;
+    assert.deepEqual(await candidate.convert(...args, full), serial);
     assert(BrowserWorker.count > 1);
-    assert.deepEqual(out.card, expected.card);
-    assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
   } finally {
     if (navigator) Object.defineProperty(globalThis, "navigator", navigator);
     else delete globalThis.navigator;
@@ -149,6 +167,17 @@ for (const recipe of [parsed, JSON.stringify({
 }
 for (const bad of ["{", "[]", '{"xmpCanonicalColorGrading":true}', '{"description":"bad\\u0000value"}']) {
   assert.equal(await compare("bad recipe", "generateV5", bad), undefined);
+}
+for (const brightness of badLuminance) {
+  const recipe = JSON.stringify({ colorGrading: { shadows: { brightness } } });
+  assert.equal(await compare("v5 grading " + brightness, "generateV5", recipe), undefined);
+  const split = JSON.stringify({ splitHighlightSaturation: brightness });
+  assert.equal(await compare("v5 split " + brightness, "generateV5", split), undefined);
+  const wheels = 'crs:SplitToningHighlightHue="0" crs:SplitToningHighlightSaturation="0" crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="0"';
+  for (const zone of ["Shadow", "Global"]) {
+    const bad = gradingPacket(`${wheels} crs:ColorGrade${zone}Lum="${brightness}"`);
+    assert.equal(await compare("canonical " + zone, "generateV5FromCanonicalXMP", bad), undefined);
+  }
 }
 const incomplete = new TextEncoder().encode(new TextDecoder().decode(canonical).replace('crs:SplitToningShadowSaturation="0"', ""));
 for (const bad of [incomplete, new Uint8Array(), "bad type"]) {
