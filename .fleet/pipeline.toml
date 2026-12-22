@@ -79,14 +79,14 @@ else
 fi
 """
 
-# Rust core parity (rust-core.yml): every push and pull request. The slow comparisons are jobs of
+# Rust core parity (rust-core.yml): pushes to main and pull requests. The slow comparisons are jobs of
 # their own below, so they run side by side. They peak well under 1 GiB of memory.
 [[job]]
 name = "rust-core"
 runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
-on = ["push:**", "pull_request"]
+on = ["push:main", "pull_request"]
 cpus = 4
 memory_gib = 2
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
@@ -132,7 +132,7 @@ name = "rust-cards"
 runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
-on = ["push:**", "pull_request"]
+on = ["push:main", "pull_request"]
 cpus = 4
 memory_gib = 2
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
@@ -147,7 +147,7 @@ name = "rust-wasm"
 runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
-on = ["push:**", "pull_request"]
+on = ["push:main", "pull_request"]
 cpus = 4
 memory_gib = 2
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
@@ -166,7 +166,7 @@ name = "rust-cli"
 runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
-on = ["push:**", "pull_request"]
+on = ["push:main", "pull_request"]
 cpus = 4
 memory_gib = 2
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
