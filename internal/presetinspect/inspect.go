@@ -128,6 +128,15 @@ func cut(s string, limit int) (string, int) {
 	return s[:end], len(s)
 }
 
+// shortName cuts a property name or table ID and shows that it did.
+func shortName(s string) string {
+	s, full := cut(s, maxNameBytes)
+	if full > 0 {
+		s += "..."
+	}
+	return s
+}
+
 // number rewrites a plain decimal such as "+0.50" as the JSON number 0.5. It
 // works on text, so no precision is lost and every platform agrees.
 func number(s string) (string, bool) {
@@ -174,10 +183,7 @@ type report struct {
 func (r *report) addUnknown(u unknown) {
 	r.unknownCount++
 	if len(r.unknown) < maxListed {
-		var full int
-		if u.name, full = cut(u.name, maxNameBytes); full > 0 {
-			u.name += "..."
-		}
+		u.name = shortName(u.name)
 		r.unknown = append(r.unknown, u)
 	}
 }
@@ -219,10 +225,15 @@ func writeSize(b *strings.Builder, size int) {
 	}
 }
 
+// json writes the report without its closing brace, so a format can add keys.
 func (r *report) json(format, extra string) string {
+	return `{"schema":` + itoa(schemaVersion) + `,"format":` + quote(format) + extra +
+		`,"fields":{` + r.fields.String() + `},"absent":[` + r.absent.String() + `]` + r.unknownJSON()
+}
+
+func (r *report) unknownJSON() string {
 	var b strings.Builder
-	b.WriteString(`{"schema":` + itoa(schemaVersion) + `,"format":` + quote(format) + extra)
-	b.WriteString(`,"fields":{` + r.fields.String() + `},"absent":[` + r.absent.String() + `],"notUnderstood":[`)
+	b.WriteString(`,"notUnderstood":[`)
 	for i, u := range r.unknown {
 		if i > 0 {
 			b.WriteByte(',')
@@ -234,7 +245,7 @@ func (r *report) json(format, extra string) string {
 		writeSize(&b, u.fullSize)
 		b.WriteByte('}')
 	}
-	b.WriteString(`],"notUnderstoodCount":` + itoa(r.unknownCount) + `}`)
+	b.WriteString(`],"notUnderstoodCount":` + itoa(r.unknownCount))
 	return b.String()
 }
 

@@ -1,14 +1,16 @@
 use super::xml::{self, Element, Name, is_blank, is_space};
 use super::{
-    Field, MAX_CURVE_POINTS, MAX_NAME_BYTES, MAX_RAW_BYTES, MAX_TABLE_IDS, Report, Unknown, cut,
-    field_lines, limits, number, quote, within,
+    Field, MAX_CURVE_POINTS, MAX_RAW_BYTES, MAX_TABLE_IDS, Report, Unknown, cut, field_lines,
+    limits, number, quote, short_name, within,
 };
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write;
 
 const NS_META: &str = "adobe:ns:meta/";
 const NS_RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const NS_CAMERA_RAW: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
 const TABLE_PREFIX: &str = "Table_";
+const LOOK_SETTINGS: &str = "Look.Parameters";
 
 struct Known {
     group: &'static str,
@@ -71,12 +73,6 @@ impl<'a> Value<'a> {
             _ => None,
         }
     }
-    fn properties(&self) -> &[Property<'a>] {
-        match &self.shape {
-            Shape::Structure(props) => props,
-            _ => &[],
-        }
-    }
     /// An empty element stands for an empty list or structure.
     fn is_blank(&self) -> bool {
         self.text().is_some_and(is_blank)
@@ -118,7 +114,6 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
     }
     let known = known_fields();
     let mut report = Report::default();
-    let mut found = HashMap::new();
     let described = references(rdf);
     let mut own = vec![];
     for child in &rdf.children {
@@ -131,10 +126,10 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
             properties(child),
         ));
     }
-    let mut collector = Collector::new("", "crs:", &known);
+    let mut collector = Collector::new("", "crs:", &known, Found::new());
     for (shared, source, props) in &own {
         if !shared {
-            collector.collect(props, &mut found, &mut report);
+            collector.collect(props, &mut report);
         } else if props.iter().any(|p| p.name.in_space(NS_CAMERA_RAW)) {
             let (raw, full_size) = cut(source, MAX_RAW_BYTES);
             report.add_unknown(Unknown {
@@ -145,13 +140,38 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
             });
         }
     }
+    // The look has the preset's report, its settings one of their own.
+    let mut look = Collector::new("Look.", "crs:Look/crs:", &known, collector.found);
+    look.conflicting = look.is_duplicate("Look");
+    for props in &collector.nested {
+        look.collect(props, &mut report);
+    }
+    let mut settings = Collector::new("", "crs:Look/crs:Parameters/crs:", &known, Found::new());
+    settings.conflicting = look.is_duplicate(LOOK_SETTINGS);
+    let mut inner = Report::default();
+    for props in &look.nested {
+        settings.collect(props, &mut inner);
+    }
     for f in &known {
-        match found.get(f.id) {
+        match look.found.get(f.id) {
             Some(field) => report.add(f.group, f.id, field),
             None => report.add_absent(f.id),
         }
+        if let Some(field) = settings.found.get(f.id) {
+            inner.add(f.group, f.id, field);
+        }
     }
-    Ok(report.json("xmp", ""))
+    let mut out = report.json("xmp", "");
+    if !look.nested.is_empty() {
+        let _ = write!(
+            out,
+            r#","lookParameters":{{"fields":{{{}}}{}}}"#,
+            inner.fields,
+            inner.unknown_json()
+        );
+    }
+    out.push('}');
+    Ok(out)
 }
 
 /// List the resources that properties point at or describe.
@@ -263,31 +283,35 @@ fn read_value<'a>(node: &Element<'a>) -> Value<'a> {
     }
 }
 
+type Found = HashMap<&'static str, Field>;
+
 /// Sorts Camera Raw properties into known fields and unknown ones. The look's
-/// own properties use the same code with a `Look.` prefix.
+/// own properties use the same code with a `Look.` prefix, and the settings
+/// inside the look use it with a report of their own.
 struct Collector<'p, 'a> {
     prefix: &'static str,
     path: &'static str,
     known: &'p [Known],
+    found: Found,
+    /// One of several looks: nothing says which one applies.
+    conflicting: bool,
     tables: Vec<String>,
-    table_count: usize,
-    /// Contents of the first Look and Look.Parameters, in case of a second.
-    look: &'p [Property<'a>],
-    parameters: &'p [Property<'a>],
+    table_ids: HashSet<&'a str>,
+    /// Contents of every Look, or Look.Parameters.
+    nested: Vec<&'p [Property<'a>]>,
 }
 
-type Found = HashMap<&'static str, Field>;
-
 impl<'p, 'a> Collector<'p, 'a> {
-    fn new(prefix: &'static str, path: &'static str, known: &'p [Known]) -> Self {
+    fn new(prefix: &'static str, path: &'static str, known: &'p [Known], found: Found) -> Self {
         Self {
             prefix,
             path,
             known,
+            found,
+            conflicting: false,
             tables: vec![],
-            table_count: 0,
-            look: &[],
-            parameters: &[],
+            table_ids: HashSet::new(),
+            nested: vec![],
         }
     }
 
@@ -301,13 +325,13 @@ impl<'p, 'a> Collector<'p, 'a> {
         })
     }
 
-    fn collect(&mut self, props: &'p [Property<'a>], found: &mut Found, report: &mut Report) {
+    fn collect(&mut self, props: &'p [Property<'a>], report: &mut Report) {
         for p in props {
             if !p.name.in_space(NS_CAMERA_RAW) {
                 continue;
             }
             if let Some(id) = table_id(p) {
-                self.add_table(id, found);
+                self.add_table(id, p.value.raw());
                 continue;
             }
             let Some(field) = self.lookup(p.name.local) else {
@@ -320,93 +344,47 @@ impl<'p, 'a> Collector<'p, 'a> {
                 });
                 continue;
             };
-            let props = p.value.properties();
-            let mut look = Collector::new("Look.", "crs:Look/crs:", self.known);
-            if found.contains_key(field.id) {
-                duplicate(field.id, p.value.raw(), found);
-                match field.id {
-                    "Look" => {
-                        // Only for what it does not understand.
-                        look.collect(props, &mut Found::new(), report);
-                        look.conflict(props, found);
-                        look.conflict(self.look, found);
-                    }
-                    "Look.Parameters" => {
-                        self.conflicting_tables(props, found);
-                        self.conflicting_tables(self.parameters, found);
-                    }
-                    _ => {}
-                }
-                continue;
+            if let ("Look" | LOOK_SETTINGS, Shape::Structure(props)) = (field.id, &p.value.shape) {
+                self.nested.push(props);
             }
-            found.insert(field.id, interpret(field, &p.value));
-            match field.id {
-                "Look" => {
-                    self.look = props;
-                    look.collect(props, found, report);
-                }
-                "Look.Parameters" => {
-                    self.parameters = props;
-                    for id in props.iter().filter_map(table_id) {
-                        self.add_table(id, found);
-                    }
-                }
-                _ => {}
+            if self.conflicting || self.found.contains_key(field.id) {
+                self.duplicate(field.id, p.value.raw());
+            } else {
+                self.found.insert(field.id, interpret(field, &p.value));
             }
         }
     }
 
-    /// Mark everything one of several looks sets, since nothing says which
-    /// look applies.
-    fn conflict(&self, props: &[Property<'_>], found: &mut Found) {
-        self.conflicting_tables(props, found);
-        for p in props.iter().filter(|p| p.name.in_space(NS_CAMERA_RAW)) {
-            let Some(field) = self.lookup(p.name.local) else {
-                continue;
-            };
-            duplicate(field.id, p.value.raw(), found);
-            if field.id == "Look.Parameters" {
-                self.conflicting_tables(p.value.properties(), found);
-            }
+    fn is_duplicate(&self, id: &str) -> bool {
+        self.found.get(id).is_some_and(|f| f.reason == "duplicate")
+    }
+
+    /// Mark a field that the file sets more than once.
+    fn duplicate(&mut self, id: &'static str, raw: &str) {
+        if !self.is_duplicate(id) {
+            self.found.insert(id, Field::malformed("duplicate", raw));
         }
     }
 
-    fn conflicting_tables(&self, props: &[Property<'_>], found: &mut Found) {
-        for p in props.iter().filter(|p| table_id(p).is_some()) {
-            duplicate(self.tables_key(), p.value.raw(), found);
-        }
-    }
-
-    fn tables_key(&self) -> &'static str {
-        if self.prefix.is_empty() {
+    fn add_table(&mut self, id: &'a str, raw: &str) {
+        let key = if self.prefix.is_empty() {
             "Tables"
         } else {
             "Look.Tables"
+        };
+        if self.conflicting || self.table_ids.contains(id) {
+            self.duplicate(key, raw);
         }
-    }
-
-    fn add_table(&mut self, id: &str, found: &mut Found) {
-        let key = self.tables_key();
-        if found.get(key).is_some_and(|f| f.reason == "duplicate") {
+        if self.is_duplicate(key) {
             return;
         }
-        self.table_count += 1;
-        if self.table_count > MAX_TABLE_IDS {
-            if let Some(all) = found.get_mut(key) {
-                all.full_size = self.table_count;
-            }
-            return;
+        self.table_ids.insert(id);
+        if self.tables.len() < MAX_TABLE_IDS {
+            self.tables.push(quote(&short_name(id)));
+            self.found.insert(key, Field::array(&self.tables));
+        } else if let Some(all) = self.found.get_mut(key) {
+            all.full_size = self.table_ids.len();
         }
-        self.tables.push(quote(cut(id, MAX_NAME_BYTES).0));
-        found.insert(key, Field::array(&self.tables));
-    }
-}
-
-/// Mark a field that the file sets more than once.
-fn duplicate(id: &'static str, raw: &str, found: &mut Found) {
-    let field = found.entry(id).or_default();
-    if field.reason != "duplicate" {
-        *field = Field::malformed("duplicate", raw);
     }
 }
 
@@ -419,12 +397,30 @@ fn table_id<'a>(p: &Property<'a>) -> Option<&'a str> {
 fn interpret(f: &Known, v: &Value<'_>) -> Field {
     let malformed = |reason| Field::malformed(reason, v.raw());
     let count = |n: usize| Field::set(n.to_string()).with_raw(v.raw());
+    let inactive = || {
+        Field {
+            state: "inactive",
+            ..Default::default()
+        }
+        .with_raw(v.raw())
+    };
     match (f.kind, &v.shape) {
         (_, Shape::Malformed(reason)) => return malformed(reason),
         ("curve", _) => return curve(v),
-        ("list", Shape::List(items)) => return count(items.len()),
-        ("struct", Shape::Structure(props)) => return count(props.len()),
-        ("list" | "struct", _) if v.is_blank() => return count(0),
+        ("pointColors", Shape::List(items)) if no_point_colors(items) => return inactive(),
+        ("lensBlur", Shape::Structure(props)) if switched_off(props) => return inactive(),
+        ("list" | "pointColors", Shape::List(items)) => return count(items.len()),
+        ("struct" | "lensBlur", Shape::Structure(props)) => {
+            let own = props.iter().filter(|p| p.name.in_space(NS_CAMERA_RAW));
+            return count(own.count());
+        }
+        ("list" | "pointColors" | "struct" | "lensBlur", _) => {
+            return if v.is_blank() {
+                count(0)
+            } else {
+                malformed("wrong_shape")
+            };
+        }
         ("text", Shape::List(items)) => {
             return match preferred(items) {
                 None => Field::text(""),
@@ -439,7 +435,7 @@ fn interpret(f: &Known, v: &Value<'_>) -> Field {
         }
         _ => {}
     }
-    let Some(text) = v.text().filter(|_| !matches!(f.kind, "list" | "struct")) else {
+    let Some(text) = v.text() else {
         return malformed("wrong_shape");
     };
     match f.kind {
@@ -457,6 +453,23 @@ fn interpret(f: &Known, v: &Value<'_>) -> Field {
         Some(n) if f.kind == "integer" && n.contains('.') => malformed("not_an_integer"),
         Some(n) => Field::ranged(n, f.range).with_raw(text),
     }
+}
+
+/// Whether a list holds nothing but swatches of -1, which is how Lightroom
+/// writes "no point color".
+fn no_point_colors(items: &[Value<'_>]) -> bool {
+    let unused = |text: &str| text.split(',').all(|n| number(n).as_deref() == Some("-1"));
+    !items.is_empty() && items.iter().all(|item| item.text().is_some_and(unused))
+}
+
+/// Whether a structure's Active property is false.
+fn switched_off(props: &[Property<'_>]) -> bool {
+    let is_false = |text: &str| text.trim_matches(is_space).eq_ignore_ascii_case("false");
+    let mut active = props
+        .iter()
+        .filter(|p| p.name.is(NS_CAMERA_RAW, "Active"))
+        .peekable();
+    active.peek().is_some() && active.all(|p| p.value.text().is_some_and(is_false))
 }
 
 /// Pick the default language of a language alternative, else the first entry.
@@ -481,6 +494,7 @@ fn curve(v: &Value<'_>) -> Field {
     }
     let whole = |s: &str| number(s).filter(|n| !n.contains('.'));
     let mut in_range = true;
+    let mut last = f64::NEG_INFINITY;
     let mut points = Vec::with_capacity(items.len());
     for item in items {
         let pair = item
@@ -490,8 +504,17 @@ fn curve(v: &Value<'_>) -> Field {
         let Some((x, y)) = pair else {
             return malformed("bad_points");
         };
+        // Input values must rise, as in an NP3 curve.
+        let input = x.parse().unwrap_or_default();
+        if input <= last {
+            return malformed("bad_points");
+        }
+        last = input;
         in_range &= within(&x, "0", "255") && within(&y, "0", "255");
         points.push(format!("[{x},{y}]"));
+    }
+    if points.len() < 2 {
+        return malformed("bad_points");
     }
     let mut field = Field::array(&points);
     if !in_range {

@@ -2,6 +2,7 @@
 meta version 0x100 0 0 0 text
 meta name 0x200 0 0 0 text
 meta comment 0x10100 0 0 0 text
+meta basePictureControl 0x500 2 1 0 base
 sharpening sharpening 0x600 2 0 1 quarter -3 9
 sharpening midRangeSharpening 0x1600 2 0 1 quarter -5 5
 presence clarity 0x700 2 0 1 quarter -5 5

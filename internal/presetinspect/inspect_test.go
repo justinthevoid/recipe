@@ -14,12 +14,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/justinthevoid/recipe/internal/formats/np3"
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 var update = flag.Bool("update", false, "rewrite the synthetic NP3 fixtures and the expected output")
 
-var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "curve.np3", "sliders.np3", "problems.np3"}
+var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "settings.xmp", "curve.np3", "sliders.np3", "problems.np3"}
 
 // np3File builds a tagged file from scalar and raw records.
 func np3File(records ...any) []byte {
@@ -59,11 +61,12 @@ func syntheticNP3() map[string][]byte {
 	reversed := curveRecord(0, 0, 90, 80, 90, 90)
 	copy(reversed[2:], []byte{200, 20})
 	return map[string][]byte{
-		"curve.np3": np3File(0x200, name, 0x300, "\x00\x20", 0x600, "\x86\x04", 0x700, "\x7f\x04", 0x900, "\xff\x04",
+		"curve.np3": np3File(0x200, name, 0x300, "\x00\x20", 0x400, "\x00\x01", 0x500, "\xff\x28", 0x800, "\x80\x04", 0x600, "\x86\x04", 0x700, "\x7f\x04", 0x900, "\xff\x04",
 			0x1900, "\x01\x01", 0x1a00, "\x01\x01", 0x1e00, "\x80\x01", 0x1f00, blender, 0x2000, grading,
 			0x10100, "Sunrise & 朝\x00", 2, curveRecord(0, 0, 128, 145, 255, 255)),
 		"sliders.np3": append(np3File(0x200, name, 0x600, "\x80\x04", 0x800, "\xff\x04", 0x1400, "\x82\x01", 0x1600, "\x7e\x04",
 			0x1900, "\x94\x01", 0x1a00, "\x6c\x01", 0x1b00, "\x80\x01", 0x1c00, "\x80\x01", 0x1d00, "\x80\x01", 0x1e00, "\x80\x01",
+			0x300, "\x00\x20", 0x300, "\x00\x20", 0x500, "\x80\x01", 0x800, "\x80\x04", 0x9800, "\xff\x04",
 			0x1f00, blender, 0x2000, grading), make([]byte, 188)...),
 		"problems.np3": np3File(0x200, "\xff\xfe bad text", 0x600, "\xf0\x04", 0x700, "\x80\x01", 0x1600, "\x80",
 			0x1900, "\x00\x01", 0x1a00, "\x80\x01", 0x1a00, "\x81\x01", 0x1e00, "\x01\x01",
@@ -152,13 +155,21 @@ func TestGolden(t *testing.T) {
 	}
 }
 
+type decodedField struct {
+	State, Reason, Raw string
+	Value              any
+	Range              []float64
+	CutFrom            int
+}
+
 type decoded struct {
-	Fields map[string]struct {
-		State, Reason, Raw string
-		Value              any
-		Range              []float64
-		CutFrom            int
+	Fields         map[string]decodedField
+	LookParameters *struct {
+		Fields             map[string]decodedField
+		NotUnderstood      []struct{ Name string }
+		NotUnderstoodCount int
 	}
+	NotSettings   []struct{ Name, Raw, Meaning string }
 	Absent        []string
 	NotUnderstood []struct {
 		Name, Raw string
@@ -197,7 +208,7 @@ func TestStates(t *testing.T) {
 			{"Exposure2012", "set", "", -1.25}, {"Contrast2012", "set", "", 15.0}, {"Shadows2012", "set", "", 20.0},
 			{"Whites2012", "set", "", -5.0}, {"Blacks2012", "set", "", -7.0}, {"IncrementalTint", "set", "", 0.0},
 			{"Look.Name", "set", "", "Synthetic Look"}, {"Look.Amount", "set", "", 0.5}, {"Look.Group", "set", "", "Profiles"},
-			{"Look.Parameters", "set", "", 4.0}, {"Look.Tables", "set", "", []any{"AB12"}}, {"Tables", "set", "", []any{"CD34"}},
+			{"Look.Parameters", "set", "", 4.0}, {"Look.Tables", "", "", nil}, {"Tables", "set", "", []any{"CD34"}},
 			{"MaskGroupBasedCorrections", "set", "", 2.0}, {"RetouchAreas", "set", "", 0.0}, {"PaintBasedCorrections", "set", "", 0.0},
 			{"ToneCurvePV2012", "", "", nil}, {"Tint", "", "", nil},
 		},
@@ -208,7 +219,7 @@ func TestStates(t *testing.T) {
 			{"CropTop", "out_of_range", "", -0.1}, {"Clarity2012", "malformed", "duplicate", nil}, {"Tint", "set", "", 0.0},
 			{"ToneCurvePV2012", "out_of_range", "", []any{[]any{0.0, 0.0}, []any{300.0, -4.0}}},
 			{"ToneCurvePV2012Red", "malformed", "bad_points", nil}, {"ToneCurvePV2012Green", "malformed", "wrong_shape", nil},
-			{"ToneCurvePV2012Blue", "set", "", []any{}}, {"Vibrance", "malformed", "wrong_shape", nil},
+			{"ToneCurvePV2012Blue", "malformed", "bad_points", nil}, {"Vibrance", "malformed", "wrong_shape", nil},
 			{"Name", "malformed", "wrong_shape", nil}, {"MaskGroupBasedCorrections", "malformed", "wrong_shape", nil},
 			{"Look.Name", "", "", nil}, {"Tables", "", "", nil},
 		},
@@ -223,16 +234,29 @@ func TestStates(t *testing.T) {
 			{"Look", "malformed", "duplicate", nil}, {"Look.Name", "malformed", "duplicate", nil},
 			{"Look.Group", "malformed", "duplicate", nil}, {"Look.Amount", "malformed", "duplicate", nil},
 			{"Look.UUID", "malformed", "duplicate", nil}, {"Look.Parameters", "malformed", "duplicate", nil},
-			{"Look.Tables", "malformed", "duplicate", nil}, {"Look.Cluster", "", "", nil}, {"Tables", "", "", nil},
+			{"Look.Tables", "", "", nil}, {"Look.Cluster", "", "", nil}, {"Tables", "", "", nil},
+		},
+		"settings.xmp": {
+			{"AutoTone", "set", "", true}, {"AutoGrayscaleMix", "set", "", false}, {"CompatibleVersion", "set", "", "251658240"},
+			{"SupportsAmount2", "set", "", true}, {"HDREditMode", "set", "", 1.0}, {"HDRMaxValue", "set", "", 4.0}, {"SDRClarity", "set", "", 5.0},
+			{"UprightVersion", "set", "", 151388160.0}, {"UprightPreview", "set", "", false}, {"CropConstrainToUnitSquare", "set", "", 1.0},
+			{"HighlightRecovery", "set", "", 35.0}, {"FillLight", "out_of_range", "", 120.0}, {"Exposure", "out_of_range", "", 999.0},
+			{"PerspectiveX", "set", "", -140.0}, {"RGBTableAmount", "set", "", 0.5}, {"Tables", "malformed", "duplicate", nil},
+			{"PointColors", "inactive", "", nil}, {"LensBlur", "inactive", "", nil}, {"ToneCurvePV2012", "malformed", "bad_points", nil},
+			{"ToneCurvePV2012Red", "malformed", "bad_points", nil}, {"ToneCurvePV2012Green", "malformed", "bad_points", nil},
+			{"Look", "set", "", 4.0}, {"Look.Name", "set", "", "Film"}, {"Look.Amount", "out_of_range", "", 2.5},
+			{"Look.Tables", "set", "", []any{"CD34"}}, {"Look.Parameters", "set", "", 11.0},
+			{"ConvertToGrayscale", "", "", nil}, {"Exposure2012", "", "", nil}, {"LookTable", "", "", nil},
 		},
 		"curve.np3": {
-			{"version", "set", "", "0310"}, {"name", "set", "", "Synthetic preset"}, {"comment", "set", "", "Sunrise & 朝"},
+			{"basePictureControl", "set", "", 40.0}, {"version", "set", "", "0310"}, {"name", "set", "", "Synthetic preset"}, {"comment", "set", "", "Sunrise & 朝"},
 			{"sharpening", "set", "", 1.5}, {"clarity", "set", "", -0.25}, {"contrast", "inactive", "", nil},
 			{"saturation", "set", "", 0.0}, {"shadows", "", "", nil}, {"redChroma", "set", "", 10.0}, {"orangeBrightness", "inactive", "", nil},
 			{"shadowsGradeHue", "set", "", 260.0}, {"gradeBlending", "set", "", 50.0}, {"gradeBalance", "set", "", -15.0},
 			{"curvePoints", "set", "", []any{[]any{0.0, 0.0}, []any{128.0, 145.0}, []any{255.0, 255.0}}}, {"curveGamma", "set", "", 1.25},
 		},
 		"sliders.np3": {
+			{"basePictureControl", "malformed", "unexpected_unit", nil},
 			{"sharpening", "set", "", 0.0},
 			{"midRangeSharpening", "set", "", -0.5}, {"contrast", "set", "", 20.0}, {"highlights", "set", "", -20.0},
 			{"comment", "", "", nil}, {"curvePoints", "", "", nil},
@@ -268,8 +292,9 @@ func TestNotUnderstood(t *testing.T) {
 		"problems.xmp":   {"crs:Look.Name", "crs:Tables", "crs:Long", "crs:FutureList", "crs:FutureInline"},
 		"references.xmp": {"crs:FutureShared", "crs:FutureNode", "rdf:Description", "rdf:Description", "rdf:Description"},
 		"looks.xmp":      {"crs:Look/crs:Odd"},
-		"curve.np3":      {"0x00000300", "0x00000900"},
-		"sliders.np3":    {"0x00000800", "0x00001400"},
+		"settings.xmp":   {"crs:Recovery"},
+		"curve.np3":      {"0x00000400", "0x00000800"},
+		"sliders.np3":    {"0x00001400", "0x00000300", "0x00000800", "0x00009800"},
 		"problems.np3":   {"0x00009900", "0x12345678"},
 	} {
 		d := decode(t, readFixture(t, name), format(name))
@@ -282,13 +307,82 @@ func TestNotUnderstood(t *testing.T) {
 			if cut := u.Name == "crs:Long" || u.Name == "0x00009900"; cut != (u.CutFrom > 0) {
 				t.Errorf("%s: %s cutFrom = %d", name, u.Name, u.CutFrom)
 			}
-			if u.Unset != (u.Name == "0x00000900" || u.Name == "0x00000800") {
+			if u.Unset != (u.Raw == "ff04") {
 				t.Errorf("%s: %s unset = %v", name, u.Name, u.Unset)
 			}
 		}
 		if !slices.Equal(got, want) || d.NotUnderstoodCount != len(want) {
 			t.Errorf("%s: not understood = %v (%d), want %v", name, got, d.NotUnderstoodCount, want)
 		}
+	}
+}
+
+// What an embedded look does is listed on its own, never among the preset's
+// settings.
+func TestLookParameters(t *testing.T) {
+	d := decode(t, readFixture(t, "settings.xmp"), "xmp")
+	look := d.LookParameters
+	if look == nil {
+		t.Fatal("no lookParameters")
+	}
+	want := map[string]string{
+		"Version": "set", "ConvertToGrayscale": "set", "LookTable": "set", "Exposure2012": "set", "Contrast2012": "malformed",
+		"ToneCurvePV2012": "set", "PointColors": "set", "LensBlur": "set", "Look": "set", "Tables": "set",
+	}
+	got := map[string]string{}
+	for id, f := range look.Fields {
+		got[id] = f.State
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("states = %v, want %v", got, want)
+	}
+	if v := look.Fields["Exposure2012"].Value; v != 0.5 {
+		t.Errorf("Exposure2012 = %v", v)
+	}
+	if len(look.NotUnderstood) != 1 || look.NotUnderstood[0].Name != "crs:Look/crs:Parameters/crs:Odd" {
+		t.Errorf("not understood = %v", look.NotUnderstood)
+	}
+
+	for name, data := range map[string]string{
+		"two looks":      string(readFixture(t, "looks.xmp")),
+		"two parameters": head + `><crs:Look><rdf:Description><crs:Parameters crs:Contrast2012="5"/><crs:Parameters crs:Table_AB12="x"/></rdf:Description></crs:Look>` + tail,
+	} {
+		look := decode(t, []byte(data), "xmp").LookParameters
+		if look == nil {
+			t.Errorf("%s: no lookParameters", name)
+			continue
+		}
+		for _, id := range []string{"Contrast2012", "Tables"} {
+			if look.Fields[id].Reason != "duplicate" {
+				t.Errorf("%s: %s = %+v", name, id, look.Fields[id])
+			}
+		}
+	}
+	if decode(t, readFixture(t, "attributes.xmp"), "xmp").LookParameters != nil {
+		t.Error("lookParameters without a look")
+	}
+
+	many := head + `><crs:Look><rdf:Description><crs:Parameters` + numbered(` crs:New%d="1"`, 1000) + `/></rdf:Description></crs:Look>` + tail
+	if look := decode(t, []byte(many), "xmp").LookParameters; look == nil || len(look.NotUnderstood) != maxListed || look.NotUnderstoodCount != 1000 {
+		t.Errorf("lookParameters is not bounded: %+v", look)
+	}
+}
+
+// Nothing in a plain Recipe export may look like an unknown setting.
+func TestCleanNP3(t *testing.T) {
+	data, err := np3.Generate(&models.UniversalRecipe{Name: "Clean"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := decode(t, data, "np3")
+	if d.NotUnderstoodCount != 0 || len(d.NotSettings) != 18 {
+		t.Errorf("not understood = %+v, not settings = %+v", d.NotUnderstood, d.NotSettings)
+	}
+	if first := d.NotSettings[0]; first.Name != "0x00000300" || first.Raw != "0020" || first.Meaning != "format" {
+		t.Errorf("first = %+v", first)
+	}
+	if base := d.Fields["basePictureControl"]; base.State != "set" {
+		t.Errorf("basePictureControl = %+v", base)
 	}
 }
 
@@ -313,7 +407,7 @@ func TestTableCoversParser(t *testing.T) {
 }
 
 func TestTablesMatchRust(t *testing.T) {
-	for name, table := range map[string]string{"xmp_fields.txt": xmpFieldTable, "np3_fields.txt": np3FieldTable} {
+	for name, table := range map[string]string{"xmp_fields.txt": xmpFieldTable, "np3_fields.txt": np3FieldTable, "np3_records.txt": np3RecordTable} {
 		rust, err := os.ReadFile(filepath.Join("../../crates/recipe-core/src/inspect", name))
 		if err != nil {
 			t.Fatal(err)
@@ -404,6 +498,10 @@ func TestOutputIsBounded(t *testing.T) {
 	}
 	if f := d.Fields["Tables"]; len(f.Value.([]any)) != maxTableIDs || f.CutFrom != 1000 {
 		t.Errorf("listed %d tables, cutFrom %d", len(f.Value.([]any)), f.CutFrom)
+	}
+	long := strings.Repeat("A", maxNameBytes+1)
+	if f := decode(t, []byte(head+` crs:Table_`+long+`="x">`+tail), "xmp").Fields["Tables"]; !reflect.DeepEqual(f.Value, []any{long[1:] + "..."}) {
+		t.Errorf("long table ID = %+v", f)
 	}
 	curve := head + "><crs:ToneCurvePV2012><rdf:Seq>" + strings.Repeat("<rdf:li>1,1</rdf:li>", maxCurvePoints+1) +
 		"</rdf:Seq></crs:ToneCurvePV2012>" + tail

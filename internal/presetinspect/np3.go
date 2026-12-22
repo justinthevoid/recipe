@@ -26,6 +26,9 @@ const (
 //go:embed np3_fields.txt
 var np3FieldTable string
 
+//go:embed np3_records.txt
+var np3RecordTable string
+
 type np3Field struct {
 	group, id, kind     string
 	tag                 uint32
@@ -47,6 +50,22 @@ var np3Fields = sync.OnceValue(func() []np3Field {
 		fields = append(fields, f)
 	}
 	return fields
+})
+
+// record is a whole record that holds no setting.
+type record struct {
+	tag     uint32
+	payload string // hex
+}
+
+// np3Records gives the documented meaning of such records.
+var np3Records = sync.OnceValue(func() map[record]string {
+	records := map[record]string{}
+	for _, w := range fieldLines(np3RecordTable) {
+		tag, _ := strconv.ParseUint(w[0], 0, 32)
+		records[record{uint32(tag), w[1]}] = w[2]
+	}
+	return records
 })
 
 func inspectNP3(data []byte) (string, error) {
@@ -72,6 +91,8 @@ func inspectNP3(data []byte) (string, error) {
 	r := &report{}
 	payloads := map[uint32][]byte{}
 	duplicate := map[uint32]bool{}
+	var notSettings []string
+	listed := map[uint32]bool{}
 	terminated := false
 	records := 0
 	for pos := 4; pos < len(data); {
@@ -99,6 +120,11 @@ func inspectNP3(data []byte) (string, error) {
 		pos += 8 + size
 		if !known[tag] {
 			raw, full := hexText(payload)
+			if meaning := np3Records()[record{tag, raw}]; meaning != "" && !listed[tag] {
+				listed[tag] = true
+				notSettings = append(notSettings, fmt.Sprintf(`{"name":"0x%08x","raw":"%s","meaning":"%s"}`, tag, raw, meaning))
+				continue
+			}
 			r.addUnknown(unknown{name: fmt.Sprintf("0x%08x", tag), raw: raw, fullSize: full,
 				unset: size == 2 && payload[0] == notSet})
 		} else if _, seen := payloads[tag]; seen {
@@ -120,7 +146,8 @@ func inspectNP3(data []byte) (string, error) {
 			r.add(f.group, f.id, f.read(payload))
 		}
 	}
-	return r.json("np3", `,"terminated":`+strconv.FormatBool(terminated)), nil
+	return r.json("np3", `,"terminated":`+strconv.FormatBool(terminated)) +
+		`,"notSettings":[` + strings.Join(notSettings, ",") + `]}`, nil
 }
 
 func (f np3Field) read(p []byte) result {
@@ -131,6 +158,11 @@ func (f np3Field) read(p []byte) result {
 			return malformedHex("not_text", p)
 		}
 		return textResult(string(text))
+	case "base":
+		if p[0] != notSet {
+			return malformedHex("unexpected_unit", p)
+		}
+		return withRaw(result{state: "set", value: itoa(int(p[f.offset]))}, fmt.Sprintf("%x", p))
 	case "points", "bounds", "gamma", "samples":
 		if p[0] != 'I' || p[1] != '0' {
 			return malformedHex("unknown_curve", p)

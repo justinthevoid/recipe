@@ -12,9 +12,16 @@ meta Cluster text
 meta PresetType text
 meta Version text
 meta ProcessVersion text
+meta CompatibleVersion text
+meta RawFileName text
+meta AutoToneDigest text
+meta AutoToneDigestNoSat text
+meta ToggleStyleDigest text
+meta ToggleStyleAmount number
 meta HasSettings bool
 meta AlreadyApplied bool
 meta SupportsAmount bool
+meta SupportsAmount2 bool
 meta SupportsColor bool
 meta SupportsMonochrome bool
 meta SupportsHighDynamicRange bool
@@ -22,12 +29,15 @@ meta SupportsNormalDynamicRange bool
 meta SupportsSceneReferred bool
 meta SupportsOutputReferred bool
 meta RequiresRGBTables bool
+meta ShowInPresets bool
+meta ShowInQuickActions bool
 exposure Exposure2012 number -5 5
 whiteBalance WhiteBalance text
 whiteBalance Temperature integer 2000 50000
 whiteBalance Tint integer -150 150
 whiteBalance IncrementalTemperature integer -100 100
 whiteBalance IncrementalTint integer -100 100
+whiteBalance AutoWhiteVersion integer
 crop HasCrop bool
 crop CropTop number 0 1
 crop CropLeft number 0 1
@@ -35,16 +45,19 @@ crop CropBottom number 0 1
 crop CropRight number 0 1
 crop CropAngle number -45 45
 crop CropConstrainToWarp integer 0 1
+crop CropConstrainToUnitSquare integer 0 1
 crop CropConstrainAspectRatio bool
 crop CropWidth number
 crop CropHeight number
 crop CropUnit integer
 crop CropUnits integer
+tone AutoTone bool
 tone Contrast2012 integer -100 100
 tone Highlights2012 integer -100 100
 tone Shadows2012 integer -100 100
 tone Whites2012 integer -100 100
 tone Blacks2012 integer -100 100
+tone ToneMapStrength number
 presence Texture integer -100 100
 presence Clarity2012 integer -100 100
 presence Dehaze integer -100 100
@@ -111,8 +124,10 @@ hsl LuminancePurple integer -100 100
 hsl HueMagenta integer -100 100
 hsl SaturationMagenta integer -100 100
 hsl LuminanceMagenta integer -100 100
-hsl PointColors list
+pointColor PointColors pointColors
+pointColor ColorVariance list
 monochrome ConvertToGrayscale bool
+monochrome AutoGrayscaleMix bool
 monochrome GrayMixerRed integer -100 100
 monochrome GrayMixerOrange integer -100 100
 monochrome GrayMixerYellow integer -100 100
@@ -152,12 +167,23 @@ noiseReduction ColorNoiseReductionSmoothness integer 0 100
 grain GrainAmount integer 0 100
 grain GrainSize integer 0 100
 grain GrainFrequency integer 0 100
+grain GrainSeed integer
 vignette PostCropVignetteAmount integer -100 100
 vignette PostCropVignetteRoundness integer -100 100
 vignette PostCropVignetteMidpoint integer 0 100
 vignette PostCropVignetteFeather integer 0 100
 vignette PostCropVignetteHighlightContrast integer 0 100
 vignette PostCropVignetteStyle integer 1 3
+vignette OverrideLookVignette bool
+hdr HDREditMode integer 0 1
+hdr HDRMaxValue number
+hdr SDRBrightness number -100 100
+hdr SDRContrast number -100 100
+hdr SDRClarity number -100 100
+hdr SDRHighlights number -100 100
+hdr SDRShadows number -100 100
+hdr SDRWhites number -100 100
+hdr SDRBlend number -100 100
 lens LensProfileEnable integer 0 1
 lens LensProfileSetup text
 lens LensProfileName text
@@ -180,15 +206,37 @@ lens DefringePurpleHueLo integer 0 100
 lens DefringePurpleHueHi integer 0 100
 lens DefringeGreenHueLo integer 0 100
 lens DefringeGreenHueHi integer 0 100
-lens LensBlur struct
+lens LensBlur lensBlur
+lens DepthMapInfo struct
 transform PerspectiveUpright integer 0 5
 transform PerspectiveVertical integer -100 100
 transform PerspectiveHorizontal integer -100 100
 transform PerspectiveAspect integer -100 100
 transform PerspectiveRotate number -10 10
 transform PerspectiveScale integer 50 150
-transform PerspectiveX number -100 100
-transform PerspectiveY number -100 100
+transform PerspectiveX number
+transform PerspectiveY number
+transform UprightVersion integer
+transform UprightCenterMode integer
+transform UprightCenterNormX number
+transform UprightCenterNormY number
+transform UprightFocalMode integer
+transform UprightFocalLength35mm number
+transform UprightPreview bool
+transform UprightDependentDigest text
+transform UprightGuidedDependentDigest text
+transform UprightTransformCount integer
+transform UprightTransform_0 text
+transform UprightTransform_1 text
+transform UprightTransform_2 text
+transform UprightTransform_3 text
+transform UprightTransform_4 text
+transform UprightTransform_5 text
+transform UprightFourSegmentsCount integer
+transform UprightFourSegments_0 text
+transform UprightFourSegments_1 text
+transform UprightFourSegments_2 text
+transform UprightFourSegments_3 text
 profile CameraProfile text
 profile CameraProfileDigest text
 profile ShadowTint integer -100 100
@@ -202,9 +250,11 @@ look RGBTable text
 look LookTable text
 look RGBTableAmount number
 look Tables tables
+look AILook struct
 look Look struct
 look Look.Name text
-look Look.Amount number
+look Look.SortName text
+look Look.Amount number 0 2
 look Look.UUID text
 look Look.Group text
 look Look.Cluster text
@@ -220,17 +270,20 @@ local MaskGroupBasedCorrections list
 local GradientBasedCorrections list
 local CircularGradientBasedCorrections list
 local PaintBasedCorrections list
+local DepthBasedCorrections list
 local RetouchAreas list
 local RetouchInfo list
 local RedEyeInfo list
 local RangeMaskMapInfo struct
-legacy Exposure number
-legacy Contrast integer
-legacy Brightness integer
-legacy Shadows integer
-legacy HighlightRecovery integer
-legacy FillLight integer
-legacy Clarity integer
+legacy Exposure number -4 4
+legacy Contrast integer -50 100
+legacy Brightness integer -150 150
+legacy Shadows integer 0 100
+legacy HighlightRecovery integer 0 100
+legacy FillLight integer 0 100
+legacy Clarity integer -100 100
+legacy Smoothness integer
+legacy MoireFilter text
 legacy AutoExposure bool
 legacy AutoContrast bool
 legacy AutoBrightness bool

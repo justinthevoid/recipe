@@ -2,6 +2,7 @@
 //! four-byte length and the payload, all big-endian. A zero tag ends the run.
 use super::{Field, Report, TOO_LARGE, Unknown, field_lines, hex, hex_text, limits, number};
 use std::collections::{HashMap, HashSet, hash_map::Entry};
+use std::fmt::Write;
 
 const MIN_BYTES: usize = 300;
 const MAX_BYTES: usize = 1 << 20;
@@ -30,7 +31,7 @@ fn known_fields() -> Vec<Known> {
         .map(|w| Known {
             group: w[0],
             id: w[1],
-            tag: u32::from_str_radix(w[2].trim_start_matches("0x"), 16).unwrap_or_default(),
+            tag: hex_tag(w[2]),
             size: int(w[3]),
             offset: int(w[4]),
             unit: int(w[5]),
@@ -38,6 +39,18 @@ fn known_fields() -> Vec<Known> {
             range: limits(&w, 7),
         })
         .collect()
+}
+
+/// The documented meaning of whole records that hold no setting, by tag and
+/// payload.
+fn known_records() -> HashMap<(u32, &'static str), &'static str> {
+    field_lines(include_str!("np3_records.txt"))
+        .map(|w| ((hex_tag(w[0]), w[1]), w[2]))
+        .collect()
+}
+
+fn hex_tag(s: &str) -> u32 {
+    u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or_default()
 }
 
 /// Read a big-endian word, or None past the end.
@@ -66,6 +79,9 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
     let mut report = Report::default();
     let mut payloads: HashMap<u32, &[u8]> = HashMap::new();
     let mut duplicate = HashSet::new();
+    let records_known = known_records();
+    let mut not_settings = vec![];
+    let mut listed = HashSet::new();
     let mut terminated = false;
     let mut records = 0;
     let mut rest = &data[4..];
@@ -101,6 +117,14 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
         rest = after;
         if !known.contains(&tag) {
             let (raw, full_size) = hex(payload);
+            if let Some(meaning) = records_known.get(&(tag, raw.as_str()))
+                && listed.insert(tag)
+            {
+                not_settings.push(format!(
+                    r#"{{"name":"0x{tag:08x}","raw":"{raw}","meaning":"{meaning}"}}"#
+                ));
+                continue;
+            }
             report.add_unknown(Unknown {
                 name: format!("0x{tag:08x}"),
                 raw,
@@ -127,7 +151,9 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
         };
         report.add(f.group, f.id, &field);
     }
-    Ok(report.json("np3", &format!(r#","terminated":{terminated}"#)))
+    let mut out = report.json("np3", &format!(r#","terminated":{terminated}"#));
+    let _ = write!(out, r#","notSettings":[{}]}}"#, not_settings.join(","));
+    Ok(out)
 }
 
 fn hundredths(n: i32) -> String {
@@ -145,6 +171,12 @@ impl Known {
                     Ok(text) => Field::text(text),
                     Err(_) => Field::malformed_hex("not_text", p),
                 };
+            }
+            "base" => {
+                if p[0] != NOT_SET {
+                    return Field::malformed_hex("unexpected_unit", p);
+                }
+                return Field::set(p[self.offset].to_string()).with_raw(&hex_text(p));
             }
             "points" | "bounds" | "gamma" | "samples" => {
                 if !p.starts_with(b"I0") {

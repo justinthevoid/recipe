@@ -3,7 +3,9 @@ package presetinspect
 import (
 	_ "embed"
 	"errors"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -15,6 +17,9 @@ const (
 	tablePrefix = "Table_"
 	lookPrefix  = "Look."
 	lookPath    = "crs:Look/crs:"
+
+	lookSettings = lookPrefix + "Parameters"
+	settingsPath = lookPath + "Parameters/crs:"
 )
 
 //go:embed xmp_fields.txt
@@ -78,8 +83,7 @@ func inspectXMP(data []byte) (string, error) {
 	}
 
 	r := &report{}
-	found := map[string]result{}
-	c := collector{report: r, found: found, prefix: "", path: "crs:"}
+	c := collector{report: r, found: map[string]result{}, path: "crs:"}
 	described := references(rdf)
 	for _, child := range rdf.children {
 		if child.name != (xmlName{nsRDF, "Description"}) {
@@ -93,14 +97,26 @@ func inspectXMP(data []byte) (string, error) {
 			r.addUnknown(unknown{name: "rdf:Description", raw: raw, fullSize: full})
 		}
 	}
+	// The look has the preset's report, its settings one of their own.
+	look := collector{report: r, found: c.found, prefix: lookPrefix, path: lookPath}
+	look.collectNested(&c, "Look")
+	settings := collector{report: &report{}, found: map[string]result{}, path: settingsPath}
+	settings.collectNested(&look, lookSettings)
 	for _, f := range xmpFields() {
-		if res, ok := found[f.id]; ok {
+		if res, ok := c.found[f.id]; ok {
 			r.add(f.group, f.id, res)
 		} else {
 			r.addAbsent(f.id)
 		}
+		if res, ok := settings.found[f.id]; ok {
+			settings.report.add(f.group, f.id, res)
+		}
 	}
-	return r.json("xmp", ""), nil
+	out := r.json("xmp", "")
+	if len(look.nested) > 0 {
+		out += `,"lookParameters":{"fields":{` + settings.report.fields.String() + `}` + settings.report.unknownJSON() + `}`
+	}
+	return out + "}", nil
 }
 
 // references lists the resources that properties point at or describe.
@@ -266,15 +282,24 @@ func (v value) blank() bool {
 }
 
 // collector sorts Camera Raw properties into known fields and unknown ones.
-// The look's own properties use the same code with a "Look." prefix.
+// The look's own properties use the same code with a "Look." prefix, and the
+// settings inside the look use it with a report of their own.
 type collector struct {
 	report       *report
 	found        map[string]result
 	prefix, path string
+	conflicting  bool // one of several looks: nothing says which one applies
 	tables       []string
-	tableCount   int
-	// Contents of the first Look and Look.Parameters, in case of a second.
-	look, parameters []property
+	tableIDs     map[string]bool
+	nested       [][]property // contents of every Look, or Look.Parameters
+}
+
+// collectNested reads what the parent found under one structure field.
+func (c *collector) collectNested(parent *collector, id string) {
+	c.conflicting = parent.found[id].reason == "duplicate"
+	for _, props := range parent.nested {
+		c.collect(props)
+	}
 }
 
 func (c *collector) collect(props []property) {
@@ -283,7 +308,7 @@ func (c *collector) collect(props []property) {
 			continue
 		}
 		if id, ok := p.table(); ok {
-			c.addTable(id)
+			c.addTable(id, p.value.raw)
 			continue
 		}
 		field, known := c.lookup(p.name.local)
@@ -292,38 +317,13 @@ func (c *collector) collect(props []property) {
 			c.report.addUnknown(unknown{name: c.path + p.name.local, raw: raw, fullSize: full})
 			continue
 		}
-		if _, seen := c.found[field.id]; seen {
+		if p.value.shape == structure && (field.id == "Look" || field.id == lookSettings) {
+			c.nested = append(c.nested, p.value.props)
+		}
+		if _, seen := c.found[field.id]; seen || c.conflicting {
 			c.duplicate(field.id, p.value.raw)
-			switch field.id {
-			case "Look":
-				// Only for what it does not understand.
-				look := collector{report: c.report, found: map[string]result{}, prefix: lookPrefix, path: lookPath}
-				look.collect(p.value.props)
-				look.found = c.found
-				look.conflict(p.value.props)
-				look.conflict(c.look)
-			case lookPrefix + "Parameters":
-				c.conflictingTables(p.value.props)
-				c.conflictingTables(c.parameters)
-			}
-			continue
-		}
-		c.found[field.id] = interpret(field, p.value)
-		if p.value.shape != structure {
-			continue
-		}
-		switch field.id {
-		case "Look":
-			c.look = p.value.props
-			look := collector{report: c.report, found: c.found, prefix: lookPrefix, path: lookPath}
-			look.collect(p.value.props)
-		case lookPrefix + "Parameters":
-			c.parameters = p.value.props
-			for _, inner := range p.value.props {
-				if id, ok := inner.table(); ok {
-					c.addTable(id)
-				}
-			}
+		} else {
+			c.found[field.id] = interpret(field, p.value)
 		}
 	}
 }
@@ -332,31 +332,6 @@ func (c *collector) collect(props []property) {
 func (c *collector) duplicate(id, raw string) {
 	if c.found[id].reason != "duplicate" {
 		c.found[id] = malformed("duplicate", raw)
-	}
-}
-
-// conflict marks everything one of several looks sets, since nothing says
-// which look applies.
-func (c *collector) conflict(props []property) {
-	c.conflictingTables(props)
-	for _, p := range props {
-		if p.name.space != nsCameraRaw {
-			continue
-		}
-		if field, known := c.lookup(p.name.local); known {
-			c.duplicate(field.id, p.value.raw)
-			if field.id == lookPrefix+"Parameters" {
-				c.conflictingTables(p.value.props)
-			}
-		}
-	}
-}
-
-func (c *collector) conflictingTables(props []property) {
-	for _, p := range props {
-		if _, ok := p.table(); ok {
-			c.duplicate(c.prefix+"Tables", p.value.raw)
-		}
 	}
 }
 
@@ -381,20 +356,26 @@ func (c *collector) lookup(local string) (xmpField, bool) {
 	return xmpField{}, false
 }
 
-func (c *collector) addTable(id string) {
+func (c *collector) addTable(id, raw string) {
 	key := c.prefix + "Tables"
-	if c.found[key].reason == "duplicate" {
+	if c.conflicting || c.tableIDs[id] {
+		c.duplicate(key, raw)
+	}
+	all := c.found[key]
+	if all.reason == "duplicate" {
 		return
 	}
-	if c.tableCount++; c.tableCount > maxTableIDs {
-		all := c.found[key]
-		all.fullSize = c.tableCount
-		c.found[key] = all
-		return
+	if c.tableIDs == nil {
+		c.tableIDs = map[string]bool{}
 	}
-	id, _ = cut(id, maxNameBytes)
-	c.tables = append(c.tables, quote(id))
-	c.found[key] = result{state: "set", value: "[" + strings.Join(c.tables, ",") + "]"}
+	c.tableIDs[id] = true
+	if len(c.tables) < maxTableIDs {
+		c.tables = append(c.tables, quote(shortName(id)))
+		all = result{state: "set", value: "[" + strings.Join(c.tables, ",") + "]"}
+	} else {
+		all.fullSize = len(c.tableIDs)
+	}
+	c.found[key] = all
 }
 
 func interpret(f xmpField, v value) result {
@@ -410,14 +391,26 @@ func interpret(f xmpField, v value) result {
 	switch f.kind {
 	case "curve":
 		return curve(v)
-	case "list":
+	case "list", "pointColors":
+		if f.kind == "pointColors" && v.noPointColors() {
+			return withRaw(result{state: "inactive"}, v.raw)
+		}
 		if v.shape == list || v.blank() {
 			return withRaw(result{state: "set", value: itoa(len(v.items))}, v.raw)
 		}
 		return wrongShape
-	case "struct":
+	case "struct", "lensBlur":
+		if f.kind == "lensBlur" && v.switchedOff() {
+			return withRaw(result{state: "inactive"}, v.raw)
+		}
 		if v.shape == structure || v.blank() {
-			return withRaw(result{state: "set", value: itoa(len(v.props))}, v.raw)
+			count := 0
+			for _, p := range v.props {
+				if p.name.space == nsCameraRaw {
+					count++
+				}
+			}
+			return withRaw(result{state: "set", value: itoa(count)}, v.raw)
 		}
 		return wrongShape
 	case "text":
@@ -448,6 +441,36 @@ func interpret(f xmpField, v value) result {
 	return withRaw(ranged(n, f.min, f.max), v.raw)
 }
 
+// noPointColors reports a list that holds nothing but swatches of -1, which is
+// how Lightroom writes "no point color".
+func (v value) noPointColors() bool {
+	for _, item := range v.items {
+		if item.shape != simple {
+			return false
+		}
+		for _, part := range strings.Split(item.text, ",") {
+			if n, _ := number(part); n != "-1" {
+				return false
+			}
+		}
+	}
+	return len(v.items) > 0
+}
+
+// switchedOff reports a structure whose Active property is false.
+func (v value) switchedOff() bool {
+	off := false
+	for _, p := range v.props {
+		if p.name == (xmlName{nsCameraRaw, "Active"}) {
+			if p.value.shape != simple || lowerASCII(strings.Trim(p.value.text, xmlSpace)) != "false" {
+				return false
+			}
+			off = true
+		}
+	}
+	return off
+}
+
 // preferred picks the default language of a language alternative, else the
 // first entry.
 func preferred(items []value) value {
@@ -473,6 +496,7 @@ func curve(v value) result {
 	}
 	r := result{state: "set"}
 	points := make([]string, 0, len(v.items))
+	last := math.Inf(-1)
 	for _, item := range v.items {
 		parts := strings.Split(item.text, ",")
 		if item.shape != simple || len(parts) != 2 {
@@ -488,7 +512,16 @@ func curve(v value) result {
 			}
 			parts[i] = n
 		}
+		// Input values must rise, as in an NP3 curve.
+		x, _ := strconv.ParseFloat(parts[0], 64)
+		if x <= last {
+			return malformed("bad_points", v.raw)
+		}
+		last = x
 		points = append(points, "["+parts[0]+","+parts[1]+"]")
+	}
+	if len(points) < 2 {
+		return malformed("bad_points", v.raw)
 	}
 	r.value = "[" + strings.Join(points, ",") + "]"
 	return r

@@ -152,6 +152,14 @@ fn cut(s: &str, limit: usize) -> (&str, usize) {
     (&s[..end], s.len())
 }
 
+/// Cut a property name or table ID and show that it was.
+fn short_name(s: &str) -> String {
+    match cut(s, MAX_NAME_BYTES) {
+        (s, 0) => s.into(),
+        (s, _) => format!("{s}..."),
+    }
+}
+
 /// Rewrite a plain decimal such as `+0.50` as the JSON number `0.5`. It works
 /// on text, so no precision is lost and every platform agrees.
 fn number(s: &str) -> Option<String> {
@@ -200,9 +208,7 @@ impl Report {
     fn add_unknown(&mut self, mut item: Unknown) {
         self.unknown_count += 1;
         if self.unknown.len() < MAX_LISTED {
-            if let (short, 1..) = cut(&item.name, MAX_NAME_BYTES) {
-                item.name = format!("{short}...");
-            }
+            item.name = short_name(&item.name);
             self.unknown.push(item);
         }
     }
@@ -241,11 +247,18 @@ impl Report {
         out.push('}');
     }
 
+    /// Write the report without its closing brace, so a format can add keys.
     fn json(&self, format: &str, extra: &str) -> String {
-        let mut out = format!(
-            r#"{{"schema":{SCHEMA_VERSION},"format":"{format}"{extra},"fields":{{{}}},"absent":[{}],"notUnderstood":["#,
-            self.fields, self.absent
-        );
+        format!(
+            r#"{{"schema":{SCHEMA_VERSION},"format":"{format}"{extra},"fields":{{{}}},"absent":[{}]{}"#,
+            self.fields,
+            self.absent,
+            self.unknown_json()
+        )
+    }
+
+    fn unknown_json(&self) -> String {
+        let mut out = String::from(r#","notUnderstood":["#);
         for (i, item) in self.unknown.iter().enumerate() {
             if i > 0 {
                 out.push(',');
@@ -262,7 +275,7 @@ impl Report {
             write_size(&mut out, item.full_size);
             out.push('}');
         }
-        let _ = write!(out, r#"],"notUnderstoodCount":{}}}"#, self.unknown_count);
+        let _ = write!(out, r#"],"notUnderstoodCount":{}"#, self.unknown_count);
         out
     }
 }
