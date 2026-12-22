@@ -7,16 +7,17 @@ struct Group {
     alpha: Vec<Rgb>,
 }
 pub struct Model {
+    pub(super) emulator: Option<super::emulator::Emulator>,
     pub(super) policy: usize,
     b: Vec<Rgb>,
     groups: Vec<Group>,
-    clarity: Vec<Rgb>,
+    pub(super) clarity: Vec<Rgb>,
     pub(super) stops: Vec<[Rgb; 15]>,
 }
 
-struct Decoder<'a> {
-    data: &'a [u8],
-    compact: bool,
+pub(super) struct Decoder<'a> {
+    pub(super) data: &'a [u8],
+    pub(super) compact: bool,
 }
 impl Decoder<'_> {
     fn next<const N: usize>(&mut self) -> Result<[u8; N], String> {
@@ -27,10 +28,10 @@ impl Decoder<'_> {
         self.data = rest;
         Ok(*word)
     }
-    fn count(&mut self) -> Result<usize, String> {
+    pub(super) fn count(&mut self) -> Result<usize, String> {
         Ok(u32::from_le_bytes(self.next()?) as usize)
     }
-    fn row<const N: usize>(&mut self, exact: bool) -> Result<[f64; N], String> {
+    pub(super) fn row<const N: usize>(&mut self, exact: bool) -> Result<[f64; N], String> {
         let mut row = [0.; N];
         for x in &mut row {
             *x = if self.compact && !exact {
@@ -44,15 +45,32 @@ impl Decoder<'_> {
         }
         Ok(row)
     }
-    fn rows<const N: usize>(&mut self, n: usize) -> Result<Vec<[f64; N]>, String> {
+    pub(super) fn rows<const N: usize>(&mut self, n: usize) -> Result<Vec<[f64; N]>, String> {
         (0..n).map(|_| self.row(false)).collect()
     }
 }
 impl Model {
+    pub(super) fn v5(
+        emulator: super::emulator::Emulator,
+        clarity: Vec<Rgb>,
+        stops: Vec<[Rgb; 15]>,
+    ) -> Self {
+        Self {
+            emulator: Some(emulator),
+            policy: 1,
+            b: vec![],
+            groups: vec![],
+            clarity,
+            stops,
+        }
+    }
+    pub fn engine(&self) -> &'static str {
+        if self.emulator.is_some() { "v5" } else { "v3" }
+    }
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
         if !(56..=MAX_BYTES).contains(&bytes.len())
-            || !bytes.starts_with(b"RCPV3\0\0")
-            || !matches!(bytes[7], 1 | 2)
+            || !(bytes.starts_with(b"RCPV5\0\0\x01")
+                || bytes.starts_with(b"RCPV3\0\0") && matches!(bytes[7], 1 | 2))
         {
             return Err("invalid reverse model size or signature".into());
         }
@@ -64,6 +82,9 @@ impl Model {
             data: &payload[8..],
             compact: bytes[7] == 2,
         };
+        if bytes[4] == b'5' {
+            return d.load_v5();
+        }
         let (kind, ng, total, policy) = (d.count()?, d.count()?, d.count()?, d.count()?);
         if kind != 1 || !(1..=64).contains(&ng) || !(1..=8192).contains(&total) || policy > 3 {
             return Err("invalid reverse model dimensions or policy".into());
@@ -125,6 +146,7 @@ impl Model {
             return Err("invalid reverse model payload".into());
         }
         Ok(Self {
+            emulator: None,
             policy,
             b,
             groups,

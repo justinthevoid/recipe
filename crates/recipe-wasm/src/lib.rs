@@ -82,6 +82,11 @@ impl ReverseFit {
     }
 }
 
+// Keep the original seven JS arguments in order for existing callers.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "append the optional engine without breaking convertCard callers"
+)]
 #[wasm_bindgen(js_name=convertCard)]
 pub fn convert_card(
     data: &[u8],
@@ -91,9 +96,11 @@ pub fn convert_card(
     densify: bool,
     model: &[u8],
     workers: usize,
+    engine: Option<String>,
 ) -> Result<ReverseFit, String> {
     use recipe_core::reverse;
     let m = reverse::Model::load(model)?;
+    let engine = engine.as_deref().unwrap_or("v3");
     let source = if from.is_empty() {
         Format::detect(data).map_err(|e| format!("detect unknown: {e}"))?
     } else {
@@ -101,8 +108,11 @@ pub fn convert_card(
     };
     if source != Format::Xmp || to != "np3" || flatten || densify {
         return Err(format!(
-            "validate {to}: engine v3 requires XMP→NP3 without other conversion options"
+            "validate {to}: engine {engine} requires XMP→NP3 without other conversion options"
         ));
+    }
+    if engine != m.engine() {
+        return Err(format!("reverse model does not match engine {engine}"));
     }
     Ok(ReverseFit(reverse::Conversion::new(
         m,

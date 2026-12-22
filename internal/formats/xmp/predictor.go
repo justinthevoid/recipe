@@ -14,6 +14,7 @@ type PredictorInput struct {
 	Kelvin, AbsoluteTint   int
 	LensVignette, Blending int
 	Global                 models.ColorGradingZone
+	emulator               map[string]string
 }
 
 func ParsePredictor(data []byte) (*PredictorInput, error) {
@@ -39,7 +40,7 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 	if err != nil {
 		return nil, err
 	}
-	in := &PredictorInput{UniversalRecipe: recipe}
+	in := &PredictorInput{UniversalRecipe: recipe, emulator: s.emulator}
 	if err := parseBoundedFields(
 		boundedField{"Temperature", d.Temperature, &in.Kelvin, 0, 50000},
 		boundedField{"Tint", d.Tint, &in.AbsoluteTint, -150, 150},
@@ -52,6 +53,52 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 		return nil, err
 	}
 	return in, nil
+}
+
+// Track only global scalar settings used by the v5 networks. In particular,
+// the three split defaults apply only to omitted fields, not explicit zero.
+func emulatorField(key string) bool {
+	switch key {
+	case "ProcessVersion", "LensProfileEnable", "ShadowTint", "ParametricShadowSplit", "ParametricMidtoneSplit", "ParametricHighlightSplit",
+		"GrayMixerRed", "GrayMixerOrange", "GrayMixerYellow", "GrayMixerGreen", "GrayMixerAqua", "GrayMixerBlue", "GrayMixerPurple", "GrayMixerMagenta":
+		return true
+	}
+	return false
+}
+
+// EmulatorSettings returns splits, shadow tint, monochrome, process flags and lens correction.
+func (r *PredictorInput) EmulatorSettings() ([8]float64, error) {
+	out := [8]float64{.25, .5, .75, 0, 0, 0, 1, 0}
+	for i, k := range []string{"ParametricShadowSplit", "ParametricMidtoneSplit", "ParametricHighlightSplit", "ShadowTint", "LensProfileEnable", "ProcessVersion", "GrayMixerRed", "GrayMixerOrange", "GrayMixerYellow", "GrayMixerGreen", "GrayMixerAqua", "GrayMixerBlue", "GrayMixerPurple", "GrayMixerMagenta"} {
+		raw := r.emulator[k]
+		if raw == "" {
+			continue
+		}
+		v, err := parseFloat64(raw, k)
+		if err != nil {
+			return out, err
+		}
+		if !(v >= -100 && v <= 100) {
+			return out, fmt.Errorf("invalid %s", k)
+		}
+		switch {
+		case i < 4:
+			out[i] = v / 100
+		case i == 4:
+			out[7] = v
+		case i == 5:
+			out[6] = 0
+			if v < 8 {
+				out[5] = 1
+			}
+			if v >= 14 {
+				out[6] = 1
+			}
+		case v != 0:
+			out[4] = 1
+		}
+	}
+	return out, nil
 }
 
 func globalGrading(d *Description, g *models.ColorGradingZone) error {

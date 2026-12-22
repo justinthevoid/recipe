@@ -1,3 +1,4 @@
+import { syntheticV5 } from "./reverse-v5.mjs";
 import { runSweep } from "./sweep.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -41,7 +42,7 @@ async function call(api, key, args) {
   assert.equal(result instanceof Promise, key !== "getVersion", key);
   try {
     const value = await result;
-    if (key === "convert" && args[5] === "v3") {
+    if (key === "convert" && (args[5] === "v3" || args[6] !== undefined)) {
       assert(value.bytes instanceof Uint8Array);
       assert(value.card.name);
       assert.match(value.warnings[0], /Experimental recipe card/);
@@ -97,6 +98,15 @@ if (!process.argv.includes("--v5-only")) {
   const reverseSample = readFileSync(join(dir, "sample-03.xmp"));
   const mini = readFileSync(join(dir, "mini.bin"));
   const full = readFileSync(join(root, "models/reverse-v3.bin"));
+  const v5Model = syntheticV5();
+  for (let i = 0; i < 3; i++) {
+    const src = readFileSync(join(dir, "v5-" + i + ".xmp"));
+    const result = await compare("reverse v5 " + i, "convert", src, "", "np3", false, false, "v5", v5Model);
+    assert(result?.bytes.length > 0);
+  }
+  for (const [engine, model] of [["v5", undefined], ["v5", mini], ["v3", v5Model], ["v5", v5Model.subarray(1)]]) {
+    assert.equal(await compare("v5 refusal", "convert", reverseSample, "", "np3", false, false, engine, model), undefined);
+  }
   const args = [reverseSample, "", "np3", false, false, "v3"];
   for (const params of [undefined, {}, mini.subarray(0, -1)]) {
     await compare("v3 refusal", "convert", ...args, params);
@@ -110,6 +120,22 @@ if (!process.argv.includes("--v5-only")) {
   const prior = globalThis.Worker;
   const navigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   try {
+    if (process.argv.includes("--time-reverse-v5")) {
+      const src = readFileSync(join(dir, "v5-0.xmp"));
+      const params = syntheticV5(3600);
+      globalThis.Worker = BrowserWorker;
+      Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: 8 } });
+      const timed = async (name, api) => {
+        const start = performance.now();
+        const result = await api.convert(src, "xmp", "np3", false, false, "v5", params);
+        log(name, "reverse v5 WASM (3600 patches)", Math.round(performance.now() - start), "ms",
+          createHash("sha256").update(result.bytes).digest("hex"));
+        return result;
+      };
+      assert.deepEqual(await timed("Rust", candidate), await timed("Go", reference));
+      if (process.exitCode) throw Error("reverse v5 mismatch");
+      process.exit(0);
+    }
     globalThis.Worker = undefined;
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: 4 } });
     let serial;

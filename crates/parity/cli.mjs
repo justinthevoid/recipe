@@ -1,3 +1,4 @@
+import { syntheticV5 } from "./reverse-v5.mjs";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { join, extname } from "node:path";
@@ -83,6 +84,18 @@ if (!process.argv.includes("--v5-only")) {
   for (const dir of dirs) {
     writeFileSync(join(dir, "sample.xmp"), readFileSync(join(reverseDir, "sample-03.xmp")));
     writeFileSync(join(dir, "mini.bin"), readFileSync(join(reverseDir, "mini.bin")));
+  }
+  const v5Model = syntheticV5();
+  for (const dir of dirs) writeFileSync(join(dir, "v5.bin"), v5Model);
+  for (let i = 0; i < 3; i++) {
+    const src = join(reverseDir, "v5-" + i + ".xmp");
+    const outputDir = "reverse-v5-" + i;
+    check("reverse v5", ["convert", src, "--to", "np3", "--engine", "v5", "--model", "v5.bin",
+      "--json", "-o", outputDir + "/card.np3"], {outputDir, stdout:true, files:["card.np3"]});
+  }
+  for (const flags of [[], ["--model", "mini.bin"], ["--model", "v5.bin", "--flatten-curves"]]) {
+    check("reverse v5 refusal", ["convert", "sample.xmp", "--to", "np3", "--engine", "v5", "--json", ...flags],
+      {status: 1, stdout:true});
   }
   const card = ["convert", "sample.xmp", "--to", "np3", "--engine", "v3"];
   for (const [id, model, flags] of [

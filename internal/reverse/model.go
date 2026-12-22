@@ -35,11 +35,22 @@ type group struct {
 }
 
 type parameters struct {
-	policy  uint32
-	b       [ChartWidth]rgb
-	groups  []group
-	clarity []rgb
-	stops   [][15]rgb
+	emulator *emulator
+	policy   uint32
+	b        [ChartWidth]rgb
+	groups   []group
+	clarity  []rgb
+	stops    [][15]rgb
+}
+
+const v5Magic = "RCPV5\x00\x00\x01"
+
+// Engine identifies a decoded model without changing the Predictor interface.
+func Engine(p Predictor) string {
+	if m, ok := p.(*parameters); ok && m.emulator != nil {
+		return "v5"
+	}
+	return "v3"
 }
 
 // Load reads a bounded little-endian numerical file. No global model is
@@ -49,7 +60,7 @@ func Load(src io.Reader) (Predictor, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(blob) > MaxModelBytes || len(blob) < 24+sha256.Size || (string(blob[:8]) != magic && string(blob[:8]) != compactMagic) {
+	if len(blob) > MaxModelBytes || len(blob) < 24+sha256.Size || (string(blob[:8]) != magic && string(blob[:8]) != compactMagic && string(blob[:8]) != v5Magic) {
 		return nil, fmt.Errorf("invalid reverse model size or signature")
 	}
 	payload := blob[:len(blob)-sha256.Size]
@@ -58,6 +69,9 @@ func Load(src io.Reader) (Predictor, error) {
 		return nil, fmt.Errorf("reverse model checksum mismatch")
 	}
 	d := decoder{data: payload[8:]}
+	if string(blob[:8]) == v5Magic {
+		return d.loadV5()
+	}
 	width := 8
 	read := d.read
 	if string(blob[:8]) == compactMagic {
@@ -230,6 +244,17 @@ func (m *parameters) targets(z *[PresetWidth]float64, clarity int, features func
 func (m *parameters) Predict(f *Features) (Prediction, error) {
 	if f == nil || f.input == nil {
 		return Prediction{}, fmt.Errorf("reverse prediction needs parsed XMP")
+	}
+	if m.emulator != nil {
+		input, err := f.emulatorInput()
+		if err != nil {
+			return Prediction{}, err
+		}
+		y, err := m.emulate(&input, int(math.Round(float64(f.input.Clarity)/5)))
+		if err != nil {
+			return Prediction{}, err
+		}
+		return m.inverse(m.emulator.x, y, origin(f.transferred), f.input.Kelvin > 0)
 	}
 	x, y := m.chart(f)
 	return m.inverse(x, y, origin(f.transferred), f.input.Kelvin > 0)
