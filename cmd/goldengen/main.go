@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"log"
 	"log/slog"
@@ -219,22 +220,64 @@ func descriptions() any {
 	return map[string]any{"input": record(name, data), "outputs": outputs}
 }
 
+// The v5 NP3 inputs have independent numerical XMP references alongside
+// them. Keep both out of the general cross-product of legacy options.
+// As for other large profiles, pin the complete serialized bytes by hash.
+const v5Dir = "internal/converter/testdata/v5/"
+
+func forwardV5(names []string) {
+	var cases []fixture
+	for _, name := range names {
+		if !strings.HasPrefix(name, v5Dir) || path.Ext(name) != ".np3" {
+			continue
+		}
+		data, err := os.ReadFile(name)
+		if err != nil {
+			log.Fatal(err)
+		}
+		f := fixture{Input: record(name, data), Variants: map[string]variant{}}
+		for _, engine := range []string{"default", converter.EngineV5} {
+			packet, err := converter.ConvertWithOptions(data, "np3", "xmp", converter.ConvertOptions{Engine: engine})
+			if err != nil {
+				log.Fatalf("%s (%s): %v", name, engine, err)
+			}
+			f.Variants[engine] = variant{SHA256: record("", packet).SHA256}
+		}
+		cases = append(cases, f)
+	}
+	if len(cases) != 30 {
+		log.Fatalf("expected 30 synthetic v5 inputs, found %d", len(cases))
+	}
+	write("v5.json", pretty(cases))
+	fmt.Printf("Recorded %d forward v5 fixtures\n", len(cases))
+}
+
 func main() {
+	v5Only := flag.Bool("v5-only", false, "regenerate only synthetic forward v5 cases")
+	flag.Parse()
 	// The parser logs a nonfatal checksum warning on each synthetic NP3 read.
 	slog.SetLogLoggerLevel(slog.LevelError)
-	namesToCheck := map[string]string{}
-	for _, n := range []string{"NUL", "con.txt", "Lpt9 .xmp", "COM1", "COM10", "CONOUT$", "aux", "PRN", "A / B.", "...", "_demo_"} {
-		namesToCheck[n] = utils.SanitizePresetName(n)
-	}
-	filenames := write("filenames.json", pretty(namesToCheck))
 	// The inspection fixtures are damaged on purpose and have their own expected output.
 	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3",
 		":!internal/presetinspect").Output()
 	if err != nil {
 		log.Fatal(err)
 	}
+	paths := strings.Split(string(names), "\x00")
+	forwardV5(paths)
+	if *v5Only {
+		return
+	}
+	namesToCheck := map[string]string{}
+	for _, n := range []string{"NUL", "con.txt", "Lpt9 .xmp", "COM1", "COM10", "CONOUT$", "aux", "PRN", "A / B.", "...", "_demo_"} {
+		namesToCheck[n] = utils.SanitizePresetName(n)
+	}
+	filenames := write("filenames.json", pretty(namesToCheck))
 	var fixtures []fixture
-	for _, name := range strings.Split(string(names), "\x00") {
+	for _, name := range paths {
+		if strings.HasPrefix(name, v5Dir) {
+			continue
+		}
 		if !strings.Contains(name, "/testdata/") && name != "web/public/demo-preset.np3" {
 			continue
 		}

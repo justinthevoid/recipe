@@ -22,6 +22,27 @@ func CompressAndEncodeLUT(lutData []byte) (string, string, error) {
 	if err != nil {
 		return "", "", err
 	}
+	return encodeTableStream(stream)
+}
+
+// EncodeFixedLook wraps a blue-fastest sRGB cube with fixed strength 1.
+// Unlike the adjustable preview LUT, the nodes have already been quantized.
+func EncodeFixedLook(nodes [][3]uint16) (string, string, error) {
+	if len(nodes) != LUTPoints {
+		return "", "", fmt.Errorf("fixed Look requires a complete %d cube", LUTSize)
+	}
+	stream := newTableStream(LUTSize, 1, 1)
+	offset := 16
+	for i, node := range nodes {
+		for ch, axis := range [3]int{i / (LUTSize * LUTSize), i / LUTSize % LUTSize, i % LUTSize} {
+			binary.LittleEndian.PutUint16(stream[offset:], node[ch]-identityCode(axis, LUTSize))
+			offset += 2
+		}
+	}
+	return encodeTableStream(stream)
+}
+
+func encodeTableStream(stream []byte) (string, string, error) {
 	var compressed bytes.Buffer
 	if err := binary.Write(&compressed, binary.LittleEndian, uint32(len(stream))); err != nil {
 		return "", "", err
@@ -34,6 +55,11 @@ func CompressAndEncodeLUT(lutData []byte) (string, string, error) {
 	if err := writer.Close(); err != nil {
 		return "", "", fmt.Errorf("LUT compression: %w", err)
 	}
+	// Camera Raw can hang on a partial Base85 word. Complete the last
+	// word outside the zlib stream and the typed table fingerprint.
+	for compressed.Len()%4 != 0 {
+		compressed.WriteByte(0)
+	}
 	identity := md5.Sum(stream) // Adobe format identity, not a security primitive.
 	return fmt.Sprintf("%X", identity), encodeZ85ForXML(compressed.Bytes()), nil
 }
@@ -45,12 +71,7 @@ func serializeRGBTable(samples []byte, divisions int) ([]byte, error) {
 	if divisions < 2 || divisions > 32 || len(samples) != divisions*divisions*divisions*12 {
 		return nil, fmt.Errorf("RGBTable requires a complete 2..32 cube of RGB float32 samples")
 	}
-	stream := make([]byte, 16+divisions*divisions*divisions*6+28)
-	put32 := func(offset int, value uint32) { binary.LittleEndian.PutUint32(stream[offset:], value) }
-	put32(0, 1) // btt_RGBTable
-	put32(4, 1) // version
-	put32(8, 3) // dimensions
-	put32(12, uint32(divisions))
+	stream := newTableStream(divisions, 0, 2)
 	offset := 16
 	for r := 0; r < divisions; r++ {
 		for g := 0; g < divisions; g++ {
@@ -62,22 +83,35 @@ func serializeRGBTable(samples []byte, divisions int) ([]byte, error) {
 						return nil, fmt.Errorf("RGBTable sample (%d,%d,%d) channel %d is not finite SDR [0,1]", r, g, b, channel)
 					}
 					quantized := uint16(math.Floor(value*65535 + 0.5))
-					// Match the SDK's integer identity predictor, including uint16
-					// wrap for the 2-division edge case. Subtraction wraps modulo 2^16.
-					identity := uint16((coordinate*65535 + (divisions >> 1)) / (divisions - 1))
-					binary.LittleEndian.PutUint16(stream[offset:], quantized-identity)
+					binary.LittleEndian.PutUint16(stream[offset:], quantized-identityCode(coordinate, divisions))
 					offset += 2
 				}
 			}
 		}
 	}
+	return stream, nil
+}
+
+// The predictor and subtraction wrap modulo 2^16, including for two divisions.
+func identityCode(coordinate, divisions int) uint16 {
+	return uint16((coordinate*65535 + (divisions >> 1)) / (divisions - 1))
+}
+
+func newTableStream(divisions int, minAmount, maxAmount float64) []byte {
+	stream := make([]byte, 16+divisions*divisions*divisions*6+28)
+	put32 := func(offset int, value uint32) { binary.LittleEndian.PutUint32(stream[offset:], value) }
+	put32(0, 1) // btt_RGBTable
+	put32(4, 1) // version
+	put32(8, 3) // dimensions
+	put32(12, uint32(divisions))
+	offset := len(stream) - 28
 	put32(offset, 0)   // sRGB primaries
 	put32(offset+4, 1) // sRGB transfer function for the sampled RGB domain
 	put32(offset+8, 0) // clip gamut: samples are explicitly SDR [0,1]
-	binary.LittleEndian.PutUint64(stream[offset+12:], math.Float64bits(0))
-	binary.LittleEndian.PutUint64(stream[offset+20:], math.Float64bits(2))
+	binary.LittleEndian.PutUint64(stream[offset+12:], math.Float64bits(minAmount))
+	binary.LittleEndian.PutUint64(stream[offset+20:], math.Float64bits(maxAmount))
 	// Zero flags are omitted, as in the SDK's canonical PutStream output.
-	return stream, nil
+	return stream
 }
 
 func encodeZ85ForXML(data []byte) string {

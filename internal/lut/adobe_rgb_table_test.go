@@ -137,7 +137,11 @@ func TestAdobeEnvelopeFingerprintAndRejectMalformed(t *testing.T) {
 		t.Fatal(err)
 	}
 	binaryEnvelope := decodeTableText(t, text)
-	reader, err := zlib.NewReader(bytes.NewReader(binaryEnvelope[4:]))
+	if len(text)%5 != 0 || len(binaryEnvelope)%4 != 0 {
+		t.Fatal("RGBTable envelope ends with a partial Base85 word")
+	}
+	compressed := bytes.NewReader(binaryEnvelope[4:])
+	reader, err := zlib.NewReader(compressed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +149,9 @@ func TestAdobeEnvelopeFingerprintAndRejectMalformed(t *testing.T) {
 	_ = reader.Close()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if n := compressed.Len(); n > 3 || !bytes.Equal(binaryEnvelope[len(binaryEnvelope)-n:], make([]byte, n)) {
+		t.Fatal("invalid padding after RGBTable zlib checksum")
 	}
 	if len(stream) != int(binary.LittleEndian.Uint32(binaryEnvelope)) {
 		t.Fatal("size header")

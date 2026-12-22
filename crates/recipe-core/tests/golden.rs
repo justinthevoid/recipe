@@ -75,6 +75,47 @@ struct Manifest {
 fn manifest() -> Manifest {
     serde_json::from_slice(&read("testdata/golden/manifest.json")).unwrap()
 }
+#[test]
+fn forward_v5() {
+    let cases: Vec<Case> = serde_json::from_slice(&read("testdata/golden/v5.json")).unwrap();
+    assert_eq!(cases.len(), 30);
+    for case in cases {
+        let data = case.input.checked();
+        for engine in ["", "default", "v5"] {
+            let out = convert_with_options(
+                &data,
+                Format::Np3,
+                Format::Xmp,
+                ConvertOptions {
+                    engine,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            if engine == "v5" {
+                let packet = std::str::from_utf8(&out).unwrap();
+                let (_, table) = packet.split_once(" crs:Table_").unwrap();
+                let (_, value) = table.split_once("=\"").unwrap();
+                let (raw, _) = value.split_once('"').unwrap();
+                assert_eq!(
+                    raw.len() % 5,
+                    0,
+                    "partial Base85 word in {}",
+                    case.input.path
+                );
+                assert!(!raw.contains("&#"), "escaped Base85 in {}", case.input.path);
+            }
+            let key = if engine.is_empty() { "default" } else { engine };
+            assert_eq!(
+                format!("{:x}", Sha256::digest(out)),
+                *case.variants[key].sha256.as_ref().unwrap(),
+                "{} {engine}",
+                case.input.path
+            );
+        }
+    }
+}
+
 fn cases() -> Vec<Case> {
     manifest().fixtures
 }

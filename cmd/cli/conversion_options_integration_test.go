@@ -58,6 +58,28 @@ func TestConversionOptionsCLI(t *testing.T) {
 		})
 	}
 
+	t.Run("v5 forward only", func(t *testing.T) {
+		path := filepath.Join("..", "..", "internal", "converter", "testdata", "v5", "mixed-curve.np3")
+		dest := filepath.Join(t.TempDir(), "result.xmp")
+		cmd := exec.Command(exe, "convert", path, "--to", "xmp", "--engine", "v5", "--output", dest, "--json")
+		stdout, err := cmd.Output()
+		var result ConversionResult
+		if err != nil || json.Unmarshal(stdout, &result) != nil || !result.Success {
+			t.Fatalf("v5 CLI: %v %s", err, stdout)
+		}
+		packet, err := os.ReadFile(dest)
+		if err != nil || !bytes.Contains(packet, []byte("crs:Table_")) {
+			t.Fatalf("missing v5 Look: %v", err)
+		}
+		bad := filepath.Join(t.TempDir(), "bad.np3")
+		if err := exec.Command(exe, "convert", dest, "--to", "np3", "--engine", "v5", "--output", bad).Run(); err == nil {
+			t.Fatal("accepted v5 reverse")
+		}
+		if _, err := os.Stat(bad); !os.IsNotExist(err) {
+			t.Fatal("wrote refused conversion")
+		}
+	})
+
 	t.Run("batch raw transfer", func(t *testing.T) {
 		dir := t.TempDir()
 		log, err := exec.Command(exe, "batch", input, "--to", "xmp", "--output-dir", dir, "--xmp-raw-stat-transfer").CombinedOutput()

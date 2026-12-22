@@ -29,7 +29,7 @@ func newPromise(executor js.Func) js.Value {
 // JavaScript signature:
 //
 //	convert(inputBytes: Uint8Array, fromFormat: string, toFormat: string,
-//	        flattenCurves?: boolean, densifyCurves?: boolean) -> Promise<Uint8Array>
+//	        flattenCurves?: boolean, densifyCurves?: boolean, engine?: string) -> Promise<Uint8Array>
 //
 // Parameters:
 //   - inputBytes: Uint8Array containing the source file data
@@ -37,6 +37,7 @@ func newPromise(executor js.Func) js.Value {
 //   - toFormat: Target format ("np3" or "xmp")
 //   - flattenCurves: optional; NP3→XMP curve → basic params
 //   - densifyCurves: optional; NP3→XMP 16-point monotonic cubic densification
+//   - engine: optional, "v5" selects the fixed-strength Flexible Color Look
 func convertWrapper(this js.Value, args []js.Value) interface{} {
 	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
 		resolve := promiseArgs[0]
@@ -62,6 +63,10 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 			}
 			if len(args) >= 5 && args[4].Type() == js.TypeBoolean {
 				opts.DensifyCurves = args[4].Bool()
+			}
+
+			if len(args) >= 6 && args[5].Type() == js.TypeString {
+				opts.Engine = args[5].String()
 			}
 
 			outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, opts)
@@ -239,41 +244,41 @@ func extractXMPParameters(data []byte) (map[string]interface{}, error) {
 	return params, nil
 }
 
-// generate exposes the np3.Generate function to JavaScript.
-func generateWrapper(this js.Value, args []js.Value) interface{} {
-	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
-		resolve := promiseArgs[0]
-		reject := promiseArgs[1]
-
-		go func() {
-			if len(args) < 1 {
-				reject.Invoke("generate requires 1 argument: recipeJSON")
-				return
-			}
-
-			recipeJSON := args[0].String()
-
-			var recipe models.UniversalRecipe
-			if err := json.Unmarshal([]byte(recipeJSON), &recipe); err != nil {
-				reject.Invoke(fmt.Sprintf("JSON decode failed: %v", err))
-				return
-			}
-
-			outputBytes, err := np3.Generate(&recipe)
-			if err != nil {
-				reject.Invoke(fmt.Sprintf("NP3 generation failed: %v", err))
-				return
-			}
-
-			outputJS := js.Global().Get("Uint8Array").New(len(outputBytes))
-			js.CopyBytesToJS(outputJS, outputBytes)
-			resolve.Invoke(outputJS)
-		}()
-
-		return nil
+// The Promise constructor invokes its executor synchronously. Release that
+// callback after construction even when the conversion itself is still running.
+func byteGenerator(signature string, generate func(js.Value) ([]byte, error)) js.Func {
+	return js.FuncOf(func(_ js.Value, args []js.Value) interface{} {
+		handler := js.FuncOf(func(_ js.Value, callbacks []js.Value) interface{} {
+			resolve, reject := callbacks[0], callbacks[1]
+			go func() {
+				if len(args) < 1 {
+					reject.Invoke(signature)
+					return
+				}
+				output, err := generate(args[0])
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				result := js.Global().Get("Uint8Array").New(len(output))
+				js.CopyBytesToJS(result, output)
+				resolve.Invoke(result)
+			}()
+			return nil
+		})
+		defer handler.Release()
+		return js.Global().Get("Promise").New(handler)
 	})
+}
 
-	return newPromise(handler)
+func recipeGenerator(name string, generate func(*models.UniversalRecipe) ([]byte, error)) js.Func {
+	return byteGenerator(name+" requires 1 argument: recipeJSON", func(input js.Value) ([]byte, error) {
+		var recipe models.UniversalRecipe
+		if err := json.Unmarshal([]byte(input.String()), &recipe); err != nil {
+			return nil, fmt.Errorf("JSON decode failed: %w", err)
+		}
+		return generate(&recipe)
+	})
 }
 
 // extractFullRecipe exposes full recipe extraction to JavaScript.
@@ -413,14 +418,29 @@ func main() {
 	js.Global().Set("extractParameters", js.FuncOf(extractParametersWrapper))
 	js.Global().Set("extractFullRecipe", js.FuncOf(extractFullRecipeWrapper))
 	js.Global().Set("inspect", js.FuncOf(inspectWrapper))
-	js.Global().Set("generate", js.FuncOf(generateWrapper))
+	js.Global().Set("generate", recipeGenerator("generate", func(r *models.UniversalRecipe) ([]byte, error) {
+		bytes, err := np3.Generate(r)
+		if err != nil {
+			return nil, fmt.Errorf("NP3 generation failed: %w", err)
+		}
+		return bytes, nil
+	}))
+	js.Global().Set("generateV5", recipeGenerator("generateV5", converter.GenerateV5))
+	js.Global().Set("generateV5FromCanonicalXMP", byteGenerator("generateV5FromCanonicalXMP requires 1 argument: inputBytes", func(input js.Value) ([]byte, error) {
+		if !input.InstanceOf(js.Global().Get("Uint8Array")) {
+			return nil, fmt.Errorf("generateV5FromCanonicalXMP requires Uint8Array")
+		}
+		data := make([]byte, input.Length())
+		js.CopyBytesToGo(data, input)
+		return converter.GenerateV5FromCanonicalXMP(data)
+	}))
 	js.Global().Set("generateLUT", js.FuncOf(generateLUTWrapper))
 	js.Global().Set("getVersion", js.FuncOf(getVersionWrapper))
 
 	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("wasmReady"))
 
 	println("Recipe WASM module loaded successfully")
-	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), inspect(), generate(), generateLUT(), getVersion()")
+	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), inspect(), generate(), generateV5(), generateV5FromCanonicalXMP(), generateLUT(), getVersion()")
 
 	<-c
 }
