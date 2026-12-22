@@ -3,7 +3,6 @@ package xmp
 import (
 	"encoding/xml"
 	"fmt"
-	"math"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -18,17 +17,16 @@ type PredictorInput struct {
 }
 
 func ParsePredictor(data []byte) (*PredictorInput, error) {
+	s, err := parseSettings(data, ParseOptions{})
+	if err != nil {
+		return nil, err
+	}
+	// Count only direct RDF children. A mask may have its own nested description.
 	var packet struct {
 		XMLName xml.Name `xml:"adobe:ns:meta/ xmpmeta"`
 		RDF     []struct {
-			Resources []struct {
-				Description
-				Lens string `xml:"http://ns.adobe.com/camera-raw-settings/1.0/ VignetteAmount,attr"`
-			} `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# Description"`
+			Resources []struct{} `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# Description"`
 		} `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"`
-	}
-	if err := validateXMLStructure(data); err != nil {
-		return nil, err
 	}
 	if err := xml.Unmarshal(data, &packet); err != nil {
 		return nil, err
@@ -36,20 +34,16 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 	if len(packet.RDF) != 1 || len(packet.RDF[0].Resources) != 1 {
 		return nil, fmt.Errorf("reverse model requires one global RDF Description")
 	}
-	resource := packet.RDF[0].Resources[0]
-	d := &resource.Description
+	d := &s.Description
 	recipe, err := recipeFromDescription(d, ParseOptions{}, true)
 	if err != nil {
 		return nil, err
-	}
-	if math.IsNaN(recipe.Exposure) {
-		return nil, fmt.Errorf("nonfinite exposure")
 	}
 	in := &PredictorInput{UniversalRecipe: recipe}
 	if err := parseBoundedFields(
 		boundedField{"Temperature", d.Temperature, &in.Kelvin, 0, 50000},
 		boundedField{"Tint", d.Tint, &in.AbsoluteTint, -150, 150},
-		boundedField{"VignetteAmount", resource.Lens, &in.LensVignette, -100, 100},
+		boundedField{"VignetteAmount", s.lensVignette, &in.LensVignette, -100, 100},
 		boundedField{"ColorGradeBlending", d.ColorGradeBlending, &in.Blending, 0, 100},
 	); err != nil {
 		return nil, err

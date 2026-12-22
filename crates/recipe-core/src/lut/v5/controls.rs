@@ -3,12 +3,12 @@ use crate::models::{ColorAdjustment, ColorGrading, UniversalRecipe};
 use std::{f64::consts::PI, sync::LazyLock};
 
 pub(super) struct Controls {
-    pub blender: [[[i32; 4]; 32]; 16],
+    pub blender: [[[i64; 4]; 32]; 16],
     pub projection: [[f64; 2]; 32],
     pub coupling: [[f64; 2]; 32],
-    pub grade_steps: [[i32; 360]; 3],
+    pub grade_steps: [[i64; 360]; 3],
     pub taper: [f64; 65],
-    pub tone: [[[i32; 2]; 2]; 257],
+    pub tone: [[[i64; 2]; 2]; 257],
     pub contrast: [f64; 257],
 }
 
@@ -31,10 +31,10 @@ pub(super) struct Settings {
 
 // Fixed-point control responses round ties outwards. Other signed divisions
 // truncate towards zero, including the dark end of the master curve.
-fn rounded(n: i32, d: i32) -> i32 {
+fn rounded(n: i64, d: i64) -> i64 {
     (n + n.signum() * (d / 2)) / d
 }
-fn sign(n: i32) -> usize {
+fn sign(n: i64) -> usize {
     usize::from(n >= 0)
 }
 fn interpolate(row: &[f64; 257], i: usize) -> f64 {
@@ -54,9 +54,9 @@ impl Settings {
             })
         });
         let sat = if r.saturation > 0 {
-            f64::from(rounded(1536 * r.saturation, 100)) * 0.46 / 614.
+            ((rounded(1536 * r.saturation, 100)) as f64) * 0.46 / 614.
         } else {
-            f64::from(rounded(1024 * r.saturation, 100)) * 0.384 / 410.
+            ((rounded(1024 * r.saturation, 100)) as f64) * 0.384 / 410.
         };
         let mut s = Self {
             active: sat != 0.,
@@ -77,7 +77,7 @@ impl Settings {
         if let Some(samples) = samples {
             s.stored_curve(samples)?;
         } else {
-            s.contrast = f64::from(r.contrast) / 100.;
+            s.contrast = (r.contrast as f64) / 100.;
             s.active |= s.contrast != 0.;
             if [r.highlights, r.shadows, r.whites, r.blacks] != [0; 4] {
                 s.master_curve(r);
@@ -95,7 +95,7 @@ impl Settings {
         for (i, band) in self.bank.iter_mut().enumerate() {
             let (mut h, mut sat, mut lum) = (0, 0, [0; 2]);
             for (j, c) in colors.iter().enumerate() {
-                let row = |v: i32, k: usize| {
+                let row = |v: i64, k: usize| {
                     rounded(v.abs() * CONTROLS.blender[2 * j + sign(v)][i][k], 100)
                 };
                 h += row(c.hue, 0);
@@ -104,15 +104,15 @@ impl Settings {
                 for (k, l) in lum.iter_mut().enumerate() {
                     *l += row(c.luminance, k + 2);
                     if c.saturation > 0 {
-                        *l += (f64::from(ds) * CONTROLS.coupling[i][k]).round() as i32;
+                        *l += ((ds as f64) * CONTROLS.coupling[i][k]).round() as i64;
                     }
                 }
             }
             let p = CONTROLS.projection[i];
             *band = [
-                f64::from(h) * (PI / 4096.),
-                f64::from(sat) / 1024.,
-                p[0] * f64::from(lum[0]) + p[1] * f64::from(lum[1]),
+                (h as f64) * (PI / 4096.),
+                (sat as f64) / 1024.,
+                p[0] * (lum[0] as f64) + p[1] * (lum[1] as f64),
             ];
             self.active |= *band != [0.; 3];
         }
@@ -132,15 +132,15 @@ impl Settings {
         for (row, z) in seed.iter_mut().zip([g.shadows, g.midtone, g.highlights]) {
             row[0] = rounded(z.brightness * 4160, 100);
             for (v, steps) in row[1..].iter_mut().zip(&CONTROLS.grade_steps) {
-                let response: i32 = steps[..=z.hue.min(359) as usize].iter().sum();
+                let response: i64 = steps[..=z.hue.min(359) as usize].iter().sum();
                 *v = rounded(response * z.chroma, 100);
             }
         }
         let width = 168 + rounded(288 * g.blending, 100);
-        let ramp = |v: i32| (512 * v.clamp(0, width) / width + 1) / 2;
+        let ramp = |v: i64| (512 * v.clamp(0, width) / width + 1) / 2;
         let mut neutral = true;
         for (index, grade) in self.grade.iter_mut().enumerate() {
-            let i = index as i32;
+            let i = index as i64;
             let t = 16 * i - rounded(-384 * g.balance, 100);
             let weights = [
                 256 - ramp(t - 220),
@@ -155,11 +155,11 @@ impl Settings {
             }
             for (k, v) in grade.iter_mut().enumerate() {
                 let y = (64 * i
-                    + rounded(i32::from(acc[0] as i16), 16)
-                    + (CONTROLS.taper[index] * f64::from(acc[k + 1] as i16)).round() as i32)
+                    + rounded(i64::from(acc[0] as i16), 16)
+                    + (CONTROLS.taper[index] * f64::from(acc[k + 1] as i16)).round() as i64)
                     .clamp(0, 4095);
                 neutral &= y == (i * 64).min(4095);
-                *v = f64::from(y - i * 64) / 4096.;
+                *v = ((y - i * 64) as f64) / 4096.;
             }
         }
         // Only a neutral bank has an exact white endpoint.
@@ -187,7 +187,7 @@ impl Settings {
         let m = k - 432 * l;
         let n = 262144 - 65536 * l - 256 * m;
         let row = from_fn(|index| {
-            let i = index as i32;
+            let i = index as i64;
             let p = CONTROLS.tone[index];
             let delta = rounded(h.abs() * p[0][sign(h)] + sh.abs() * p[1][sign(sh)], 120);
             let value = if black > 0 && i <= 31 {
@@ -197,7 +197,7 @@ impl Settings {
             } else {
                 (t + k * i) / 64
             };
-            f64::from((value + delta).clamp(0, 4095)) / 4096.
+            (((value + delta).clamp(0, 4095)) as f64) / 4096.
         });
         self.master = from_fn(|i| interpolate(&row, i) - i as f64 / N as f64);
     }

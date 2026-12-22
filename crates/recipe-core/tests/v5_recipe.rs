@@ -62,7 +62,7 @@ fn compact_recipe_quantizes_detail_and_escapes_names() {
 
 #[test]
 fn reject_grading_before_encoding() {
-    for n in [101, 516222, i32::MAX] {
+    for n in [101, 516222, i32::MAX as i64, i64::MAX, i64::MIN] {
         let mut r = UniversalRecipe::default();
         r.color_grading.get_or_insert_default().shadows.brightness = n;
         assert_eq!(

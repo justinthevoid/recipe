@@ -855,11 +855,13 @@ func flattenCurvesToBasicParams(recipe *models.UniversalRecipe) {
 
 	} else if recipe.ToneCurveShadows != 0 || recipe.ToneCurveDarks != 0 ||
 		recipe.ToneCurveLights != 0 || recipe.ToneCurveHighlights != 0 {
-		// Map parametric zone values to basic params
-		s := recipe.ToneCurveShadows
-		d := recipe.ToneCurveDarks
-		l := recipe.ToneCurveLights
-		h := recipe.ToneCurveHighlights
+		// Map parametric zone values to basic params, limited so that adding
+		// absurd ones cannot overflow.
+		limit := func(v int) int { return clampInt(v, -1<<30, 1<<30) }
+		s := limit(recipe.ToneCurveShadows)
+		d := limit(recipe.ToneCurveDarks)
+		l := limit(recipe.ToneCurveLights)
+		h := limit(recipe.ToneCurveHighlights)
 
 		recipe.Blacks = clampInt(recipe.Blacks+s, -100, 100)
 		recipe.Shadows = clampInt(recipe.Shadows+(s+d)/2, -100, 100)

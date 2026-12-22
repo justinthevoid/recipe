@@ -1,27 +1,152 @@
-use super::{CRS, META, RDF, validate};
+use super::{CRS, META, RDF};
 use crate::models::{
     COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
     UniversalRecipe,
 };
 use roxmltree::{Document, Node};
+use std::{borrow::Cow, collections::BTreeMap};
 
-fn child<'a, 'b>(node: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
-    node.children().find(|n| n.has_tag_name(name))
+/// RDF containers directly inside an element.
+fn children<'a, 'b>(node: Node<'a, 'b>, name: &str) -> impl Iterator<Item = Node<'a, 'b>> {
+    node.children().filter(move |n| n.has_tag_name((RDF, name)))
 }
-fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> {
-    let Some(seq) = child(desc, name).and_then(|c| child(c, "Seq")) else {
+
+/// The element that holds the value of a property, or the value itself when it is
+/// an attribute. RDF can add notes to a value, which then moves into a single
+/// rdf:value beside them.
+fn unqualified<'a, 'b: 'a>(node: Node<'a, 'b>) -> Result<Node<'a, 'b>, &'a str> {
+    let blank = |n: Node<'_, '_>| own_text(n).trim().is_empty();
+    let mut inside = node.children().filter(Node::is_element);
+    let holder = match (
+        node.attribute((RDF, "parseType")).unwrap_or_default(),
+        inside.next(),
+        inside.next(),
+    ) {
+        ("Resource", ..) | ("", None, _) => node,
+        ("", Some(only), None) if only.has_tag_name((RDF, "Description")) => only,
+        _ => return Ok(node),
+    };
+    if !blank(node) || !blank(holder) {
+        return Ok(node);
+    }
+    let mut elements = children(holder, "value");
+    match (
+        holder.attribute((RDF, "value")),
+        elements.next(),
+        elements.next(),
+    ) {
+        (Some(value), None, None) => Err(value),
+        (None, Some(value), None) => unqualified(value),
+        _ => Ok(node),
+    }
+}
+
+/// The text of a property.
+fn text(node: Node<'_, '_>) -> String {
+    unqualified(node).map_or_else(str::to_owned, own_text)
+}
+
+/// The last RDF container of one kind that a property holds.
+fn container<'a, 'b: 'a>(node: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
+    children(unqualified(node).ok()?, name).last()
+}
+
+/// All text directly inside an element. A comment splits it into several nodes.
+fn own_text(node: Node<'_, '_>) -> String {
+    node.children()
+        .filter(Node::is_text)
+        .filter_map(|n| n.text())
+        .collect()
+}
+
+/// The x-default text of a language list. Without one, keep the last entry.
+fn preferred_text(alt: Node<'_, '_>) -> String {
+    let default = children(alt, "li")
+        .filter(|li| {
+            li.attribute(("http://www.w3.org/XML/1998/namespace", "lang"))
+                .is_some_and(|lang| lang.eq_ignore_ascii_case("x-default"))
+        })
+        .map(text)
+        .find(|text| !text.trim().is_empty());
+    default.unwrap_or_else(|| children(alt, "li").last().map(text).unwrap_or_default())
+}
+
+/// Camera Raw settings merged from every rdf:Description. RDF lets a setting be
+/// an attribute or an element, under any prefix bound to the Camera Raw
+/// namespace. The last value of a setting wins.
+#[derive(Default)]
+struct Settings<'a, 'b> {
+    values: BTreeMap<&'a str, Cow<'a, str>>,
+    curves: BTreeMap<&'a str, Node<'a, 'b>>,
+    name: String,
+    description: String,
+}
+impl<'a, 'b: 'a> Settings<'a, 'b> {
+    fn add(&mut self, desc: Node<'a, 'b>) {
+        for a in desc.attributes().filter(|a| a.namespace() == Some(CRS)) {
+            match a.name() {
+                "Name" | "Description" => self.set_text(a.name(), fold(a.value())),
+                name => {
+                    self.values.insert(name, a.value().into());
+                }
+            }
+        }
+        for n in desc.children() {
+            let tag = n.tag_name();
+            if tag.namespace() != Some(CRS) {
+                continue;
+            }
+            let name = tag.name();
+            if name.starts_with("ToneCurvePV2012") {
+                if let Some(seq) = container(n, "Seq") {
+                    self.curves.insert(name, seq);
+                }
+            } else if matches!(name, "Name" | "Description") {
+                let value = match container(n, "Alt") {
+                    Some(alt) => preferred_text(alt),
+                    None if name == "Name" => fold(&text(n)),
+                    None => text(n).trim().to_owned(),
+                };
+                self.set_text(name, value);
+            } else {
+                self.values.insert(name, text(n).trim().to_owned().into());
+            }
+        }
+    }
+    fn get(&self, key: &str) -> &str {
+        self.values.get(key).map_or("", |v| v)
+    }
+    /// An empty name or description does not replace an earlier one.
+    fn set_text(&mut self, field: &str, value: String) {
+        if value.trim().is_empty() {
+            return;
+        }
+        if field == "Name" {
+            self.name = value.trim().to_owned();
+        } else {
+            self.description = value;
+        }
+    }
+}
+
+/// Fold tabs and line breaks to spaces, matching Go for literal and escaped forms.
+fn fold(text: &str) -> String {
+    text.replace(['\t', '\n', '\r'], " ").trim().to_owned()
+}
+
+fn curve(settings: &Settings<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> {
+    let Some(seq) = settings.curves.get(name) else {
         return Ok(vec![]);
     };
-    seq.children()
-        .filter(|n| n.has_tag_name("li"))
+    children(*seq, "li")
         .enumerate()
         .map(|(i,li)| {
-            let text=li.text().unwrap_or_default();
+            let text=text(li);
             let prefix=format!("parse xmp ({name}): ");
             let (x,y)=text.split_once(',').filter(|(_,y)|!y.contains(',')).ok_or_else(||format!("{prefix}invalid tone curve point format at index {i}: expected 'input, output', got '{text}'"))?;
             let parse=|s:&str,kind:&str|{
                 let s=s.trim();
-                let n=s.parse::<i32>().map_err(|_|format!("{prefix}invalid tone curve {kind} value at index {i}: strconv.Atoi: parsing {s:?}: invalid syntax"))?;
+                let n=atoi(s).map_err(|e|format!("{prefix}invalid tone curve {kind} value at index {i}: {e}"))?;
                 if !(0..=255).contains(&n){return Err(format!("{prefix}tone curve {kind} out of range at index {i}: {n} (must be 0-255)"))}
                 Ok(n)
             };
@@ -33,7 +158,111 @@ fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> 
         .collect()
 }
 
-/// Parse Lightroom CRS attributes and PV2012 sequences from an XMP packet.
+/// Explicit canonical grading accepts one preset description, and one plain,
+/// nonempty value per setting, as an attribute or an element.
+fn check_canonical(doc: &Document<'_>) -> Result<(), String> {
+    let mut descriptions = doc.descendants().filter(|n| n.has_tag_name("Description"));
+    let owner = match (descriptions.next(), descriptions.next()) {
+        (Some(only), None) => {
+            let rdf = only.parent().filter(|p| p.has_tag_name((RDF, "RDF")));
+            let root = rdf.and_then(|rdf| rdf.parent());
+            (only.has_tag_name((RDF, "Description"))
+                && root == Some(doc.root_element())
+                && doc.root_element().has_tag_name((META, "xmpmeta")))
+            .then_some(only)
+        }
+        _ => None,
+    }
+    .ok_or("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container")?;
+    let attributes = owner.attributes().map(|a| {
+        let valid = a.namespace() == Some(CRS) && !a.value().is_empty();
+        (a.name(), valid)
+    });
+    let elements = owner
+        .children()
+        .filter(|n| n.tag_name().namespace() == Some(CRS))
+        .map(|n| {
+            let plain = !n.children().any(|child| child.is_element());
+            (n.tag_name().name(), plain && !text(n).trim().is_empty())
+        });
+    let mut seen = vec![];
+    for (name, valid) in attributes.chain(elements) {
+        if !CANONICAL.contains(&name) {
+            continue;
+        }
+        if !valid || seen.contains(&name) {
+            return Err(format!(
+                "parse xmp ({name}): canonical grading attributes must be nonempty, unique and in the Camera Raw namespace"
+            ));
+        }
+        seen.push(name);
+    }
+    Ok(())
+}
+const CANONICAL: [&str; 9] = [
+    "SplitToningHighlightHue",
+    "ColorGradeHighlightHue",
+    "SplitToningHighlightSaturation",
+    "ColorGradeHighlightSat",
+    "SplitToningShadowHue",
+    "ColorGradeShadowHue",
+    "SplitToningShadowSaturation",
+    "ColorGradeShadowSat",
+    "SplitToningBalance",
+];
+
+/// Resources that properties point at or describe.
+fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
+    rdf.flat_map(|rdf| rdf.children())
+        .flat_map(|top| top.children())
+        .flat_map(|property| property.descendants())
+        .flat_map(|n| n.attributes())
+        .filter(|a| a.namespace() == Some(RDF))
+        .filter_map(|a| match a.name() {
+            "resource" | "about" => Some(a.value().to_owned()),
+            "ID" => Some(format!("#{}", a.value())),
+            "nodeID" => Some(format!("_:{}", a.value())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether a block holds the value of some property, such as the settings
+/// inside a look, and not the preset's own settings. An empty rdf:about is the
+/// file itself.
+fn is_shared(block: Node<'_, '_>, described: &[String]) -> bool {
+    let names = [("about", ""), ("ID", "#"), ("nodeID", "_:")];
+    names.into_iter().any(|(kind, prefix)| {
+        let id = block
+            .attribute((RDF, kind))
+            .map(|id| format!("{prefix}{id}"));
+        id.is_some_and(|id| !id.is_empty() && described.contains(&id))
+    })
+}
+
+/// No writer comes near this. Some of the code here and in Go is recursive.
+const MAX_DEPTH: usize = 256;
+
+fn nested_too_deeply(doc: &Document<'_>) -> bool {
+    doc.descendants()
+        .filter(Node::is_element)
+        // The document itself is one of the ancestors.
+        .any(|n| n.first_element_child().is_none() && n.ancestors().nth(MAX_DEPTH + 1).is_some())
+}
+
+/// Read a whole number like Go's strconv.Atoi.
+fn atoi(s: &str) -> Result<i64, String> {
+    use std::num::IntErrorKind::{NegOverflow, PosOverflow};
+    s.parse::<i64>().map_err(|e| {
+        let reason = match e.kind() {
+            PosOverflow | NegOverflow => "value out of range",
+            _ => "invalid syntax",
+        };
+        format!("strconv.Atoi: parsing {s:?}: {reason}")
+    })
+}
+
+/// Parse Lightroom CRS settings and PV2012 sequences from an XMP packet.
 pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
     parse_with_options(input, false)
 }
@@ -41,15 +270,15 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     packet(input, canonical, None)
 }
 
-// Additional global attributes needed before ordinary WB and blend defaults.
-pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, [i32; 7]), String> {
+// Additional global settings needed before ordinary WB and blend defaults.
+pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, [i64; 7]), String> {
     let mut extra = [0; 7];
     Ok((packet(input, false, Some(&mut extra))?, extra))
 }
 fn packet(
     input: &[u8],
     canonical: bool,
-    extra: Option<&mut [i32; 7]>,
+    extra: Option<&mut [i64; 7]>,
 ) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
     if !xml.contains('<') || !xml.contains('>') {
@@ -68,78 +297,59 @@ fn packet(
         }
     }
     let doc = Document::parse(xml).map_err(|e| e.to_string())?;
+    if nested_too_deeply(&doc) {
+        return Err(format!(
+            "parse xmp: elements are nested more than {MAX_DEPTH} levels deep"
+        ));
+    }
     let root = doc.root_element();
     if !root.has_tag_name("xmpmeta") {
         return Err("missing xmpmeta".into());
     }
-    let desc = child(root, "RDF")
-        .and_then(|rdf| child(rdf, "Description"))
-        .ok_or("missing rdf:Description")?;
-    // encoding/xml matches attributes by local name, including legacy unprefixed fields.
-    let attr = |key: &str| {
-        desc.attributes()
-            .find(|a| a.name() == key)
-            .map_or("", |a| a.value())
-    };
-    let integer = |key: &str, value: &str| {
-        match value {
-        "" => Ok(0),
-        s => s.parse::<i32>().map_err(|_| format!("parse xmp ({key}): invalid value {s:?}: strconv.Atoi: parsing {s:?}: invalid syntax")),
+    if canonical {
+        check_canonical(&doc)?;
     }
-    };
-    let int = |key: &str| integer(key, attr(key));
-    let predictor = extra.is_some();
-    if predictor
+    let mut blocks = children(root, "RDF")
+        .flat_map(|rdf| children(rdf, "Description"))
+        .peekable();
+    blocks.peek().ok_or("parse xmp: missing rdf:Description")?;
+    if extra.is_some()
         && (!root.has_tag_name((META, "xmpmeta"))
-            || !desc.has_tag_name((RDF, "Description"))
-            || !desc.parent().is_some_and(|n| {
-                n.has_tag_name((RDF, "RDF"))
-                    && n.children()
-                        .filter(|c| c.has_tag_name((RDF, "Description")))
-                        .count()
-                        == 1
-            })
-            || root
-                .children()
-                .filter(|c| c.has_tag_name((RDF, "RDF")))
+            || children(root, "RDF").count() != 1
+            || children(root, "RDF")
+                .flat_map(|rdf| children(rdf, "Description"))
                 .count()
                 != 1)
     {
         return Err("reverse model requires one global RDF Description".into());
     }
-    let float = |key: &str| {
-        match attr(key) {
-        "" => Ok(0.),
-        s => s.parse::<f64>().map_err(|_| format!("parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax")),
+    let described = described(children(root, "RDF"));
+    let mut settings = Settings::default();
+    for block in blocks.filter(|block| !is_shared(*block, &described)) {
+        settings.add(block);
     }
+    let attr = |key: &str| settings.get(key);
+    let integer = |key: &str, value: &str| match value {
+        "" => Ok(0),
+        s => atoi(s).map_err(|e| format!("parse xmp ({key}): invalid value {s:?}: {e}")),
     };
-    let name = child(desc, "Name")
-        .and_then(|n| child(n, "Alt"))
-        .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
-        .and_then(|n| n.text())
-        .map(str::trim)
-        .filter(|n| !n.is_empty())
-        // Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
-        .map(str::to_owned)
-        // Tabs and line breaks fold to spaces, matching Go for literal and escaped forms.
-        .unwrap_or_else(|| {
-            desc.attribute((CRS, "Name"))
-                .unwrap_or("")
-                .replace(['\t', '\n', '\r'], " ")
-                .trim()
-                .to_owned()
-        });
+    let int = |key: &str| integer(key, attr(key));
+    let float = |key: &str| match attr(key) {
+        "" => Ok(0.),
+        s => match s.parse::<f64>() {
+            Ok(n) if n.is_finite() => Ok(n),
+            Ok(_) => Err(format!(
+                "parse xmp ({key}): invalid value {s:?}: not a finite number"
+            )),
+            Err(_) => Err(format!(
+                "parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax"
+            )),
+        },
+    };
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
-        name,
-        description: desc
-            .children()
-            .find(|n| n.has_tag_name((CRS, "Description")))
-            .and_then(|n| child(n, "Alt"))
-            .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
-            .and_then(|n| n.text())
-            .unwrap_or_default()
-            .to_owned(),
+        name: settings.name.clone(),
+        description: settings.description.clone(),
         exposure: float("Exposure2012")?,
         sharpness_radius: float("SharpenRadius")?,
         contrast: int("Contrast2012")?,
@@ -186,10 +396,10 @@ fn packet(
             blue_hue: int("BlueHue")?,
             blue_saturation: int("BlueSaturation")?,
         },
-        point_curve: curve(desc, "ToneCurvePV2012")?,
-        point_curve_red: curve(desc, "ToneCurvePV2012Red")?,
-        point_curve_green: curve(desc, "ToneCurvePV2012Green")?,
-        point_curve_blue: curve(desc, "ToneCurvePV2012Blue")?,
+        point_curve: curve(&settings, "ToneCurvePV2012")?,
+        point_curve_red: curve(&settings, "ToneCurvePV2012Red")?,
+        point_curve_green: curve(&settings, "ToneCurvePV2012Green")?,
+        point_curve_blue: curve(&settings, "ToneCurvePV2012Blue")?,
         ..Default::default()
     };
     int("ShadowTint")?;
@@ -257,18 +467,30 @@ fn packet(
         }
         r.xmp_point_curve_refine_saturation = Some(value)
     }
-    if canonical {
-        if !root.has_tag_name((META, "xmpmeta"))
-            || !desc.has_tag_name((RDF, "Description"))
-            || !desc.parent().is_some_and(|n| n.has_tag_name((RDF, "RDF")))
-            || doc
-                .descendants()
-                .filter(|n| n.has_tag_name("Description"))
-                .count()
-                != 1
-        {
-            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
+    super::validate_settings(&r)?;
+    let bounded = |key: &str, lo, hi| {
+        let n = int(key)?;
+        if !(lo..=hi).contains(&n) {
+            return Err(format!("invalid {key}"));
         }
+        Ok(n)
+    };
+    let global = || -> Result<_, String> {
+        Ok([
+            bounded("ColorGradeGlobalHue", 0, 360)?,
+            bounded("ColorGradeGlobalSat", 0, 100)?,
+            bounded("ColorGradeGlobalLum", -100, 100)?,
+        ])
+    };
+    // Check raw wheels before SplitToning can override an alias.
+    if extra.is_some()
+        && let Some(g) = r.color_grading
+    {
+        g.validate_for_lut()
+            .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
+    }
+    if canonical {
+        global()?;
         // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
@@ -276,14 +498,6 @@ fn packet(
             ("SplitToningShadowHue", "ColorGradeShadowHue"),
             ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
-            for a in desc
-                .attributes()
-                .filter(|a| a.name() == field || a.name() == alias)
-            {
-                if a.namespace() != Some(CRS) || a.value().is_empty() {
-                    return Err("invalid grading attribute".into());
-                }
-            }
             if attr(field).is_empty() {
                 return Err(format!(
                     "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
@@ -297,45 +511,6 @@ fn packet(
                     ));
                 }
             }
-        }
-        if desc.attributes().any(|a| {
-            a.name() == "SplitToningBalance" && (a.namespace() != Some(CRS) || a.value().is_empty())
-        }) {
-            return Err("invalid grading attribute".into());
-        }
-    }
-    validate(&r)?;
-    if predictor || canonical {
-        let bounded = |key: &str, lo, hi| {
-            let n = if key == "VignetteAmount" {
-                integer(key, desc.attribute((CRS, key)).unwrap_or_default())?
-            } else {
-                int(key)?
-            };
-            if !(lo..=hi).contains(&n) {
-                return Err(format!("invalid {key}"));
-            }
-            Ok(n)
-        };
-        let global = [
-            bounded("ColorGradeGlobalHue", 0, 360)?,
-            bounded("ColorGradeGlobalSat", 0, 100)?,
-            bounded("ColorGradeGlobalLum", -100, 100)?,
-        ];
-        if let Some(extra) = extra {
-            // Check raw wheels before SplitToning can override an alias.
-            let g = r.color_grading.unwrap_or_default();
-            g.validate_for_lut()
-                .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
-            *extra = [
-                bounded("Temperature", 0, 50000)?,
-                bounded("Tint", -150, 150)?,
-                bounded("VignetteAmount", -100, 100)?,
-                g.blending,
-                global[0],
-                global[1],
-                global[2],
-            ];
         }
     }
     if r.color_grading.is_some()
@@ -391,6 +566,16 @@ fn packet(
             super::check_grading(*cg, "parse")?;
         }
         r.xmp_canonical_color_grading = true;
+    }
+    super::validate_white_balance(&r)?;
+    if let Some(extra) = extra {
+        // Keep the original absolute WB and blending, even if defaults replaced them.
+        let kelvin = bounded("Temperature", 0, 50000)?;
+        let tint = bounded("Tint", -150, 150)?;
+        let lens = bounded("VignetteAmount", -100, 100)?;
+        let blend = int("ColorGradeBlending")?;
+        let [h, s, l] = global()?;
+        *extra = [kelvin, tint, lens, blend, h, s, l];
     }
     Ok(r)
 }

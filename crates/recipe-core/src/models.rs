@@ -8,27 +8,27 @@ fn is_zero<T: Default + PartialEq>(v: &T) -> bool {
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ColorAdjustment {
-    pub hue: i32,
-    pub saturation: i32,
-    pub luminance: i32,
+    pub hue: i64,
+    pub saturation: i64,
+    pub luminance: i64,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ToneCurvePoint {
-    pub input: i32,
-    pub output: i32,
+    pub input: i64,
+    pub output: i64,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ColorGradingZone {
     #[serde(skip_serializing_if = "is_zero")]
-    pub hue: i32,
+    pub hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub chroma: i32,
+    pub chroma: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub brightness: i32,
+    pub brightness: i64,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -38,9 +38,9 @@ pub struct ColorGrading {
     pub midtone: ColorGradingZone,
     pub shadows: ColorGradingZone,
     #[serde(skip_serializing_if = "is_zero")]
-    pub blending: i32,
+    pub blending: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub balance: i32,
+    pub balance: i64,
 }
 
 impl ColorGrading {
@@ -90,17 +90,17 @@ impl ColorGrading {
 #[serde(default, rename_all = "camelCase")]
 pub struct CameraProfile {
     #[serde(skip_serializing_if = "is_zero")]
-    pub red_hue: i32,
+    pub red_hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub red_saturation: i32,
+    pub red_saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub green_hue: i32,
+    pub green_hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub green_saturation: i32,
+    pub green_saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub blue_hue: i32,
+    pub blue_hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub blue_saturation: i32,
+    pub blue_saturation: i64,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -115,43 +115,43 @@ pub struct UniversalRecipe {
     #[serde(skip_serializing_if = "is_zero")]
     pub exposure: f64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub contrast: i32,
+    pub contrast: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub highlights: i32,
+    pub highlights: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub shadows: i32,
+    pub shadows: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub whites: i32,
+    pub whites: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub blacks: i32,
+    pub blacks: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub texture: i32,
+    pub texture: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub clarity: i32,
+    pub clarity: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub dehaze: i32,
+    pub dehaze: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub vibrance: i32,
+    pub vibrance: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub saturation: i32,
+    pub saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub sharpness: i32,
+    pub sharpness: i64,
     #[serde(skip_serializing_if = "is_zero")]
     pub sharpness_radius: f64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub sharpness_detail: i32,
+    pub sharpness_detail: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub sharpness_masking: i32,
+    pub sharpness_masking: i64,
     #[serde(skip_serializing_if = "is_zero")]
     pub mid_range_sharpening: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub temperature: Option<i32>,
+    pub temperature: Option<i64>,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tint: i32,
+    pub tint: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub incremental_temperature: i32,
+    pub incremental_temperature: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub incremental_tint: i32,
+    pub incremental_tint: i64,
     pub red: ColorAdjustment,
     pub orange: ColorAdjustment,
     pub yellow: ColorAdjustment,
@@ -165,19 +165,19 @@ pub struct UniversalRecipe {
     #[serde(skip_serializing_if = "is_zero")]
     pub xmp_canonical_color_grading: bool,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_shadows: i32,
+    pub tone_curve_shadows: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_darks: i32,
+    pub tone_curve_darks: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_lights: i32,
+    pub tone_curve_lights: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_highlights: i32,
+    pub tone_curve_highlights: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_shadow_split: i32,
+    pub tone_curve_shadow_split: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_midtone_split: i32,
+    pub tone_curve_midtone_split: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub tone_curve_highlight_split: i32,
+    pub tone_curve_highlight_split: i64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub point_curve: Vec<ToneCurvePoint>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -187,34 +187,34 @@ pub struct UniversalRecipe {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub point_curve_blue: Vec<ToneCurvePoint>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub xmp_point_curve_refine_saturation: Option<i32>,
+    pub xmp_point_curve_refine_saturation: Option<i64>,
     #[serde(skip_serializing_if = "is_zero")]
-    pub split_shadow_hue: i32,
+    pub split_shadow_hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub split_shadow_saturation: i32,
+    pub split_shadow_saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub split_highlight_hue: i32,
+    pub split_highlight_hue: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub split_highlight_saturation: i32,
+    pub split_highlight_saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub split_balance: i32,
+    pub split_balance: i64,
     #[serde(skip_serializing_if = "is_zero")]
     pub camera_profile_name: String,
     pub camera_profile: CameraProfile,
     #[serde(skip_serializing_if = "is_zero")]
-    pub grain_amount: i32,
+    pub grain_amount: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub grain_size: i32,
+    pub grain_size: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub grain_roughness: i32,
+    pub grain_roughness: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub vignette_amount: i32,
+    pub vignette_amount: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub vignette_midpoint: i32,
+    pub vignette_midpoint: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub vignette_roundness: i32,
+    pub vignette_roundness: i64,
     #[serde(skip_serializing_if = "is_zero")]
-    pub vignette_feather: i32,
+    pub vignette_feather: i64,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub np3_color_data: Vec<serde_json::Map<String, serde_json::Value>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -281,7 +281,7 @@ impl UniversalRecipe {
             &mut self.magenta,
         ]
     }
-    pub(crate) fn parametric(&self) -> [i32; 4] {
+    pub(crate) fn parametric(&self) -> [i64; 4] {
         [
             self.tone_curve_shadows,
             self.tone_curve_darks,

@@ -1,5 +1,5 @@
 use super::{CRS, META, RDF, validate};
-use crate::models::{COLORS, ToneCurvePoint as Point, UniversalRecipe};
+use crate::models::{COLORS, ColorGradingZone, ToneCurvePoint as Point, UniversalRecipe};
 
 pub(super) fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -10,6 +10,11 @@ pub(super) fn escape(s: &str) -> String {
         .replace('\n', "&#xA;")
         .replace('\r', "&#xD;")
         .replace('\t', "&#x9;")
+        // XML has no way to write these. Go puts U+FFFD there too.
+        .replace(
+            |c: char| c < ' ' || matches!(c, '\u{fffe}' | '\u{ffff}'),
+            "\u{fffd}",
+        )
 }
 
 /// Serialize in the same attribute order, precision and indentation as Go.
@@ -20,7 +25,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
 #[derive(Default)]
 pub struct GenerateOptions<'a> {
     pub camera_profile_override: &'a str,
-    pub curve_refine_saturation: Option<i32>,
+    pub curve_refine_saturation: Option<i64>,
     pub auto_lateral_ca: Option<bool>,
     pub lens_profile_enable: Option<bool>,
     pub canonical_color_grading: bool,
@@ -175,7 +180,14 @@ pub(super) fn render(
     {
         for (name, z) in [
             ("Highlight", cg.highlights),
-            ("Midtone", cg.midtone),
+            (
+                "Midtone",
+                ColorGradingZone {
+                    // The parser takes any midtone hue. Lightroom does not.
+                    hue: cg.midtone.hue.clamp(0, 360),
+                    ..cg.midtone
+                },
+            ),
             ("Shadow", cg.shadows),
         ] {
             for (kind, n) in [("Hue", z.hue), ("Sat", z.chroma), ("Lum", z.brightness)] {
@@ -267,9 +279,9 @@ pub fn simplify(points: &[Point]) -> Vec<Point> {
             let (lo, hi) = (pair[0], pair[1]);
             let (a, b) = (points[lo], points[hi]);
             let (dx, dy) = (b.input - a.input, b.output - a.output);
-            let length = f64::from(dx * dx + dy * dy).sqrt();
+            let length = ((dx * dx + dy * dy) as f64).sqrt();
             for (i, p) in points.iter().enumerate().take(hi).skip(lo + 1) {
-                let d = f64::from((dy * (p.input - a.input) - dx * (p.output - a.output)).abs())
+                let d = (((dy * (p.input - a.input) - dx * (p.output - a.output)).abs()) as f64)
                     / length;
                 if d > best {
                     best = d;

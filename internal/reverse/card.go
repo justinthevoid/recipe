@@ -107,7 +107,6 @@ func (p Prediction) renderRecipe(src *models.UniversalRecipe, name string) *mode
 	// or WB from the source would change an already fitted prediction.
 	r := &models.UniversalRecipe{
 		Name: name, Description: src.Description, Sharpness: src.Sharpness, Clarity: src.Clarity,
-		GrainAmount: src.GrainAmount, GrainSize: src.GrainSize,
 		Saturation: v[0], XMPCanonicalColorGrading: true,
 		ColorGrading: &models.ColorGrading{
 			Shadows:    models.ColorGradingZone{Hue: v[25], Chroma: v[26], Brightness: v[32]},

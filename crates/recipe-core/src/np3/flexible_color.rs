@@ -40,8 +40,8 @@ pub(crate) fn inspect_flexible_color(data: &[u8]) -> Result<FlexibleColor, Strin
     } else if !super::parse::compact(data) {
         return Err("v5 requires a compact or stored-curve NCP0310 preset".into());
     }
-    let signed = |i: usize| i32::from(data[i]) - 128;
-    let scaled = |i| f64::from(signed(i)) / 4.;
+    let signed = |i: usize| i64::from(data[i]) - 128;
+    let scaled = |i| ((signed(i)) as f64) / 4.;
     for i in [SHARPENING, CLARITY, MID_RANGE_SHARPENING] {
         let range = if i == SHARPENING {
             -3.0..=9.0

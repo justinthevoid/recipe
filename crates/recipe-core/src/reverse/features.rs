@@ -85,7 +85,7 @@ pub(super) struct Features {
     balance: f64,
     blend: f64,
 }
-fn unit(v: i32) -> f64 {
+fn unit(v: i64) -> f64 {
     v as f64 / 100.
 }
 struct Columns<const N: usize> {
@@ -224,7 +224,7 @@ impl Features {
                 r.blacks,
                 r.saturation,
             ]
-            .map(f64::from),
+            .map(|v| v as f64),
         );
         for (i, c) in r.colors().iter().enumerate() {
             v[6 + i] = c.hue as f64;
@@ -356,7 +356,7 @@ mod tests {
 
     #[test]
     fn reject_grading_before_transfer_or_fixed_point_math() {
-        for n in [101, 516222, i32::MAX, -101] {
+        for n in [101, 516222, i32::MAX as i64, i64::MAX, i64::MIN, -101] {
             let data = packet(&format!(
                 r#"crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="{n}""#
             ));
@@ -376,6 +376,28 @@ mod tests {
             assert_eq!(np3::slider_transfer(&r).unwrap_err(), want);
             assert_eq!(Reference::new(&r, None, None).err().unwrap(), msg);
         }
+    }
+
+    #[test]
+    fn predictor_uses_global_camera_raw_elements() {
+        let data = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+                xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:other="urn:other">
+            <rdf:RDF><rdf:Description crs:Temperature="5500" other:Tint="100">
+                <crs:Temperature>6150</crs:Temperature>
+                <crs:VignetteAmount rdf:parseType="Resource"><rdf:value>15</rdf:value></crs:VignetteAmount>
+                <crs:ColorGradeGlobalSat>20</crs:ColorGradeGlobalSat>
+                <crs:Mask><rdf:Description crs:Temperature="4200" crs:VignetteAmount="70"/></crs:Mask>
+            </rdf:Description></rdf:RDF></x:xmpmeta>"#;
+        let (_, extra) = xmp::predictor(data.as_bytes()).unwrap();
+        assert_eq!(extra, [6150, 0, 15, 0, 0, 20, 0]);
+        let invalid = data.replace(
+            "</rdf:Description>",
+            "<crs:ColorGradeShadowHue>361</crs:ColorGradeShadowHue>
+             <crs:SplitToningShadowHue>10</crs:SplitToningShadowHue></rdf:Description>",
+        );
+        assert!(xmp::predictor(invalid.as_bytes()).is_err());
+        let two = data.replace("</rdf:RDF>", "<rdf:Description/></rdf:RDF>");
+        assert!(xmp::predictor(two.as_bytes()).is_err());
     }
 
     #[test]

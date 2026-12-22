@@ -23,7 +23,7 @@ pub(crate) fn is_linear(input: &[ToneCurvePoint]) -> bool {
         .enumerate()
         .filter_map(|(i, y)| {
             y.map(|output| ToneCurvePoint {
-                input: i as i32,
+                input: i as i64,
                 output,
             })
         })
@@ -43,7 +43,7 @@ pub(crate) fn master_points(input: &[ToneCurvePoint]) -> Vec<ToneCurvePoint> {
         .enumerate()
         .filter_map(|(i, y)| {
             y.map(|output| ToneCurvePoint {
-                input: i as i32,
+                input: i as i64,
                 output,
             })
         })

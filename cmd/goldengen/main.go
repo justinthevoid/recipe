@@ -254,7 +254,14 @@ func forwardV5(names []string) {
 
 func main() {
 	v5Only := flag.Bool("v5-only", false, "regenerate only synthetic forward v5 cases")
+	wideSweep := flag.String("wide-sweep", "", "write a much larger settings sweep to this file and stop")
 	flag.Parse()
+	if *wideSweep != "" {
+		if err := os.WriteFile(*wideSweep, pretty(runSweep(1, 50000, 1000)), 0644); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	// The parser logs a nonfatal checksum warning on each synthetic NP3 read.
 	slog.SetLogLoggerLevel(slog.LevelError)
 	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3").Output()
@@ -289,6 +296,7 @@ func main() {
 	if len(fixtures) == 0 {
 		log.Fatal("no fixtures found, run from repo root")
 	}
+	write("sweep.json", pretty(runSweep(5, 2000, 20)))
 	write("manifest.json", pretty(map[string]any{
 		"filenames": filenames, "fixtures": fixtures, "descriptions": descriptions(),
 	}))

@@ -92,6 +92,22 @@ const (
 //   - Parameter out of range: Invalid parameter value
 //   - Builder validation: UniversalRecipe construction failed
 func Parse(data []byte) (*models.UniversalRecipe, error) {
+	recipe, err := parse(data)
+	if err != nil {
+		return nil, err
+	}
+
+	// Validate Checksum (Phase 2 Enhancement)
+	// NOTE: The checksum algorithm is not yet fully understood.
+	// Many valid NP3 files fail this check, so we log a warning instead of
+	// returning an error. This prevents blocking legitimate file parsing.
+	if err := validateChecksum(data); err != nil {
+		slog.Warn("NP3 checksum validation failed", "error", err)
+	}
+	return recipe, nil
+}
+
+func parse(data []byte) (*models.UniversalRecipe, error) {
 	// Validate file structure (fail-fast per Pattern 6)
 	if err := validateFileStructure(data); err != nil {
 		return nil, fmt.Errorf("parse NP3: %w", err)
@@ -102,14 +118,6 @@ func Parse(data []byte) (*models.UniversalRecipe, error) {
 	nativeDoc, _, err := readNativeDocument(data)
 	if err != nil {
 		return nil, fmt.Errorf("parse NP3: %w", err)
-	}
-
-	// Validate Checksum (Phase 2 Enhancement)
-	// NOTE: The checksum algorithm is not yet fully understood.
-	// Many valid NP3 files fail this check, so we log a warning instead of
-	// returning an error. This prevents blocking legitimate file parsing.
-	if err := validateChecksum(data); err != nil {
-		slog.Warn("NP3 checksum validation failed", "error", err)
 	}
 
 	// Native records are located by tag; legacy files retain their existing
@@ -201,12 +209,10 @@ type np3Parameters struct {
 	name string
 
 	// Basic Adjustments (exact offset extraction)
-	sharpening  float64 // Offset 82, Scaled4 encoding: -3.0 to +9.0
-	clarity     float64 // Offset 92, Scaled4 encoding: -5.0 to +5.0
-	grainAmount float64 // Offset 102, Scaled4 encoding: 0-32 (approx)
+	sharpening float64 // Offset 82, Scaled4 encoding: -3.0 to +9.0
+	clarity    float64 // Offset 92, Scaled4 encoding: -5.0 to +5.0
 
 	// Advanced Adjustments (exact offset extraction)
-	grainSize          int     // Offset 222, Signed8 encoding: 0-2 (enum)
 	midRangeSharpening float64 // Offset 242, Scaled4 encoding: -5.0 to +5.0
 	contrast           int     // Offset 272, Signed8 encoding: -100 to +100
 	highlights         int     // Offset 282, Signed8 encoding: -100 to +100
@@ -325,35 +331,23 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	params.rawData = make([]byte, len(data))
 	copy(params.rawData, data)
 
-	// Extract preset name (offset 20-60, null-terminated ASCII)
-	// Python reference: data[20:60].decode('ascii', errors='ignore').strip('\x00').strip()
-	if len(data) >= heuristicNameEnd {
-		nameBytes := data[heuristicNameStart:heuristicNameEnd]
-		// Files with the length header keep the name in its own 20-byte slot.
-		// Reading past it picked up stray parameter bytes, such as a trailing space.
-		if bytes.Equal(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) {
-			nameBytes = data[24:44]
+	// Tagged records are read wherever they are. Files without them are read at
+	// fixed offsets.
+	tagged := readTaggedControls(data)
+	controls := data
+	if tagged != nil {
+		var err error
+		if controls, err = tagged.project(data); err != nil {
+			return nil, err
 		}
-		// Find null terminator
-		nameEnd := 0
-		for i, b := range nameBytes {
-			if b == 0 {
-				nameEnd = i
-				break
-			}
-		}
-		if nameEnd == 0 {
-			nameEnd = len(nameBytes)
-		}
-		// Filter to printable ASCII characters only
-		rawName := string(nameBytes[:nameEnd])
-		name := ""
-		for _, c := range rawName {
-			if c >= 32 && c <= 126 { // Printable ASCII range
-				name += string(c)
-			}
-		}
-		params.name = name
+	}
+
+	// The name has its own record. Without records it is ASCII at offset 20-60.
+	if tagged != nil && (tagged.complete || tagged.has(nativeNameTag)) {
+		record := tagged.records[nativeNameTag]
+		params.name = nativeName(data[record.start:record.end])
+	} else if len(data) >= heuristicNameEnd {
+		params.name = fixedName(data)
 	}
 
 	// Extract raw parameter bytes (offsets 64-80)
@@ -423,16 +417,21 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 
 	// NEW: Exact offset-based extraction (Phase 2 enhancement)
 	// Try exact extraction first for all parameters with known offsets
-	extractBasicAdjustments(data, params)
-	extractEffects(data, params)
-	extractAdvancedAdjustments(data, params)
-	extractColorBlender(data, params)
-	extractColorGrading(data, params)
-	extractDescription(data, params)
+	extractBasicAdjustments(controls, params)
+	extractAdvancedAdjustments(controls, params)
+	extractColorBlender(controls, params)
+	extractColorGrading(controls, params)
+	if tagged == nil {
+		extractDescription(data, params)
+	} else if record, found := tagged.records[nativeDescriptionTag]; found {
+		if record.end-record.start <= 3*MaxDescriptionLength+2 {
+			params.description = nativeDescription(data[record.start:record.end])
+		}
+	} else if comment, found := fixedComment(data, tagged); found {
+		params.description = nativeDescription(comment)
+	}
 	compact := compact0310(data)
-	if compact {
-		params.name = nativeText(data[24:44])
-	} else {
+	if !compact && (tagged == nil || !tagged.padded || tagged.has(nativeGammaTag)) {
 		extractToneCurve(data, params)
 	}
 
@@ -444,8 +443,8 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	sanitizeColorGrading(params)
 
 	// If the most basic parameters are all zero or invalid, we likely have an older or variant format
-	// that needs heuristic estimation.
-	needsHeuristics := (params.sharpening == 0 && params.clarity == 0 && params.contrast == 0)
+	// that needs heuristic estimation. In a tagged file they are simply neutral.
+	needsHeuristics := tagged == nil && (params.sharpening == 0 && params.clarity == 0 && params.contrast == 0)
 
 	// ALWAYS extract hue from heuristic offsets (76-79) since it doesn't have a reliable exact offset
 	extractHeuristicHue(params, rawParams)
@@ -485,6 +484,26 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	}
 
 	return params, nil
+}
+
+// fixedName reads the printable ASCII name of a file without a name record.
+func fixedName(data []byte) string {
+	name := data[heuristicNameStart:heuristicNameEnd]
+	// Files with the length header keep the name in its own 20-byte slot.
+	// Reading past it picked up stray parameter bytes, such as a trailing space.
+	if bytes.Equal(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) {
+		name = data[24:44]
+	}
+	if end := bytes.IndexByte(name, 0); end > 0 {
+		name = name[:end]
+	}
+	printable := make([]byte, 0, len(name))
+	for _, c := range name {
+		if c >= 32 && c <= 126 {
+			printable = append(printable, c)
+		}
+	}
+	return string(printable)
 }
 
 func sanitizeColorBlender(p *np3Parameters) {
@@ -700,50 +719,6 @@ func extractBasicAdjustments(data []byte, params *np3Parameters) {
 	}
 }
 
-// extractEffects reads film grain parameters.
-// NOTE: NP3 Picture Controls don't actually support grain - these offsets often contain
-// uninitialized garbage bytes (0xFF). We detect 0xFF specifically as "not set"
-// since it's a common uninitialized byte pattern that would decode to invalid max values.
-func extractEffects(data []byte, params *np3Parameters) {
-	// Grain Amount (offset 102, Scaled4)
-	// 0xFF (255) is treated as "uninitialized" = no grain
-	// This decodes to 31.75 which then scales to 100 - but NP3 Picture Controls don't support grain
-	if ValidateOffset(OffsetGrainAmount) && len(data) > OffsetGrainAmount {
-		rawByte := data[OffsetGrainAmount]
-		if rawByte == 0xFF {
-			// Uninitialized - no grain
-			params.grainAmount = 0
-		} else {
-			decoded := DecodeScaled4(rawByte)
-			// Valid range is 0 to ~32 (from 0x80 to 0xFF range)
-			// Negative values indicate garbage data
-			if decoded < 0 {
-				params.grainAmount = 0
-			} else {
-				params.grainAmount = decoded
-			}
-		}
-	}
-
-	// Grain Size (offset 222, Signed8)
-	// 0xFF decodes to 127 which is out of valid enum range (0, 1, 2)
-	if ValidateOffset(OffsetGrainSize) && len(data) > OffsetGrainSize {
-		rawByte := data[OffsetGrainSize]
-		if rawByte == 0xFF {
-			params.grainSize = 0
-		} else {
-			decoded := DecodeSigned8(rawByte)
-			// Valid values: 0 (off), 1 (large), 2 (small)
-			// Values outside this range indicate garbage
-			if decoded < 0 || decoded > 2 {
-				params.grainSize = 0
-			} else {
-				params.grainSize = decoded
-			}
-		}
-	}
-}
-
 // extractAdvancedAdjustments reads all 7 advanced adjustment parameters using exact byte offsets.
 // These parameters use two encoding patterns:
 //   - Mid-Range Sharpening: Scaled4 encoding (byte - 0x80) / 4.0
@@ -951,19 +926,7 @@ func extractDescription(data []byte, params *np3Parameters) {
 
 	// Extract description text (null-terminated)
 	descBytes := data[OffsetDescriptionText:endOffset]
-	// Find null terminator
-	nullIdx := -1
-	for i, b := range descBytes {
-		if b == 0 {
-			nullIdx = i
-			break
-		}
-	}
-	if nullIdx >= 0 {
-		params.description = string(descBytes[:nullIdx])
-	} else {
-		params.description = string(descBytes)
-	}
+	params.description = nativeDescription(descBytes)
 }
 
 // extractToneCurve reads tone curve parameters using exact byte offsets.
@@ -1407,44 +1370,6 @@ func buildRecipe(params *np3Parameters) (*models.UniversalRecipe, error) {
 	// Clarity: Map -5.0 to +5.0 → -100 to +100
 	// Phase 2: Always set since we use exact offsets (0 is a valid neutral value)
 	builder.WithClarity(int(params.clarity * 20))
-
-	// Grain Amount: Map 0-31.75 → 0-100 (UniversalRecipe)
-	// Scaling factor: 100 / 31.75 ≈ 3.15
-	// But let's check if 127 (0xFF) is actually "Max" in a linear way.
-	// If 0xFF is max, and 0x80 is 0.
-	// Let's assume linear mapping for now.
-	grainAmount := int(params.grainAmount * 3.15)
-	if grainAmount < 0 {
-		grainAmount = 0
-	}
-	if grainAmount > 100 {
-		grainAmount = 100
-	}
-	builder.WithGrainAmount(grainAmount)
-
-	// Grain Size: Map enum
-	// 1 = Large, 2 = Small
-	// UniversalRecipe uses 1=Large, 2=Small? No, UniversalRecipe usually uses 0-100.
-	// But recipe.go says "GrainSize int".
-	// Implementation Plan said: "XMP > 60 -> Large (1), XMP < 40 -> Small (2)".
-	// So UniversalRecipe should probably store the enum value 1 or 2 if we want to preserve it exactly,
-	// OR store a representative value like 80 (Large) and 20 (Small).
-	// The `recipe.go` comment says "Grain size: 0-100".
-	// So I should map:
-	// NP3 1 (Large) -> 80
-	// NP3 2 (Small) -> 20
-	// NP3 0 (Off/Default) -> 0
-	// Wait, "Grain Test.NP3" (Large) had value 1. "Grain Test v3.NP3" (Small) had value 2.
-	// So 1=Large, 2=Small.
-	// I'll map 1 -> 75 (Large), 2 -> 25 (Small).
-	switch params.grainSize {
-	case 1:
-		builder.WithGrainSize(75) // Large
-	case 2:
-		builder.WithGrainSize(25) // Small
-	default:
-		builder.WithGrainSize(0)
-	}
 
 	// Mid-Range Sharpening: Direct mapping
 	// Phase 2: Always set since we use exact offsets (0 is a valid neutral value)

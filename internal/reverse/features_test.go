@@ -72,8 +72,26 @@ func TestCurvesAndWB(t *testing.T) {
 	}
 }
 
+func TestPredictorCameraRawElements(t *testing.T) {
+	data := packet(`crs:Temperature="5500" xmlns:other="urn:other" other:Tint="100"`,
+		`<crs:Temperature>6150</crs:Temperature>
+        <crs:VignetteAmount rdf:parseType="Resource"><rdf:value>15</rdf:value></crs:VignetteAmount>
+        <crs:ColorGradeGlobalSat>20</crs:ColorGradeGlobalSat>
+        <crs:Mask><rdf:Description crs:Temperature="4200" crs:VignetteAmount="70"/></crs:Mask>`)
+	in, err := xmp.ParsePredictor(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.Kelvin != 6150 || in.AbsoluteTint != 0 || in.LensVignette != 15 || in.Global.Chroma != 20 || in.Blending != 0 {
+		t.Errorf("unexpected predictor settings: %+v", in)
+	}
+	if _, err := xmp.ParsePredictor(packet(`crs:SplitToningShadowHue="10"`, "<crs:ColorGradeShadowHue>361</crs:ColorGradeShadowHue>")); err == nil {
+		t.Error("accepted invalid shadow hue element masked by SplitToning")
+	}
+}
+
 func TestPredictorGrading(t *testing.T) {
-	for _, n := range []int{101, 516222, 2147483647, -101} {
+	for _, n := range []int{101, 516222, 2147483647, math.MaxInt64, math.MinInt64, -101} {
 		data := packet(fmt.Sprintf(`crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="%d"`, n), "")
 		msg := fmt.Sprintf("shadows: color grading brightness must be -100 to 100, got %d", n)
 		want := "build recipe: validation errors: [" + msg + "]"

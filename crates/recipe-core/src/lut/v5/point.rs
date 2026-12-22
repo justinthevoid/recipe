@@ -1,9 +1,12 @@
-use super::super::{go_math::pow, power::Power};
-use std::sync::LazyLock;
+use super::super::{
+    go_math::{atan2, cos, pow, sin},
+    power::Power,
+};
+use super::{Local, Model, Rgb, Settings, at, clip, dot, from_fn, lerp, luma, mix, sq};
+use std::{f64::consts::PI, sync::LazyLock};
+
 static GRADE: LazyLock<Power> = LazyLock::new(|| Power::new(super::REFERENCE.grade[7]));
 static INVERSE: LazyLock<Power> = LazyLock::new(|| Power::new(1. / super::REFERENCE.grade[7]));
-use super::{Local, Model, Rgb, Settings, at, clip, dot, from_fn, lerp, luma, mix, sq};
-use std::f64::consts::PI;
 
 #[derive(Clone, Copy)]
 struct Profile {
@@ -28,7 +31,7 @@ struct Sector {
 impl Sector {
     fn ring(z: f64) -> Self {
         let n = z.floor();
-        let i = (n as i32 & 31) as usize;
+        let i = (n as i64 & 31) as usize;
         Self {
             i,
             j: (i + 1) & 31,
@@ -168,7 +171,7 @@ impl Model {
         let cb = (g[2] - y) / 1.772;
         let cr = (g[0] - y) / 1.402;
         let c = (cb * cb + cr * cr + 1e-15).sqrt();
-        let hue = cr.atan2(cb + 1e-12);
+        let hue = atan2(cr, cb + 1e-12);
         let mut pos = (28. - hue * (16. / PI)) % 32.;
         let a = Sector::ring(pos);
         let [v, w] = mix(p.spread[a.i], p.spread[a.j], a.t);
@@ -250,7 +253,6 @@ impl Model {
         let rad = c * ((1. + dc) * (1. + dg) + q[2] * dg * dc + q[3] * sq(dh)).max(0.);
         let lum =
             y + dy + c * (dl * (1. + (1. + q[4]) * dc) + q[5] * dg * dc + q[6] * dh + q[7] * dg);
-        let (sin, cos) = theta.sin_cos();
         Response {
             sector: a.i,
             y,
@@ -265,7 +267,7 @@ impl Model {
             dy,
             blur: near,
             blur2: far,
-            blended: rgb(lum, rad * cos, rad * sin),
+            blended: rgb(lum, rad * cos(theta), rad * sin(theta)),
         }
     }
 

@@ -1,0 +1,970 @@
+{
+  "settings": [
+    {
+      "name": "Exposure2012",
+      "min": -500,
+      "max": 500,
+      "step": 5,
+      "decimals": 2,
+      "sha256": "0fa1a37fef1d9d2d7843c7dceaf8b52edfd95383fc7b292c52e77975d897285d"
+    },
+    {
+      "name": "SharpenRadius",
+      "min": 50,
+      "max": 300,
+      "step": 5,
+      "decimals": 2,
+      "sha256": "35d8debe6ef8eb536ef450149bcd5b4387e31cb720fa76a8bd31ae69c8612b74"
+    },
+    {
+      "name": "Contrast2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "ce94d016340127402ae01f87a6d2552004fed1dffaf2339aecac14551f52ddba"
+    },
+    {
+      "name": "Highlights2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "ca5e4503d42a03da8e8cb5ff054b4dc761d063f16556a2b851f05e6155a49e1e"
+    },
+    {
+      "name": "Shadows2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "60295b9a2ba44685e7e2a1fd572b0b78844263f2fd24863dc0150a22038c30ff"
+    },
+    {
+      "name": "Whites2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "5965ff04c484a6570b0461aa4bdfccd7f8bcddcbfb9632df0dae3c1cab9b7acf"
+    },
+    {
+      "name": "Blacks2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "b60828e8fef12354d2105abb04a6320e429fc556aacf828081a9af120e09981f"
+    },
+    {
+      "name": "Saturation",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "340a1c4dd236e4cd87f97750d03e500579fc5c655d45d0767d81ab82ca88caa6"
+    },
+    {
+      "name": "Vibrance",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9b4f8b53637442ddd0d34a8b4ae212a3cac25a65c4d24cb79f614a13b816544d"
+    },
+    {
+      "name": "Clarity2012",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "8d21f2fcf7bdef536161ae2d670f2a8cfec8e4e9bfe8aa7a829c44fa3d8c54b6"
+    },
+    {
+      "name": "Texture",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "Dehaze",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "084a9a2f2cf2c396ce20ffed50f544afc745860716f3ffa0703518e336e52f10"
+    },
+    {
+      "name": "IncrementalTemperature",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f56b1edd585384ba49751b47969ca628f273c3a04800261495da55d5a10ff73d"
+    },
+    {
+      "name": "IncrementalTint",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "6d321222bbe2ef6524ab4d0755715f4beab6a560cd78a81c6848cac163eb5d8b"
+    },
+    {
+      "name": "PostCropVignetteAmount",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "PostCropVignetteRoundness",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "SplitToningBalance",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "16aa896c99e94b9b87d979d939c3db9f26704fa77946373942af66c29df38beb"
+    },
+    {
+      "name": "ColorGradeHighlightLum",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "26b22b474995b20114f7e475563f90b0e1cca833286ae19ebc55447d87a85f01"
+    },
+    {
+      "name": "ColorGradeMidtoneLum",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "dd953081cb7ec399eeb707093c3ceb847752d9e09fda574756d3fe8feb67ba63"
+    },
+    {
+      "name": "ColorGradeShadowLum",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "aaa04f892f068dc42e77d93d1ce01317c0ea7a184a9eadd729198c69b3672fe7"
+    },
+    {
+      "name": "ColorGradeGlobalLum",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "e0236f4dc9e5c7d8b37739374b4d9ac605fbbb111c7bebe1503777941c12430b"
+    },
+    {
+      "name": "RedHue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9f432b92babc881074f0c536aa1a4874d770665efd8f78bee51c757402472ffa"
+    },
+    {
+      "name": "RedSaturation",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "914ede6fb00c4adce792a149a6588f32b7ca9fc7aa434ede3fcd8482ce81e3fd"
+    },
+    {
+      "name": "GreenHue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "69e68b0d96e5e14b1b0617650f7c66d0a6012885671e27cae1624c1357553b95"
+    },
+    {
+      "name": "GreenSaturation",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "d75b183526c13e65cd54ecf05f6114e063ead227395697e6135a2387909c7d69"
+    },
+    {
+      "name": "BlueHue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "a8b5200657f30ad3cf6edcebf56241f9d73fd2b78771cda60665ed8445529fda"
+    },
+    {
+      "name": "BlueSaturation",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "df3ef5a871a449c8b8122cdf533048c595034fc27d053abe1ff4af37285029f9"
+    },
+    {
+      "name": "ShadowTint",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "ParametricShadows",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "ParametricDarks",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "ParametricLights",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "ParametricHighlights",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9998a293dfcd5fbb92adc19d9fca8361430f8c8cd2776504b0213f907cc5bb47"
+    },
+    {
+      "name": "Sharpness",
+      "min": 0,
+      "max": 150,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "e43377bcdcd9e3b691ec2b9dc059fd1650d195cf62fc337f01a71ce7ae5a19a4"
+    },
+    {
+      "name": "Tint",
+      "min": -150,
+      "max": 150,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "38c622bcc3af3c6502b41c531fd2416c862012d10dc8156de76d6370f6b457f6"
+    },
+    {
+      "name": "Temperature",
+      "min": 2000,
+      "max": 50000,
+      "step": 500,
+      "decimals": 0,
+      "sha256": "5f6302add3ca9c9b45545a314c5f1805c50cb28cdf9253e7b8fc813f8dfae003"
+    },
+    {
+      "name": "CurveRefineSaturation",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "64fe33522c3903b71dc7201e6c1513e2d0d6f62f86d1ec9f8a1fcff3ec9b81df"
+    },
+    {
+      "name": "SharpenDetail",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "SharpenEdgeMasking",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "PostCropVignetteMidpoint",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "PostCropVignetteFeather",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "GrainAmount",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "ac796eb922e8d63326255088eafe635ea85692aa311cb67f5163b1f8df0d66e0"
+    },
+    {
+      "name": "GrainSize",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "effe9f4218f0cbe5e946dd7cd6a6d38ad4d242c3dc70673f62ab36583b1acd37"
+    },
+    {
+      "name": "GrainFrequency",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fb3fec16486cfc40a86c398d5cba2521da29296539fcd7d5e28264bf513b50ef"
+    },
+    {
+      "name": "SplitToningShadowSaturation",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fcd9747d2fc8c59f121eadc48f38bc620fbe762eab58ba9a415d55c9e172d2da"
+    },
+    {
+      "name": "SplitToningHighlightSaturation",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fb92e5994c143d960cb3258d4c148e2382ac0c4fbabf8d4a60b3dfe351f17f86"
+    },
+    {
+      "name": "ColorGradeHighlightSat",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "6f7f160f85a7ae07a5aa1f04ec7deb861ad2214ed752207e8f487321c26fada8"
+    },
+    {
+      "name": "ColorGradeMidtoneSat",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f07457a2025761d38b934848c316c0dbd4da176160d5a99b8c74aa6d920a6096"
+    },
+    {
+      "name": "ColorGradeShadowSat",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "65708ef1a80b82eab4efbede0a6dd0eee6143c07420abd2283b5cd3c6e45a2fc"
+    },
+    {
+      "name": "ColorGradeGlobalSat",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "8fffc239ad801e89524915c7427e194bc6b5db541e8a8f9a6f9993b13e80dd1b"
+    },
+    {
+      "name": "ColorGradeBlending",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "c60ef1331b9e20cae6c4fcdb326ad1197cff13dd24aea3bff29021bb6aba5210"
+    },
+    {
+      "name": "ParametricShadowSplit",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "ParametricMidtoneSplit",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "ParametricHighlightSplit",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f76932c496eec0e076b619c28bcb6dd5c60eacccbe12fda2a7ae0e25ef4b52a9"
+    },
+    {
+      "name": "SplitToningShadowHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "753070efac9789bac65d812aad99691b60b3252d1adc4eccaff19dac54818903"
+    },
+    {
+      "name": "SplitToningHighlightHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "c36325f133c67a17aece563393882f68049fef6530d2ba3839e76af1b991ad27"
+    },
+    {
+      "name": "ColorGradeHighlightHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f2368c9a2bf3f56cb97b6b8628d30264f8d5d6df96a4e15004d1d6c36fdb79d0"
+    },
+    {
+      "name": "ColorGradeMidtoneHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f17555c33b36c3562e43318e5c785fe42c5791f9a2bab523627ca3bafeffef7a"
+    },
+    {
+      "name": "ColorGradeShadowHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "4d930bf9fc9bca8ed596bc81b648a442c2582ae73b5882d64d30ef8df7840b56"
+    },
+    {
+      "name": "ColorGradeGlobalHue",
+      "min": 0,
+      "max": 360,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "2c8e25ae2cea32c5266bdd3a984f553e0f168e4ed2c3a57d98604b2ad42ed765"
+    },
+    {
+      "name": "HueAdjustmentRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "95189bb032efd5cd9551be0488cb258ce8068e35b28d55a52e7d19b21206f64f"
+    },
+    {
+      "name": "HueRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "95189bb032efd5cd9551be0488cb258ce8068e35b28d55a52e7d19b21206f64f"
+    },
+    {
+      "name": "SaturationAdjustmentRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "0f27820dee547e239867a74ef054ac6d31d9767985b2d1845e2ee0e39fcc8435"
+    },
+    {
+      "name": "SaturationRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "0f27820dee547e239867a74ef054ac6d31d9767985b2d1845e2ee0e39fcc8435"
+    },
+    {
+      "name": "LuminanceAdjustmentRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9f157c0915d74f583cc96dd4130211a7e3b700976c262c486bdd6cf7b081c1eb"
+    },
+    {
+      "name": "LuminanceRed",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9f157c0915d74f583cc96dd4130211a7e3b700976c262c486bdd6cf7b081c1eb"
+    },
+    {
+      "name": "HueAdjustmentOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "e622aff608d0a8696d3a412867003e0e555231bf17a7093480036b9625096387"
+    },
+    {
+      "name": "HueOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "e622aff608d0a8696d3a412867003e0e555231bf17a7093480036b9625096387"
+    },
+    {
+      "name": "SaturationAdjustmentOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "55b81978f770e604cf539910038f8a5cd178c4db61c9127c253485e4b99942d8"
+    },
+    {
+      "name": "SaturationOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "55b81978f770e604cf539910038f8a5cd178c4db61c9127c253485e4b99942d8"
+    },
+    {
+      "name": "LuminanceAdjustmentOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "d864885cdb72053657687944ed6939ac3a70c4a5cc05bc69c3bb8cea99ed2004"
+    },
+    {
+      "name": "LuminanceOrange",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "d864885cdb72053657687944ed6939ac3a70c4a5cc05bc69c3bb8cea99ed2004"
+    },
+    {
+      "name": "HueAdjustmentYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "d20acbc0411cecf471d8302ecae891012e631422b0d5dc50a74a59d5f1953d68"
+    },
+    {
+      "name": "HueYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "d20acbc0411cecf471d8302ecae891012e631422b0d5dc50a74a59d5f1953d68"
+    },
+    {
+      "name": "SaturationAdjustmentYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "0401132e54987f2d0205e0aa530dbc04b36aa94d79924fce117829b3353a7976"
+    },
+    {
+      "name": "SaturationYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "0401132e54987f2d0205e0aa530dbc04b36aa94d79924fce117829b3353a7976"
+    },
+    {
+      "name": "LuminanceAdjustmentYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "bfdbbc68e94971c2d25a8b9dbbcb050a06950ce571f1665df094a1aa4d9b1c22"
+    },
+    {
+      "name": "LuminanceYellow",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "bfdbbc68e94971c2d25a8b9dbbcb050a06950ce571f1665df094a1aa4d9b1c22"
+    },
+    {
+      "name": "HueAdjustmentGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "80042d3abd2a1908cf779173f0b4d4a77749028f87019f25132893df1f00c2a5"
+    },
+    {
+      "name": "HueGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "80042d3abd2a1908cf779173f0b4d4a77749028f87019f25132893df1f00c2a5"
+    },
+    {
+      "name": "SaturationAdjustmentGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "620f006328e6a1fc9aede752ced36e6ee3fa8ab2b852c0561a0993fd8e54fe79"
+    },
+    {
+      "name": "SaturationGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "620f006328e6a1fc9aede752ced36e6ee3fa8ab2b852c0561a0993fd8e54fe79"
+    },
+    {
+      "name": "LuminanceAdjustmentGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "106986b1a045dfdfb2668577cf4109811b2cf6526808e50634246557b4513ffa"
+    },
+    {
+      "name": "LuminanceGreen",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "106986b1a045dfdfb2668577cf4109811b2cf6526808e50634246557b4513ffa"
+    },
+    {
+      "name": "HueAdjustmentAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fdf2c76e545fba46aa93d95cf1a95d144e56b00484199dc328832f0b221fcb27"
+    },
+    {
+      "name": "HueAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fdf2c76e545fba46aa93d95cf1a95d144e56b00484199dc328832f0b221fcb27"
+    },
+    {
+      "name": "SaturationAdjustmentAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "892eb847fb45d83760da7acbf600e26ddfce855bb5278a2a7df2e7694fba7a66"
+    },
+    {
+      "name": "SaturationAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "892eb847fb45d83760da7acbf600e26ddfce855bb5278a2a7df2e7694fba7a66"
+    },
+    {
+      "name": "LuminanceAdjustmentAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f3f2a6b3d46b9f6e150edd9d590cdcbc64fff63e81e68b0f9ca7355f24040d40"
+    },
+    {
+      "name": "LuminanceAqua",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "f3f2a6b3d46b9f6e150edd9d590cdcbc64fff63e81e68b0f9ca7355f24040d40"
+    },
+    {
+      "name": "HueAdjustmentBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fe62630cf788064d6d4d043d502098c0ac1042c1d61c7221531778efb97ed80e"
+    },
+    {
+      "name": "HueBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "fe62630cf788064d6d4d043d502098c0ac1042c1d61c7221531778efb97ed80e"
+    },
+    {
+      "name": "SaturationAdjustmentBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "21224a17235973c2969f9cff6a64fa8efd304a07e5589f2b2ca6792ffe2f8f77"
+    },
+    {
+      "name": "SaturationBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "21224a17235973c2969f9cff6a64fa8efd304a07e5589f2b2ca6792ffe2f8f77"
+    },
+    {
+      "name": "LuminanceAdjustmentBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "4ac2f01515265723a7f2f72426a538550c4630e49cef49cfc63771a48d4587ea"
+    },
+    {
+      "name": "LuminanceBlue",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "4ac2f01515265723a7f2f72426a538550c4630e49cef49cfc63771a48d4587ea"
+    },
+    {
+      "name": "HueAdjustmentPurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "619f5c03ec421e3006abf5eb343ee718c57a40b8f8e8dc3ed3d04c50c832ed9e"
+    },
+    {
+      "name": "HuePurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "619f5c03ec421e3006abf5eb343ee718c57a40b8f8e8dc3ed3d04c50c832ed9e"
+    },
+    {
+      "name": "SaturationAdjustmentPurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "632d66282286a865ae2d920a2ded3e632878ca9b7c51ea3e7e1ea2bb92fb7449"
+    },
+    {
+      "name": "SaturationPurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "632d66282286a865ae2d920a2ded3e632878ca9b7c51ea3e7e1ea2bb92fb7449"
+    },
+    {
+      "name": "LuminanceAdjustmentPurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "c9c4c48cf0c64c534e91f25ab2fe81581854234288124c78e1a4bf65dcd51145"
+    },
+    {
+      "name": "LuminancePurple",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "c9c4c48cf0c64c534e91f25ab2fe81581854234288124c78e1a4bf65dcd51145"
+    },
+    {
+      "name": "HueAdjustmentMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9b332bac995aa54ec8273b3a2f9e5f63b0309b6fde0fdafb58489ffe11ecc20e"
+    },
+    {
+      "name": "HueMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "9b332bac995aa54ec8273b3a2f9e5f63b0309b6fde0fdafb58489ffe11ecc20e"
+    },
+    {
+      "name": "SaturationAdjustmentMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "84a057b730acd3171b006129dff24a591f6b80ae8c7e41e93c144fac87743c4f"
+    },
+    {
+      "name": "SaturationMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "84a057b730acd3171b006129dff24a591f6b80ae8c7e41e93c144fac87743c4f"
+    },
+    {
+      "name": "LuminanceAdjustmentMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "64b79f4d8a5b783688818e085a2b9b3534d933ffb3298adfbef6f85c057f191d"
+    },
+    {
+      "name": "LuminanceMagenta",
+      "min": -100,
+      "max": 100,
+      "step": 1,
+      "decimals": 0,
+      "sha256": "64b79f4d8a5b783688818e085a2b9b3534d933ffb3298adfbef6f85c057f191d"
+    }
+  ],
+  "whiteBalance": {
+    "step": 5,
+    "sha256": [
+      "95b65355b6a1307cca58d9eeab2654d8655b0929e43f78cade627f431f43bc31",
+      "0077ab81f3eef0696f7f633d44c335deb202ce57416bf771d3e000c223ee3be4",
+      "54fde4380b734ec9f456a45d029da5a968ecce4cecd22332bb84d4e263b6b87d",
+      "0ca428229e73b5f95e3bb5e24d3bab7535d9b22b08a90f7e4ebe6100bd0c4958",
+      "a35a461c2e1548df96ef2aef3d45239bc3e6635f31141289fa8d1ccd13c03fcb",
+      "1ef8ad9f11accaa53bc4bff4699f087e72238ea292fc474e36075d5aacf7ddf3",
+      "12536e737c64a283b9aa6cd539bcce26a0a4638955f895a1538d818624afc223",
+      "63a2a2b33006a3a2e812153c906e1e69918a6880266518f4646964aafc744655",
+      "6488e431f4e04406049254e5c123b081184a968a47f5befc968f00ea9603de00",
+      "b7d18dfefb52c6c8a3e038195bc09119b0e588a0477967cb723a00ca697b2fcc",
+      "f812fa93df9e3dd6d616785a90cb9f4712d10fbf49b8c4625662dbddb7d8dd0e",
+      "eca949ef6cedec784a76fccb5b0376e56a065271e2bc0d3a0ac537691c60653f",
+      "a98888e17286f47df5bc695ceab66c7a1895e8693e63ee2ee152b1521f094fad",
+      "56f4ca9eae9d3a17528004fecb97e37189c2b29f57a3db173136c5f62e4088f2",
+      "775e52afeb0e461bbca9e2af2dbaa40e3fd02ccdbc76346641a29331f757a832",
+      "eab174ce48003cf793d9f48a92a1a08787dd78cb53ab17173d6bb387d43574a8",
+      "fa9c09e6baa8bb17e0bb259ead77296110148059e9383f63b1a3e8f0d2f867ab",
+      "6bdfc09543c20424f6d4f824b461bf8e7f125a14e9065630baab6f27df6359ae",
+      "50105a9590fc154af2b38b6f3ee8db3e1cb000b9471edfc57b11b2c6117ba496",
+      "0ae09d664008e1ae5865cbb8e75f966790b46107737ecb0a1aa18a335111d602",
+      "861a270bc225f3c7a7e86e84c3e83c209c914bc71a49677abc65329ed1699c20",
+      "c968bbe3491bab69985265a5b9ab26c900a1e3b77d710f19b1d54880fde6a547",
+      "0ed7b6c88f5355c3b6e51b10cb2548fffe1524bfa2f4703f1aeb6dc81fbbb193",
+      "2a3b9906b9fa3bc98bb548cc262a7cb7a8bc26d472814ef7b28d2f409c20b707",
+      "e17d052365293b5b8482ca33c58cb6220bfa01a000bdfd6ae491822765ad338e",
+      "42209a99c3b0ea815d01232fa0ba6434b80c686426e664da898e4379b1e27553",
+      "5af999096a5f12110d1969cf438b7517f662b9901d4a33869346534061c4a988",
+      "6ef2e1382e6641d2cfc5534c4b435a949fd8dfb0500c25dbdace63b5f4e298a3",
+      "d7f187391326aef19d6a9fdb57788ff4681f2f63484dc4b4915782ead89144c6",
+      "621badb6b95eba55060961e362f2aedebee36152e5924e92831089c7927c55e8",
+      "42ebad41fa7488fe9be1b55b619e778a18173f8f4ecf2a17c1ea57c1eefdab80",
+      "ce6406ab02f7b3f10e671a2d2cf5d7772855a1f53c893457c1fff699062999f5",
+      "5cfe1befd7346da89ece1f0afd4687313ce814e713ae3effe811aa102b4688cc",
+      "2a8008596f2322065f8e9a901240c5e8e9cf2d3b7fc44c793f635c3a06d845b9",
+      "e2e96020c7b7eed04654cadabd93e8b1a552299052e2d3adf2ae8be09b84335b",
+      "9d1da1a1ae651561a3dec9e6d03c47b8a930306371003717b6eae1ec3b369d71",
+      "5fd774dfe048e36a5cb129019e3fd099bf3d5642899c9d6c0b5d5986691cab34",
+      "153909ecb564907064c02b30e63df8d162746d2a089f874bad14d7de94ee999b",
+      "52983ee7525c6cba736c3bb720d47e65a76313f831f0ffe5a193ff957cedde98",
+      "58ffb8072a54a7d43516cc83a54d3601784a5705876a6ec4bd1404f25132d57d",
+      "086b8644a91978bd67bba8a0ee8def715216772ff0e7ee3bacc66d7c5da2c6fd"
+    ]
+  },
+  "combinations": [
+    "486d80f27c7380bb70011965fa2fc6b91e46536bb518a5f9f423fbfcdfd3d06d",
+    "9548571b2d1fb6a9d7b0f78d75643f0fc706d3992a2456e48ca61d2df5c0e5be",
+    "953b42d8be1ca73b1d900dabc8dbbcaf718ef730afec6e6401445acd0f376fbc",
+    "0bd052c40e711effff280f14d1e784c65e4314458f386cbb9a43dc55d2b72fad",
+    "1529bbbe3831e407d2ec2f58df8015ae40531180ae6a8fa54882572a9312d218",
+    "2e8a75ad484f36bb4f658f31dc7cf06821bafd8a8a5cbc2b32f5c81c838cc3d2",
+    "33a0c412be18f1f8c37a83587c6da9549e1ae71538677d006e3756b4ba441ed8",
+    "99e097489c04a1be6e2d145602bf955d9ca4a705f8f55dd7f086c16c95fb4b19",
+    "1eb2d3d731dde2181110ddf01a71c7acffbe33d71a38822f1b45e5b10f0602a2",
+    "0e3a927f4d9e8b32383f72e724f844792197a19eb0b50401b20a9676028d2511",
+    "946a8998fbc2d40200e548faef62127e4101562e3671c2442748659ecf71042a",
+    "a6ff31bc6e311ce041e5d746b023dcb22388f7135d4e1e2a16b6039221ba4be5",
+    "94368007204a42730c2791211dbdee56be89a87a1612b62bd47ff3f88cfdcc6b",
+    "eaeef7f973e15b371750898c2daa6c2db0e7ed50516ff08a6efa8c5b4e894de4",
+    "0ae6134c6c8e46166617bb0f21dafc272b9307738c356ef1b1476611e8afff1f",
+    "e8aca571a3a6585c54d5e279996b90d8a29a9b5aa994b50f9f300e40105f7e08",
+    "eb8f0d60aef0409d994c709526c8e469b48eacc59a4424cae270c127b78bc9c0",
+    "7d1725b7163da031d8deeb9b6ded3537d74a5590ab7388be0f5786c59b23367c",
+    "c7a85b68191f7edda3c5647c662cb01694e35252b2cb8249593fcb3959728682",
+    "088da54ac49a0b65c30c22d6e9210a83d94df19707cf7e8d1ddac601125c55e4",
+    "e401534c17c59457c22ec929aa4758eb33935b309d3c33a0a839eebdad88c310",
+    "4b8fb1ea984a4771f7e4dd7b478240a9ecef58df7046571f0b494d21636de8fe",
+    "8c79506c497e716e7fce9d294d5b437585675c8a571d3b1cfdfd159ec3a31a9f",
+    "7c42d7ac38153eba3051e66ea58bd40a416eb60c3532b850db0743fa5b83659c",
+    "761de63bba0ad8ea9ce9ae8749d2f4948fb2c0a4d0a4887816dd8233845b2331",
+    "f49780e84775f861a2e89f858a23785f6e342a8049661a336afb5aa909c931b9",
+    "b37dfceb7d0d00cf1ec8336202cf014debb17dd66d8f50fbf32a98d7264515d9",
+    "d2f2527bc5fbf9bc56701144ec273b81f8919f87ae7a8a444ac23d8880517d18",
+    "778e5b9fb8c56a8f62299a8f5c5fb8ee79ab96598d4e4098cd8b92716492461a",
+    "dbce15fc52c63e61d8e74af2b9618dea00ce8cb3d0ebc5d5c78220a4ed374b1a",
+    "5df464283e0c4b0fed8bd911ccb529b88afc8531d8df244d564be0fdf1c59973",
+    "a48907b1a59de32006e80ac183bc79bdf7c30ecdc91ae3d63d2087eaa1e13fed",
+    "375b435c2e0848b5e628bf653ae5e2073b31d9f1a8297135b753d61a603feeeb",
+    "f3944b9cf559c60247c686a7ed15245ef8873d3c2c44b6f276b9060343793ddd",
+    "aa59cf201a5298c724d37f0de47aa62e1fa0f619a0d41d87c96a369bb18b9904",
+    "c7a51042d5800e78abf2766d3eb1af6e49b0a392650130f827f0c58dae9f48fd",
+    "3fc8722d9a8537d12e26be465fb956761d8407aa695922e5b908288f470f5ba0",
+    "0096b5021e4445a90afb2da5a2db39dd7d8cf758b5055535a74c1238036759a5",
+    "326e44b94817d6433538f77f23dac32bb020b2314c3f321ea3fccf268d5781f3",
+    "ba40ee34130efe34c16df0ab51b3f97e572a0564237fea7f0756c4c72314992a"
+  ],
+  "v5": [
+    "cf0c3d56d0e08b3f5718e9ce22f19729b941c5d238701049291cc61e77d0a778",
+    "46e3fdc4e9774b6c1c2b93c951a981465153624aa957b6c51d443ce52441f888",
+    "4a33a8042d4d3f21947f590d24a42a39d35d1e16869c21521c1d1d65ddcb2d20",
+    "6ba20556281578dba69b215c9361f9dfda2889c4e0db1776e046c60c2275bb05",
+    "612f176f3d5dc2516dbb2d0c587b84d2e73de7a1d05d7530b92126ab1787cdf1",
+    "822825d9503489859088e98e2487e9c9922525eaeaa755d4ebac7afddda2315a",
+    "2994af68d7593fd942c07b67e124d9116636ece7bf5908345333799ffff41c9b",
+    "5e20ea12ad68552ca4904af02430fe5856bba5030c1ac93888e79e81cfe41340",
+    "bc8d5ee4263dcb3c59ac99c31685b1e318da1562edcd5beaf8a471f62dd8045c",
+    "6ecfbcc4f9498ba92d701dc71319df14881c12c564e6eac183eedbd29cf87b64",
+    "9e3a6380e9c66fba934659ab34d5f557edb1002a836698a5be0a40e8b52443da",
+    "78ee971a95a74bf53fa0084468927871931a9b97b711e0438327f35ac7ac616e",
+    "acf02999644c4d428467404da96b23515a8cd59f400ec4901f7849cb1aba5803",
+    "9b5f0ddaa40a5114a71821c452f328de567ec3611ab85853029391cb8c262234",
+    "1c734799598ce3f3333fa8417bc9c54292d728e00c5fe5b19c7bce95bbff584e",
+    "c2276611fa83231c0f86997307c17304af4b7f687730a25a02e5786a2e410344",
+    "38ec7441853add1f02bc7497ad428df91d473abef93d2055ba50da9c78e3b58f",
+    "26be08737b4605437f05d2ec00acbc6501c5f08283d2fad0ab02cf31cff86800",
+    "8f03fafa3aec21e44ea904d2311567dc125067aad0f83a4486fd7efeb97de6ae",
+    "691f06566d38cf11782ed2867f2ae7a961bffb8356de5997ad2e4c55cbfa54d8"
+  ]
+}

@@ -32,76 +32,6 @@
     "luminance": 0,
     "saturation": 0
   },
-  "pointCurve": [
-    {
-      "input": 0,
-      "output": 0
-    },
-    {
-      "input": 16,
-      "output": 0
-    },
-    {
-      "input": 32,
-      "output": 0
-    },
-    {
-      "input": 48,
-      "output": 0
-    },
-    {
-      "input": 64,
-      "output": 0
-    },
-    {
-      "input": 80,
-      "output": 0
-    },
-    {
-      "input": 96,
-      "output": 0
-    },
-    {
-      "input": 112,
-      "output": 0
-    },
-    {
-      "input": 128,
-      "output": 0
-    },
-    {
-      "input": 144,
-      "output": 0
-    },
-    {
-      "input": 160,
-      "output": 0
-    },
-    {
-      "input": 176,
-      "output": 0
-    },
-    {
-      "input": 192,
-      "output": 0
-    },
-    {
-      "input": 208,
-      "output": 0
-    },
-    {
-      "input": 224,
-      "output": 0
-    },
-    {
-      "input": 240,
-      "output": 0
-    },
-    {
-      "input": 255,
-      "output": 0
-    }
-  ],
   "purple": {
     "hue": 0,
     "luminance": 0,
@@ -115,13 +45,9 @@
   "sharpness": 50,
   "sharpnessRadius": 1.0000000000000000e+00,
   "sourceFormat": "np3",
-  "toneCurveDarks": -74,
   "toneCurveHighlightSplit": 75,
-  "toneCurveHighlights": -100,
-  "toneCurveLights": -100,
   "toneCurveMidtoneSplit": 50,
   "toneCurveShadowSplit": 25,
-  "toneCurveShadows": -24,
   "yellow": {
     "hue": 0,
     "luminance": 0,

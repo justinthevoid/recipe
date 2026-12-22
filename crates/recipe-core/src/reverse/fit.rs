@@ -147,11 +147,11 @@ impl Fit {
     ) -> Result<Box<Reference>, String> {
         let mut r = recipe(v);
         if sliders {
-            r.highlights = v[0] as i32;
-            r.shadows = v[1] as i32;
-            r.contrast = v[2] as i32;
-            r.whites = v[3] as i32;
-            r.blacks = v[4] as i32;
+            r.highlights = v[0] as i64;
+            r.shadows = v[1] as i64;
+            r.contrast = v[2] as i64;
+            r.whites = v[3] as i64;
+            r.blacks = v[4] as i64;
             return Ok(Box::new(Reference::new(&r, None, None)?));
         }
         let key = from_fn(|i| v[41 + i] as u8);

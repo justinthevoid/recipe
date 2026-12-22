@@ -4,6 +4,7 @@ mod generate;
 pub(crate) use flexible_color::inspect_flexible_color;
 mod offsets;
 mod parse;
+mod tagged_controls;
 pub use generate::generate;
 pub(crate) use generate::slider_transfer;
 pub use parse::parse;

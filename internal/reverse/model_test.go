@@ -162,6 +162,26 @@ func checkStored(t *testing.T, b []byte, want [46]int) {
 	}
 }
 
+func TestCardKeepsFittedGradeAndNeutralQuickSharp(t *testing.T) {
+	// Hold the fit constant to isolate the writer from the slider transfer.
+	p := Prediction{Settings: Settings{Kelvin: 5600}}
+	p.Controls[25], p.Controls[26] = 210, 15
+	copy(p.Controls[36:], knots[:])
+	p.Controls[37]++ // An identity curve has no stored bank.
+	data := packet(`crs:IncrementalTemperature="25" crs:IncrementalTint="-5" crs:GrainAmount="80" crs:GrainSize="75"`, "")
+	b, card, err := Convert(data, constantPrediction{p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkStored(t, b, p.Controls)
+	if card.Kelvin != 5600 || card.WhiteBalance != "Choose color temperature" {
+		t.Errorf("unexpected card white balance: %+v", card)
+	}
+	if binary.BigEndian.Uint32(b[214:]) != 0x1400 || b[222] != 0x80 {
+		t.Error("expected neutral Quick Sharp record 0x1400")
+	}
+}
+
 func TestCard(t *testing.T) {
 	for n, v := range map[int]string{0: "As shot", 1: "Off", 2: "Low", 3: "Normal", 4: "High", 6: "Extra high"} {
 		c, err := (Settings{Kelvin: 5565, Tint: -3, Thirds: -2, ADL: n}).card("Test")

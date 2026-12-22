@@ -1,8 +1,6 @@
 //! Byte positions shared by the reader and writer, from Go's np3/offsets.go.
 pub(super) const SHARPENING: usize = 0x52;
 pub(super) const CLARITY: usize = 0x5c;
-pub(super) const GRAIN_AMOUNT: usize = 0x66;
-pub(super) const GRAIN_SIZE: usize = 0xde;
 pub(super) const MID_RANGE_SHARPENING: usize = 0xf2;
 pub(super) const CONTRAST: usize = 0x110;
 pub(super) const HIGHLIGHTS: usize = 0x11a;

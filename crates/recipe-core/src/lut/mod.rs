@@ -1,5 +1,5 @@
 //! SDR RGB cubes, matching internal/lut/generator.go.
-mod go_math;
+pub(crate) mod go_math;
 pub(crate) mod power;
 pub(crate) mod v5;
 use crate::UniversalRecipe;
@@ -83,7 +83,7 @@ fn color_blender(r: &UniversalRecipe, [h, s, l]: Triple) -> Triple {
         if diff > 45. {
             continue;
         }
-        let w = (go_math::cos_quadrant(diff * PI / 90.) + 1.) / 2.;
+        let w = (go_math::cos(diff * PI / 90.) + 1.) / 2.;
         for (i, n) in [c.hue as f64 * 0.3, c.saturation as f64, c.luminance as f64]
             .into_iter()
             .enumerate()
@@ -135,13 +135,13 @@ fn grading(r: &UniversalRecipe, mut hsl: Triple) -> Triple {
         }
         let intensity = (z.chroma as f64).abs() / 100. * w;
         let rad = z.hue as f64 * PI / 180.;
-        x += rad.cos() * intensity;
-        y += rad.sin() * intensity;
+        x += go_math::cos(rad) * intensity;
+        y += go_math::sin(rad) * intensity;
         sum += intensity;
         brightness += z.brightness as f64 / 100. * w * 0.5;
     }
     if sum > 0. {
-        let hue = (y.atan2(x) * 180. / PI).rem_euclid(360.);
+        let hue = (go_math::atan2(y, x) * 180. / PI).rem_euclid(360.);
         let k = sum.min(1.);
         let target = hsl_to_rgb([hue, 1., l]);
         let current = hsl_to_rgb(hsl);

@@ -59,26 +59,26 @@ fn name(input: &[u8], title: &str) -> String {
 
 fn recipe(v: &Vector) -> UniversalRecipe {
     let zone = |i: usize, j: usize| ColorGradingZone {
-        hue: v[i] as i32,
-        chroma: v[i + 1] as i32,
-        brightness: v[j] as i32,
+        hue: v[i] as i64,
+        chroma: v[i + 1] as i64,
+        brightness: v[j] as i64,
     };
     let mut r = UniversalRecipe {
-        saturation: v[5] as i32,
+        saturation: v[5] as i64,
         xmp_canonical_color_grading: true,
         color_grading: Some(ColorGrading {
             shadows: zone(30, 37),
             highlights: zone(32, 39),
             midtone: zone(35, 38),
-            balance: v[34] as i32,
-            blending: v[40] as i32,
+            balance: v[34] as i64,
+            blending: v[40] as i64,
         }),
         ..Default::default()
     };
     for (i, c) in r.colors_mut().into_iter().enumerate() {
-        c.hue = v[6 + i] as i32;
-        c.saturation = v[14 + i] as i32;
-        c.luminance = v[22 + i] as i32;
+        c.hue = v[6 + i] as i64;
+        c.saturation = v[14 + i] as i64;
+        c.luminance = v[22 + i] as i64;
     }
     r
 }
@@ -93,14 +93,12 @@ impl Model {
         out.description = f.input.description;
         out.sharpness = f.input.sharpness;
         out.clarity = f.input.clarity;
-        out.grain_amount = f.input.grain_amount;
-        out.grain_size = f.input.grain_size;
         out.point_curve = KNOTS
             .into_iter()
             .enumerate()
             .map(|(i, input)| ToneCurvePoint {
-                input,
-                output: v[41 + i] as i32,
+                input: input.into(),
+                output: v[41 + i] as i64,
             })
             .collect();
         let card = Card {

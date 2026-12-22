@@ -27,12 +27,10 @@ func ParseMetadata(data []byte) (*Metadata, error) {
 		BaseFlag: params.basePictureControlID,
 
 		// Basic
-		Sharpening:  params.sharpening,
-		Clarity:     params.clarity,
-		GrainAmount: params.grainAmount,
+		Sharpening: params.sharpening,
+		Clarity:    params.clarity,
 
 		// Advanced
-		GrainSize:          params.grainSize,
 		MidRangeSharpening: params.midRangeSharpening,
 		Contrast:           params.contrast,
 		Highlights:         params.highlights,
