@@ -76,7 +76,7 @@ fn hostile_files_return_errors() {
         ("xmp", String::new(), "no root element"),
         ("xmp", "<html></html>".into(), "no rdf:RDF element"),
         ("xmp", "<!DOCTYPE a><a/>".into(), "document type"),
-        ("xmp", "<a>".repeat(65), "nested too deeply"),
+        ("xmp", "<a>".repeat(257), "nested too deeply"),
         (
             "xmp",
             format!("<a>{}", "<b/>".repeat(100_000)),

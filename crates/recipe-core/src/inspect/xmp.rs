@@ -84,9 +84,7 @@ impl<'a> Value<'a> {
         let shape = match (values.pop(), values.is_empty()) {
             (None, _) => Shape::Structure(others),
             (Some(Property { mut value, .. }), true) => {
-                if value.lang.is_empty() {
-                    value.lang = lang;
-                }
+                value.lang = lang; // The converter reads only the list item's own.
                 return value;
             }
             (Some(_), false) => Shape::Malformed("duplicate"),
@@ -182,6 +180,8 @@ fn references(rdf: &Element<'_>) -> HashSet<String> {
                 found.insert(value.clone());
             } else if name.is(NS_RDF, "ID") {
                 found.insert(format!("#{value}"));
+            } else if name.is(NS_RDF, "nodeID") {
+                found.insert(format!("_:{value}"));
             }
         }
         for child in &node.children {
@@ -199,7 +199,7 @@ fn references(rdf: &Element<'_>) -> HashSet<String> {
 /// preset's own settings. An empty rdf:about is the file.
 fn is_shared(node: &Element<'_>, described: &HashSet<String>) -> bool {
     node.attrs.iter().any(|(name, value)| {
-        name.is(NS_RDF, "nodeID")
+        name.is(NS_RDF, "nodeID") && described.contains(&format!("_:{value}"))
             || name.is(NS_RDF, "about") && !value.is_empty() && described.contains(value)
             || name.is(NS_RDF, "ID") && described.contains(&format!("#{value}"))
     })
@@ -270,11 +270,7 @@ fn read_value<'a>(node: &Element<'a>) -> Value<'a> {
         _ => return with(Shape::Unsupported, lang),
     };
     match inner.name.local {
-        "Description" => {
-            let own = inner.attrs.iter().find(|(name, _)| name.is_xml_lang());
-            let lang = own.map_or(lang, |(_, value)| value.clone());
-            Value::from_properties(properties(inner), node.source, lang)
-        }
+        "Description" => Value::from_properties(properties(inner), node.source, lang),
         "Seq" | "Bag" | "Alt" if inner.children.iter().all(|i| i.name.is(NS_RDF, "li")) => with(
             Shape::List(inner.children.iter().map(read_value).collect()),
             lang,

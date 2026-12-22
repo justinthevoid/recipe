@@ -130,6 +130,8 @@ func references(rdf *element) map[string]bool {
 				found[a.value] = true
 			case xmlName{nsRDF, "ID"}:
 				found["#"+a.value] = true
+			case xmlName{nsRDF, "nodeID"}:
+				found["_:"+a.value] = true
 			}
 		}
 		for _, child := range node.children {
@@ -150,7 +152,9 @@ func isShared(node *element, described map[string]bool) bool {
 	for _, a := range node.attrs {
 		switch a.name {
 		case xmlName{nsRDF, "nodeID"}:
-			return true
+			if described["_:"+a.value] {
+				return true
+			}
 		case xmlName{nsRDF, "about"}:
 			if a.value != "" && described[a.value] {
 				return true
@@ -230,11 +234,6 @@ func readValue(node *element) value {
 	switch inner.name.local {
 	case "Description":
 		if strings.Trim(inner.text, xmlSpace) == "" {
-			for _, a := range inner.attrs {
-				if a.name == (xmlName{nsXML, "lang"}) {
-					v.lang = a.value
-				}
-			}
 			return v.withProperties(properties(inner))
 		}
 	case "Seq", "Bag", "Alt":
@@ -270,9 +269,7 @@ func (v value) withProperties(props []property) value {
 		v.shape, v.props = structure, props
 		return v
 	}
-	if qualified.lang == "" {
-		qualified.lang = v.lang
-	}
+	qualified.lang = v.lang // The converter reads only the list item's own.
 	return *qualified
 }
 

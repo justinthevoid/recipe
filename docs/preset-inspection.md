@@ -108,9 +108,9 @@ Adobe publishes no full list of current Camera Raw properties. Newer names were 
 
 ### Reading the file
 
-Attributes, elements, `rdf:Description`, `rdf:parseType="Resource"`, `rdf:value` and the Seq, Bag and Alt containers are all read, across every `rdf:Description` in the file. Namespaces are matched by URI. Properties from other namespaces are ignored. A language alternative reports the entry the converter uses: `x-default` in any letter case unless it is blank, else the last.
+Attributes, elements, `rdf:Description`, `rdf:parseType="Resource"`, `rdf:value` and the Seq, Bag and Alt containers are all read, across every `rdf:Description` in the file. Namespaces are matched by URI. Properties from other namespaces are ignored. A language alternative reports the entry the converter uses: `x-default` in any letter case unless it is blank, else the last. Only `xml:lang` on the entry itself counts.
 
-References are not followed. A description with an `rdf:nodeID`, or one whose `rdf:about` or `rdf:ID` a property refers to, belongs to that property and not to the preset. Its settings never count as the preset's own; it is listed in `notUnderstood` as `rdf:Description`.
+References are not followed. A description whose `rdf:nodeID`, `rdf:about` or `rdf:ID` a property refers to belongs to that property and not to the preset. Its settings never count as the preset's own; it is listed in `notUnderstood` as `rdf:Description`.
 
 The file must be UTF-8. Document types are refused. `x:xmpmeta` may be missing, but `rdf:RDF` is required. A file without Camera Raw properties is valid and reports everything as absent.
 
@@ -129,7 +129,7 @@ Some things the NP3 parser produces are left out. No record holds the values it 
 | | NP3 | XMP |
 |---|---|---|
 | File size | 300 bytes to 1 MiB | 16 MiB |
-| Structure | 4,096 records | 100,000 elements, 64 levels, 4,096 attributes per element, 64 namespaces in scope, 256 bytes per namespace URI |
+| Structure | 4,096 records | 100,000 elements, 256 levels, 4,096 attributes per element, 64 namespaces in scope, 256 bytes per namespace URI |
 
 `raw` is cut at 256 bytes, text values at 1,024, names at 128 and table IDs at 64 entries. Over a structural limit, or for damaged XML and cut-off records, the call returns an error.
 

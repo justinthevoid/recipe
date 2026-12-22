@@ -5,7 +5,7 @@
 use std::{collections::HashSet, rc::Rc};
 
 const MAX_XMP_BYTES: usize = 16 << 20;
-const MAX_DEPTH: usize = 64;
+const MAX_DEPTH: usize = 256;
 const MAX_ELEMENTS: usize = 100_000;
 const MAX_ATTRIBUTES: usize = 4096; // per element
 const MAX_NAMESPACES: usize = 64; // in scope at once

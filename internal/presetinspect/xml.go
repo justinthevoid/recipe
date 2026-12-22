@@ -15,7 +15,7 @@ import (
 
 const (
 	maxXMPBytes       = 16 << 20
-	maxDepth          = 64
+	maxDepth          = 256
 	maxElements       = 100_000
 	maxAttributes     = 4096 // per element
 	maxNamespaces     = 64   // in scope at once

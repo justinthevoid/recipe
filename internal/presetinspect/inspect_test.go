@@ -268,7 +268,7 @@ func TestStates(t *testing.T) {
 			{"ConvertToGrayscale", "", "", nil}, {"Exposure2012", "", "", nil}, {"LookTable", "", "", nil},
 		},
 		"spellings.xmp": {
-			{"Name", "set", "", "Photo"}, {"Group", "set", "", "Default"}, {"Description", "set", "", "Texte"}, {"Copyright", "set", "", ""},
+			{"Name", "set", "", "Photo"}, {"Group", "set", "", "Default"}, {"Description", "set", "", "Texte"}, {"ContactInfo", "set", "", "Bild"}, {"Shadows2012", "set", "", 7.0}, {"Copyright", "set", "", ""},
 			{"Exposure2012", "set", "", 0.1}, {"SharpenRadius", "set", "", 1.25}, {"Contrast2012", "set", "", 25.0},
 			{"CropTop", "set", "", 0.0}, {"CropLeft", "set", "", 0.015}, {"CropBottom", "malformed", "not_a_number", nil},
 			{"CropRight", "malformed", "not_a_number", nil}, {"CropAngle", "out_of_range", "", -120.0},
