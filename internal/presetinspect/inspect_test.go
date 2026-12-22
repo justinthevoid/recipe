@@ -419,6 +419,9 @@ func TestTableCoversParser(t *testing.T) {
 		tag := desc.Field(i).Tag.Get("xml")
 		tag = tag[strings.LastIndex(tag, " ")+1:]
 		name := strings.TrimSuffix(strings.TrimSuffix(tag, ",attr"), ">Seq")
+		if tag == "-" { // Filled by code, and named after its setting.
+			name = strings.TrimPrefix(desc.Field(i).Name, "Preset")
+		}
 		if desc.Field(i).Name != "XMLName" && !known[name] {
 			t.Errorf("the parser reads %s but the table does not list it", name)
 		}

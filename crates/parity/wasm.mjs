@@ -111,8 +111,10 @@ for (const fixture of fixtures) {
   const inspection = await compare(path, "inspect", data, from);
   const recipe = await compare(path, "extractFullRecipe", data, from);
   if (recipe !== undefined) {
-    // A preset the parser accepts must be readable here too.
-    assert.equal(JSON.parse(inspection).format, from);
+    // A preset the parser accepts must be readable here too, except the output
+    // of early Recipe builds without intact records.
+    const early = /\/history\/(275ff1b-full|3bc652b-full-edit|e1fc8bb-full-edit)\.np3$/.test(path);
+    assert.equal(inspection && JSON.parse(inspection).format, early ? undefined : from, path);
     work.push([data,from,to]);
     await compare(path, "generate", recipe);
     for (const size of [9,32]) await compare(path, "generateLUT", recipe, size);
