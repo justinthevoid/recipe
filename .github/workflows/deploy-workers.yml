@@ -1,16 +1,19 @@
 name: Website
 
+# Moved to Fleet (.fleet/pipeline.toml) on 2026-12-21. To roll back, restore these triggers:
+# on:
+#   pull_request:
+#     branches: [main]
+#   push:
+#     branches: [main]
+#     paths:
+#       - 'web/**'
+#       - 'crates/**'
+#       - 'package.json'
+#       - 'bun.lock'
+#       - '.github/workflows/deploy-workers.yml'
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-    paths:
-      - 'web/**'
-      - 'crates/**'
-      - 'package.json'
-      - 'bun.lock'
-      - '.github/workflows/deploy-workers.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
