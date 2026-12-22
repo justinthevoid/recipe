@@ -11,7 +11,11 @@ import (
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
 	"github.com/justinthevoid/recipe/internal/lut/v5"
 	"github.com/justinthevoid/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/reverse"
 )
+
+// EngineV3 requires a caller-supplied reverse model and a card-aware caller.
+const EngineV3 = "v3"
 
 // EngineV5 opts into the experimental forward color model.
 const EngineV5 = "v5"
@@ -27,7 +31,7 @@ var np3MagicBytes = []byte{'N', 'C', 'P'}
 
 // ConvertOptions controls optional behaviors during conversion.
 type ConvertOptions struct {
-	// Engine selects the experimental, fixed-strength NP3→XMP Look with EngineV5.
+	// EngineV5 selects the forward Look. EngineV3 requires ConvertWithCard.
 	// Empty and "default" preserve the ordinary conversion.
 	Engine string
 
@@ -134,6 +138,37 @@ func ConvertWithOptions(input []byte, from, to string, opts ConvertOptions) ([]b
 	return out, err
 }
 
+// ConvertWithCard returns an NP3 and its camera settings together for v3.
+// All other engines keep their usual bytes and diagnostics and return no card.
+func ConvertWithCard(input []byte, from, to string, opts ConvertOptions, model reverse.Predictor) ([]byte, *reverse.Card, string, error) {
+	if opts.Engine != EngineV3 {
+		if model != nil {
+			return nil, nil, "", fmt.Errorf("a reverse model requires engine v3")
+		}
+		out, diagnostic, err := ConvertWithOptionsReport(input, from, to, opts)
+		return out, nil, diagnostic, err
+	}
+	if from == "" {
+		detected, err := DetectFormat(input)
+		if err != nil {
+			return nil, nil, "", &ConversionError{Operation: "detect", Format: "unknown", Cause: err}
+		}
+		from = detected
+	}
+	if from != FormatXMP || to != FormatNP3 || opts != (ConvertOptions{Engine: EngineV3}) {
+		return nil, nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine v3 requires XMP→NP3 without other conversion options")}
+	}
+	out, card, err := reverse.Convert(input, model)
+	if err != nil {
+		return nil, nil, "", &ConversionError{Operation: "reverse", Format: from, Cause: err}
+	}
+	warning := "Experimental recipe card. Apply the camera settings separately."
+	if card.Placeholder {
+		warning = "Synthetic placeholder model for testing only. This result is not calibrated."
+	}
+	return out, card, warning, nil
+}
+
 // ConvertWithOptionsReport is like ConvertWithOptions but additionally returns
 // non-fatal conversion diagnostics. These include skipped opt-in transforms,
 // source-reference limitations and NP3 generator warnings about lost or
@@ -173,6 +208,8 @@ func ConvertWithOptionsReport(input []byte, from, to string, opts ConvertOptions
 
 	switch opts.Engine {
 	case "", "default":
+	case EngineV3:
+		return nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine v3 requires ConvertWithCard and a reverse model")}
 	case EngineV5:
 		if from != FormatNP3 || to != FormatXMP || opts != (ConvertOptions{Engine: EngineV5}) {
 			return nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine v5 requires NP3→XMP without other conversion options")}

@@ -58,6 +58,48 @@ func TestConversionOptionsCLI(t *testing.T) {
 		})
 	}
 
+	t.Run("v3 model and card", func(t *testing.T) {
+		dir := filepath.Join("..", "..", "internal", "reverse", "testdata")
+		path := filepath.Join(dir, "sample-03.xmp")
+		model := filepath.Join(dir, "placeholder.bin")
+		out := filepath.Join(t.TempDir(), "card.np3")
+		args := []string{"convert", path, "--to", "np3", "--output", out}
+		for _, extra := range [][]string{
+			{"--engine", "v3"}, {"--model", model}, {"--engine", "v3", "--model", path},
+			{"--engine", "v3", "--model", model, "--flatten-curves"},
+			{"--engine", "v3", "--model", model, "--to", "xmp"},
+		} {
+			stdout, err := exec.Command(exe, append(append(args, extra...), "--json")...).Output()
+			var result ConversionResult
+			if err == nil || json.Unmarshal(stdout, &result) != nil || result.Error == "" || result.Card != nil {
+				t.Fatalf("unexpected v3 refusal: %v %s", err, stdout)
+			}
+			if _, err := os.Stat(out); !os.IsNotExist(err) {
+				t.Fatal("refused conversion wrote output")
+			}
+		}
+		args = append(args, "--engine", "v3", "--model", model)
+		stdout, err := exec.Command(exe, append(args, "--json")...).Output()
+		var result ConversionResult
+		if err != nil || json.Unmarshal(stdout, &result) != nil || !result.Success || result.Card == nil ||
+			!result.Card.Placeholder || result.Card.Kelvin != 4400 || result.Card.EVThirds != 1 || result.Card.ActiveDLighting != "Off" {
+			t.Fatalf("v3 JSON: %v %s", err, stdout)
+		}
+		buf, err := os.ReadFile(out)
+		if err != nil || !bytes.HasPrefix(buf, []byte("NCP\x00")) || !bytes.Contains(buf, []byte(result.Card.Name)) {
+			t.Fatalf("v3 output mismatch: %v", err)
+		}
+		log, err := exec.Command(exe, append(args, "--overwrite")...).CombinedOutput()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, part := range []string{"4400 K", "+1/3 EV", "Active D-Lighting  Off", "placeholder", result.Card.Name} {
+			if !bytes.Contains(log, []byte(part)) {
+				t.Fatalf("missing %q in %s", part, log)
+			}
+		}
+	})
+
 	t.Run("v5 forward only", func(t *testing.T) {
 		path := filepath.Join("..", "..", "internal", "converter", "testdata", "v5", "mixed-curve.np3")
 		dest := filepath.Join(t.TempDir(), "result.xmp")

@@ -12,6 +12,7 @@ import (
 	"github.com/justinthevoid/recipe/internal/formats/np3"
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
 	"github.com/justinthevoid/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/reverse"
 	"github.com/spf13/cobra"
 )
 
@@ -122,6 +123,14 @@ func runConvert(cmd *cobra.Command, args []string) error {
 
 	// Parse optional flags
 	engine, _ := cmd.Flags().GetString("engine")
+	modelPath, _ := cmd.Flags().GetString("model")
+	model, err := loadReverseModel(engine, modelPath)
+	if err != nil {
+		result.Error = err.Error()
+		result.DurationMs = time.Since(start).Milliseconds()
+		outputConversionResult(result, jsonMode)
+		return err
+	}
 	flattenCurves, _ := cmd.Flags().GetBool("flatten-curves")
 	densifyCurves, _ := cmd.Flags().GetBool("densify-curves")
 	preserveNativeCurvePoints, _ := cmd.Flags().GetBool("preserve-native-curve-points")
@@ -129,7 +138,7 @@ func runConvert(cmd *cobra.Command, args []string) error {
 	xmpVisualCalibrationMode, _ := cmd.Flags().GetString("xmp-visual-calibration-mode")
 	xmpRawStatTransfer, _ := cmd.Flags().GetBool("xmp-raw-stat-transfer")
 	logger.Debug("converting formats", "from", fromFormat, "to", toFormat)
-	outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, converter.ConvertOptions{
+	outputBytes, card, skipReason, err := converter.ConvertWithCard(inputBytes, fromFormat, toFormat, converter.ConvertOptions{
 		Engine:                      engine,
 		FlattenCurves:               flattenCurves,
 		DensifyCurves:               densifyCurves,
@@ -137,8 +146,10 @@ func runConvert(cmd *cobra.Command, args []string) error {
 		ApplyXMPVisualCalibration:   xmpVisualCalibration,
 		XMPVisualCalibrationMode:    xmpVisualCalibrationMode,
 		DisableXMPVisualCalibration: xmpRawStatTransfer,
-	})
-	if skipReason != "" {
+	}, model)
+	if card != nil {
+		result.Warnings = append(result.Warnings, skipReason)
+	} else if skipReason != "" {
 		fmt.Fprintln(os.Stderr, skipReason)
 	}
 	if err != nil {
@@ -170,6 +181,7 @@ func runConvert(cmd *cobra.Command, args []string) error {
 	}
 
 	// Success!
+	result.Card = card
 	result.Success = true
 	result.FileSizeBytes = int64(len(outputBytes))
 	result.DurationMs = time.Since(start).Milliseconds()
@@ -185,6 +197,24 @@ func runConvert(cmd *cobra.Command, args []string) error {
 	outputConversionResult(result, jsonMode)
 
 	return nil
+}
+
+func loadReverseModel(engine, path string) (reverse.Predictor, error) {
+	if engine != converter.EngineV3 {
+		if path != "" {
+			return nil, fmt.Errorf("--model requires --engine v3")
+		}
+		return nil, nil
+	}
+	if path == "" {
+		return nil, fmt.Errorf("--engine v3 requires --model FILE")
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return reverse.Load(file)
 }
 
 // generateOutputPath creates output path from input path and target format.
@@ -249,7 +279,8 @@ func init() {
 	convertCmd.Flags().StringP("from", "f", "", "Source format (auto-detected if omitted)")
 	convertCmd.Flags().StringP("output", "o", "", "Output file path (default: replace input extension)")
 	convertCmd.Flags().Bool("overwrite", false, "Overwrite existing output file")
-	convertCmd.Flags().String("engine", "default", "Conversion engine: default or v5 (experimental Flexible Color NP3→XMP Look with lens corrections and noise reduction)")
+	convertCmd.Flags().String("engine", "default", "Conversion engine: default, v3 (XMP→NP3 and Zf card with --model), or v5 (Flexible Color NP3→XMP Look with lens corrections and noise reduction)")
+	convertCmd.Flags().String("model", "", "Local reverse parameter file for --engine v3")
 	convertCmd.Flags().Bool("preserve-native-curve-points", false, "Diagnostic: emit every authored native NCP0310 graphical point without XMP simplification; requires --xmp-raw-stat-transfer; does not map Nikon gamma/header controls.")
 	convertCmd.Flags().Bool("flatten-curves", false, "Convert tone curves to approximate basic parameters (Contrast, Highlights, Shadows, Whites, Blacks). Applies to NP3→XMP and XMP→NP3 conversions.")
 	convertCmd.Flags().Bool("densify-curves", false, "Sample a monotonic cubic spline at 16 points for NP3→XMP. Ignored when --flatten-curves is set.")
