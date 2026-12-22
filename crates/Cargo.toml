@@ -2,6 +2,10 @@
 members = ["recipe-core", "recipe-wasm", "recipe-cli"]
 resolver = "3"
 
+# The golden comparisons take minutes unoptimised. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 2
+
 [profile.wasm]
 inherits = "release"
 opt-level = 3

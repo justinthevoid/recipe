@@ -11,7 +11,7 @@ containerfile = ".fleet/benchmark.Containerfile"
 timeout = "30m"
 on = ["push:main", "pull_request:main"]
 cpus = 4
-memory_gib = 6
+memory_gib = 3
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
 
 [[job.step]]
@@ -79,15 +79,16 @@ else
 fi
 """
 
-# Rust core parity (rust-core.yml): every push and pull request.
+# Rust core parity (rust-core.yml): every push and pull request. The slow comparisons are jobs of
+# their own below, so they run side by side. They peak well under 1 GiB of memory.
 [[job]]
 name = "rust-core"
 runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
-timeout = "45m"
+timeout = "30m"
 on = ["push:**", "pull_request"]
 cpus = 4
-memory_gib = 6
+memory_gib = 2
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
 
 [[job.step]]
@@ -125,13 +126,50 @@ cargo +stable clippy --locked -p recipe-wasm --target wasm32-unknown-unknown -- 
 name = "Compare Rust with Go"
 run = "cargo +stable test --locked --manifest-path crates/Cargo.toml -- --nocapture"
 
+# The full recipe card solver against the Go goldens.
+[[job]]
+name = "rust-cards"
+runner = "linux"
+containerfile = ".fleet/rust-core.Containerfile"
+timeout = "30m"
+on = ["push:**", "pull_request"]
+cpus = 4
+memory_gib = 2
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+
 [[job.step]]
 name = "Check synthetic recipe cards against Go goldens"
 run = "cargo +stable test --locked --release --manifest-path crates/Cargo.toml -p recipe-core --test reverse -- --include-ignored"
 
+# The website's WebAssembly API, Go against Rust.
+[[job]]
+name = "rust-wasm"
+runner = "linux"
+containerfile = ".fleet/rust-core.Containerfile"
+timeout = "30m"
+on = ["push:**", "pull_request"]
+cpus = 4
+memory_gib = 2
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+
+[[job.step]]
+name = "Add the WebAssembly target"
+run = "rustup target add --toolchain stable wasm32-unknown-unknown"
+
 [[job.step]]
 name = "Compare the Go and Rust WASM APIs"
 run = "node crates/parity/wasm.mjs"
+
+# The command line, Go against Rust.
+[[job]]
+name = "rust-cli"
+runner = "linux"
+containerfile = ".fleet/rust-core.Containerfile"
+timeout = "30m"
+on = ["push:**", "pull_request"]
+cpus = 4
+memory_gib = 2
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
 
 [[job.step]]
 name = "Compare the Go and Rust CLIs"
@@ -170,7 +208,7 @@ containerfile = ".fleet/site.Containerfile"
 timeout = "30m"
 on = ["push:main", "pull_request:main"]
 cpus = 4
-memory_gib = 6
+memory_gib = 3
 cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/root/.bun/install/cache", "/root/.cache/ms-playwright"]
 
 [[job.step]]
