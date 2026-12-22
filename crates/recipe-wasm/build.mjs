@@ -14,6 +14,8 @@ export function buildRustWasm(out) {
   run("build", "--target", target, "--profile", "wasm", "-p", "recipe-wasm");
   run("run", "-p", "recipe-wasm", "--example", "bind", "--",
     join(target_directory, target, "wasm/recipe_wasm.wasm"), out);
-  copyFileSync(join(cwd, "recipe-wasm/recipe.mjs"), join(out, "recipe.mjs"));
+  for (const file of ["recipe.mjs", "reverse-worker.mjs"]) {
+    copyFileSync(join(cwd, "recipe-wasm", file), join(out, file));
+  }
   writeFileSync(join(out, "package.json"), '{"type":"module"}\n');
 }
