@@ -1,10 +1,11 @@
 # Reverse recipe card model
 
-The experimental Go converter accepts a local parameter file. No model is
-selected by default or downloaded. All conversions run locally.
+The experimental Go and Rust converters accept a local parameter file.
+The shipped file is separate from the binaries. No engine selects it by
+default. All conversions run locally.
 
 ```sh
-recipe convert input.xmp --to np3 --engine v3 --model parameters.bin -o look.np3 --json
+recipe convert input.xmp --to np3 --engine v3 --model models/reverse-v3.bin -o look.np3 --json
 ```
 
 The JSON result adds `card` with `name` (also in the NP3), `white_balance`,
@@ -16,22 +17,37 @@ and noise. Camera acceptance and the G–M scale still need physical checks.
 `enableTint` in `internal/reverse/card.go` keeps fine tuning off.
 
 Go callers load a `reverse.Predictor` once with `reverse.Load(reader)` and use
-`converter.ConvertWithCard(data, "xmp", "np3", options, predictor)`. In the Go
-WASM build, `await convert(xmp, "xmp", "np3", false, false, "v3", model)` takes
-two Uint8Arrays and returns `{bytes, card, warnings}`. Existing engines still
-return a Uint8Array. Neither the Rust converter nor the site uses this flag.
+`converter.ConvertWithCard(data, "xmp", "np3", options, predictor)`. Rust callers use
+`recipe_core::reverse::Model::load(&bytes)?.convert(&xmp)?`. The Go and
+Rust WASM adapters accept two Uint8Arrays and return a structured result.
 
-## Binary contract, version 1
+```js
+const {bytes, card, warnings} = await convert(xmp, "xmp", "np3", false, false, "v3", model);
+```
 
-All dimensions are little-endian uint32. All arrays of coefficients are
-finite IEEE 754 little-endian float64 in C order, last index fastest. No
-names, paths, text records, padding, alignment bytes or image positions.
+Existing engines still return a Uint8Array. The site does not enable v3.
+Deploy the Rust wrapper, generated bindings, WASM and sibling
+`reverse-worker.mjs` together. The Rust wrapper uses up to eight module
+workers for full charts, without shared memory or cross-origin isolation.
+The hosting policy must allow same-origin workers. Each receives a compiled
+module and numeric batches. The wrapper closes all workers at the end of
+each call. Without a Worker API it uses the slower serial path. Use a
+background thread for the Go build and serial hosts.
+
+## Binary contract
+
+All dimensions are little-endian uint32. All floating arrays are finite
+IEEE 754 little-endian values in C order, last index fastest. Version 1
+uses binary64 throughout. In version 2 the reference array remains binary64
+and B, U, alpha, correction and stops use binary32. Both loaders widen the
+parameters to binary64 for evaluation. The file contains no names, paths,
+text records, padding, alignment bytes or image positions.
 The total file limit is 64 MiB. A checksum detects damage, it does not
 authenticate the origin. Use a known export from a trusted source.
 
 | Order | Representation | Meaning |
 | --- | --- | --- |
-| 1 | 8 bytes, hex `52 43 50 56 33 00 00 01` | File signature and schema version |
+| 1 | 8 bytes, hex `52 43 50 56 33 00 00 02` (or final `01`) | File signature and schema version |
 | 2 | 4 uint32 | Kind (must be 1), group count H, total chart row count M, fixed-WB eligibility flags (bit 0 absolute, bit 1 inherited) |
 | 3 | B[241,3] | Shared global response from chart features to encoded RGB deltas |
 | 4 | H consecutive groups | Group layout below |
@@ -108,8 +124,8 @@ prefixes and same-name edits. A short digest cannot guarantee uniqueness.
 
 ## Inverse fit
 
-The Go implementation uses the reference branch of the forward color model.
-It optimizes five tone sliders and 36 color controls over 18 rounds, transfers
+Both engines use the reference branch of the forward color model.
+The solver optimizes five tone sliders and 36 color controls over 18 rounds, transfers
 the neutral ramp to ten knots, then optimizes the 46 stored settings over 15
 rounds. Trial curves use authored knots. Final selection uses the projected
 257-word bank. The damped Gauss–Newton steps use Cartesian wheel coordinates,
@@ -123,57 +139,115 @@ eligibility flags. While the tint gate is off, a deliverable fixed-WB fit
 uses zero tint. In strata that veto all fixed WB, the solver preserves the
 research comparison set before applying the veto.
 
+Both engines cache unchanged grading inputs and reuse chart values while
+testing nearby integer steps. Rust also caches the trial curve basis, uses
+bounded polynomial approximations for repeated powers and hue terms, and
+splits the normal equations by chart rows. Independent trial scores split
+by candidate. Reducing batches in partition order and keeping the first
+occurrence of a repeated candidate preserve the step selection order.
+The limiting axis uses its exact scale when a step hits its bound. This
+avoids shifting a half-integer by one unit of floating-point precision.
+The original iteration budgets and projected-bank scoring are unchanged.
+
 ## Verification
 
-- `go test ./...` runs the public suite. The standard-library script
-  `internal/reverse/testdata/generate.py` creates 30 synthetic XMPs, a
-  two-row numeric model and independent Python target charts. Tests check
-  the charts to 1e−12 per component, exercise the actual inverse, compare
-  controls against the saved NP3, check the sampled curve, and verify cards
-  and distinct names. The small chart has no calibrated camera responses.
-- `RECIPE_V3_MODEL` points at the external version 1 parameter file.
-  `go test -timeout 30m -run '^TestExportedSynthetic$' ./internal/reverse`
-  compares 30 synthetic cases against the Go export's regression snapshots
-  in `exported.json`, including all 46 controls, card and exact NP3 digest.
-  The reference model SHA-256 is
-  `8a453245f0c82de18df43099bab3c55a3df2d5eeb9adf35ffc45c8824d8da0ba`.
-- `node cmd/wasm/reverse_test.mjs` after a Go WASM build checks the legacy
-  API, model errors and a complete synthetic conversion. With
-  `RECIPE_V3_MODEL` set, it also verifies the full model on sample 03.
-  Run full conversions off the UI thread. They can take minutes in WASM.
-- For the independent comparison also set `RECIPE_V3_CHECK` to the private
-  numeric check bundle from the matching research export. Run
-  `go test -v -timeout 30m -run '^(TestFrozen|TestChartPrecision)$' ./internal/reverse`.
-  The bundle starts with the model SHA-256, followed by 20 rows of preset
-  and chart features, initial controls, clarity step, target chart and
-  frozen integer predictions. Keep it outside the repository. No XMPs are
-  needed. Setting `RECIPE_V3_CHART_ONLY=1` checks the independent target
-  charts at 1e−10 RGB tolerance without running the inverse. The precision
-  diagnostic simulates float32 and float16 rounding of all parameters
-  except the reference coordinates. The loader only accepts float64.
+The committed test inputs are synthetic. The Python script
+`internal/reverse/testdata/generate.py` creates 30 XMPs, a two-row model
+and independent target charts. The small chart has no calibrated camera
+responses. The Go snapshots in `mini.json` and `exported.json` contain
+integer controls, camera settings and NP3 SHA-256 digests. The full model
+uses the same snapshots as the original export.
 
-The full private check requires all controls and settings to match exactly.
-It also reports ΔE00 between the two fitted charts using the same CPU
-transform and camera fields. The Go solver uses float64 and the reference
-uses float32 GPU kernels during fitting. Small numerical changes can alter
-the accepted integer steps. The current implementation misses that strict
-check on six cases, including one card that differs by one third EV.
-Across all 72,000 patches in the 20 reference charts, the mean, p95 and
-p99 differences between fitted outputs are 0.07493, 0.40854 and 0.67523
-ΔE00. The worst case by mean has a mean of 0.44025 and p95 of 0.89869.
-These checks measure numerical agreement only. Camera, native-render and
-held-out photographic evaluation remain separate.
+Run the following from the repository root with the optional private
+variables unset. The two Node checks also run in the ordinary parity jobs.
 
-## Model size
+```sh
+go test ./internal/reverse
+RECIPE_V3_ALL=1 go test -timeout 30m -run '^TestCompactSynthetic$' ./internal/reverse
+cargo test --locked --release --manifest-path crates/Cargo.toml -p recipe-core --test reverse -- --include-ignored
+node crates/parity/cli.mjs --reverse-only
+node crates/parity/wasm.mjs --reverse-only
+```
 
-The uncompressed external model is 18,053,352 bytes. Keeping the chart
-coordinates at binary64 and rounding the other parameters to binary32
-would take 9,221,112 bytes. Binary16 would take 4,804,992 bytes. Those
-are layout estimates, with unchanged metadata and no compression. Over
-the 72,000 target patches the simulated binary32 conversion gives mean,
-p95 and p99 errors of 0.0000053, 0.0000161 and 0.0000238 ΔE00. Binary16
-gives 0.04244, 0.12652 and 0.19229. Even small changes can move the
-integer solver. In a local full-fit experiment, the binary32 simulation
-matched 19 of 20 reference settings and binary16 matched 16 of 20.
-Keep the current model separate from the WASM bundle while evaluating
-the size and runtime trade-offs.
+For private numerical verification, set `RECIPE_V3_MODEL` to the original
+version 1 file and `RECIPE_V3_CHECK` to its matching numeric check bundle.
+The bundle starts with the model SHA-256 followed by 20 rows of features,
+initial controls, clarity step, target chart and frozen integer predictions.
+Keep both outside the repository. No source presets or photos are needed.
+To reproduce the shipped file from this export, pass the original path
+and a new destination to `python internal/reverse/testdata/compact.py`.
+It verifies both SHA-256 digests and refuses to replace an existing file.
+
+```sh
+go test -v -count=1 -timeout 30m -run '^(TestFrozen|TestFrozenCompact|TestChartPrecision)$' ./internal/reverse
+cargo test --release --locked --manifest-path crates/Cargo.toml -p recipe-core --lib frozen_compact -- --ignored --nocapture
+```
+
+The Go check verifies target components within 1e−10 before optimization
+and verifies the shipped coefficients against the rounded export. The
+strict checks require all 50 integer outputs to agree for every case.
+They deliberately fail on the current model. Compare the reported digest
+of all 1,000 integers to cross-check the two compact implementations.
+`RECIPE_V3_CHART_ONLY=1` skips the inverse in the Go check.
+
+## Private numerical results
+
+The following are CPU diagnostics on 20 × 3,600 patches, pooled with
+equal weight. Both predictions and frozen outputs use the same original
+camera response fields and projected curve bank. Distances are CIEDE2000
+with kL = kC = kH = 1. The independent reference fits use GPU float32.
+These tests establish no native-render or photographic acceptance.
+
+| Model | Bytes | Exact cases | Settings | Controls | Mean ΔE00 | p95 | p99 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 18,053,352 | 14/20 | 19/20 | 796/920 | 0.074927 | 0.408541 | 0.675231 | 3.060808 |
+| Shipped | 9,221,112 | 14/20 | 19/20 | 796/920 | 0.074927 | 0.408541 | 0.675231 | 3.060808 |
+
+The compact Go and Rust runs produced identical integer predictions across
+all 20 rows. Their aggregate SHA-256 is
+`33f956bffa51542897def999969215845821306124cb1d5fe5b13629de71bffa`.
+The fitted-chart mean did not change at the displayed precision. The only card
+disagreement remains case 04, one third of a stop below the reference.
+This case has the largest mean at 0.440249, p95 0.898687 and p99 1.087425.
+The largest integer control deviation is 81 in both runs. Before integer
+fitting, rounding the learned parameters changes target charts by
+0.00000526 mean, 0.00001608 p95 and 0.00002384 p99 ΔE00.
+
+| Numeric input | SHA-256 |
+| --- | --- |
+| Original | `8a453245f0c82de18df43099bab3c55a3df2d5eeb9adf35ffc45c8824d8da0ba` |
+| Shipped | `f54e320efe9e093731eb8a2cf65a27f82bcb57f82186e73bad5fe0f297efa054` |
+| Private check | `f2dcb3888a61ea0b3e124357887aaed34da4bc96881dbd59c7dda1330db70a7e` |
+
+## Local performance
+
+The Go CPU profile of the 20 numerical cases put 95.5% of CPU time
+inside trial evaluation. Grading accounted for 47.8%, powers for 44%
+and Lab conversion for 12.8%. These costs overlap. Solving the direction
+accounted for 2.4%. Reusing chart values and buffers cut cumulative
+sampled allocations from about 14.1 GB to 6.4 GB over the 20 fits.
+The solver retains the full chart, iteration counts and candidate sets.
+
+Timings varied with other work on the Windows host. Early development
+measurements on synthetic sample 03 were 7.57 s native Go before the
+changes, 5.28 s with caching and 2.89 s for the threaded Rust CLI.
+The original Go WASM call took 102.00 s in Node and the cached Go call
+took 52.59 s. The eight-worker Rust wrapper in Chrome reached a median
+of 4.06 s over five warm calls during development.
+
+For the final build, Chrome 159 reported 24 hardware threads. The module
+and compact model bytes were already loaded. Timing each awaited call
+includes decoding, worker startup, fitting and NP3 packing. Both sweeps
+verified all 30 card objects and NP3 digests. The p95 is the 29th sorted
+observation. There were no model fetches or server calls during conversion.
+
+| Chrome run | Median | p95 | Under 5 s |
+| --- | ---: | ---: | ---: |
+| Other tests running | 5.18 s | 8.87 s | 14/30 |
+| Other test suites stopped, host still busy | 7.89 s | 11.96 s | 4/30 |
+
+In a final back-to-back sample 03 check under load, the old Go test took
+62.59 s, the Rust CLI 11.02 s and the Go CLI 13.90 s. The last five warm
+Chrome calls had a median of 10.16 s. The host was shared and the Go
+test and CLI timers have different boundaries. These measurements do
+not establish a five-second browser budget across the corpus.
