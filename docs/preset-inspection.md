@@ -122,7 +122,7 @@ The file must be UTF-8. Document types are refused. `x:xmpmeta` may be missing, 
 
 Color grading follows the format, which is also what the converter reads and writes: hue 0 to 360, and chroma -100 to 100. An editor whose controls stop at hue 359 or start at chroma 0 has to convert, clamp or refuse the rest itself. Hue 360 is the same as 0.
 
-Some things the NP3 parser produces are left out. No record holds the values it estimates from surrounding bytes, or its old `hue` and `brightness`. Records `0x800` and `0x1400`, which it reads as grain, belong to Quick Sharp in NX Studio. They are not decoded, so any value but the default or neutral one is listed in `notUnderstood`. Very old Recipe exports without tagged records return an error, since nothing in them says which fields were set.
+Some things the NP3 parser produces are left out. No record holds the values it estimates from surrounding bytes, or its old `hue` and `brightness`. Records `0x800` (contrast in older Picture Controls) and `0x1400` (Quick Sharp) are not decoded, so any value but the default or neutral one is listed in `notUnderstood`. Very old Recipe exports without tagged records return an error, since nothing in them says which fields were set.
 
 ## Limits
 
