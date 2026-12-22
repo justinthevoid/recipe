@@ -2,6 +2,23 @@
 members = ["recipe-core", "recipe-wasm", "recipe-cli"]
 resolver = "3"
 
+# The golden comparisons take minutes unoptimised. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 2
+
+# Other dependencies only need to compile quickly.
+[profile.test.package."*"]
+opt-level = 0
+
+[profile.test.package.serde_json]
+opt-level = 2
+
+[profile.test.package.sha2]
+opt-level = 2
+
+[profile.test.package.roxmltree]
+opt-level = 2
+
 [profile.wasm]
 inherits = "release"
 opt-level = 3
