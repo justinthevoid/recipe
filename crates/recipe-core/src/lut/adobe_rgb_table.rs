@@ -57,6 +57,11 @@ fn encode(
     let id = format!("{:X}", Md5::digest(&stream));
     let mut data = (stream.len() as u32).to_le_bytes().to_vec();
     data.extend(super::deflate::compress(&stream));
+    // Camera Raw needs complete Base85 words. Only pad the envelope,
+    // after the zlib checksum and outside the typed table fingerprint.
+    if min == max {
+        data.resize(data.len().next_multiple_of(4), 0);
+    }
     let mut text = String::new();
     for chunk in data.chunks(4) {
         let mut bytes = [0; 4];

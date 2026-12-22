@@ -97,6 +97,12 @@ fn forward_v5() {
                 let (_, table) = packet.split_once(" crs:Table_").unwrap();
                 let (_, value) = table.split_once("=\"").unwrap();
                 let (raw, _) = value.split_once('"').unwrap();
+                assert_eq!(
+                    raw.len() % 5,
+                    0,
+                    "partial Base85 word in {}",
+                    case.input.path
+                );
                 assert!(!raw.contains("&#"), "escaped Base85 in {}", case.input.path);
             }
             let key = if engine.is_empty() { "default" } else { engine };

@@ -84,6 +84,9 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	if !found || !closed || bytes.Contains(literal, []byte("&#")) || string(literal) != text {
 		t.Fatal("RGBTable must contain literal Base85 without XML entities")
 	}
+	if !reference && len(literal)%5 != 0 {
+		t.Fatal("partial Base85 word in v5 table attribute")
+	}
 	delete(fields, "params.RGBTable")
 	if reference {
 		fields["Name"] = strings.TrimSpace(fields["Name"])
@@ -127,7 +130,11 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	if len(raw) < 4 || le.Uint32(raw) != size {
 		t.Fatal("wrong decoded size")
 	}
-	reader, err := zlib.NewReader(bytes.NewReader(raw[4:]))
+	if !reference && len(raw)%4 != 0 {
+		t.Fatal("unaligned v5 table envelope")
+	}
+	compressed := bytes.NewReader(raw[4:])
+	reader, err := zlib.NewReader(compressed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,6 +142,9 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	stream, err := io.ReadAll(io.LimitReader(reader, size+1))
 	if err != nil || len(stream) != size || fmt.Sprintf("%X", md5.Sum(stream)) != id {
 		t.Fatal("bad typed stream or fingerprint", err)
+	}
+	if n := compressed.Len(); n > 3 || !bytes.Equal(raw[len(raw)-n:], make([]byte, n)) {
+		t.Fatal("invalid padding after RGBTable zlib checksum")
 	}
 	for i, value := range []uint32{1, 1, 3, 32} {
 		if le.Uint32(stream[i*4:]) != value {
