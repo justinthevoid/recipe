@@ -1,10 +1,12 @@
 package xmp
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/xml"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/justinthevoid/recipe/internal/lut"
 	"github.com/justinthevoid/recipe/internal/models"
@@ -83,7 +85,7 @@ func GenerateV5(r *models.UniversalRecipe, sharpening float64, nodes [][3]uint16
 	d.Sharpness = round(max(0, 5.8*sharpening))
 	attr := func(name, value string) xml.Attr { return xml.Attr{Name: xml.Name{Local: "crs:" + name}, Value: value} }
 	d.LUTAttributes = []xml.Attr{
-		attr("Table_"+id, payload), attr("WhiteBalance", "As Shot"), attr("Texture", round(texture)),
+		attr("Table_"+id, ""), attr("WhiteBalance", "As Shot"), attr("Texture", round(texture)),
 		attr("LensProfileSetup", "LensDefaults"), attr("LuminanceSmoothing", "30"), attr("ColorNoiseReduction", "25"),
 	}
 	name := "Recipe " + r.Name
@@ -100,5 +102,21 @@ func GenerateV5(r *models.UniversalRecipe, sharpening float64, nodes [][3]uint16
 	if err != nil {
 		return nil, err
 	}
-	return append([]byte(xml.Header), packet...), nil
+	// Camera Raw reads the literal attribute text. encoding/xml escapes
+	// apostrophes to &#39; even in double quotes, corrupting Base85 for
+	// that reader. Fill only this generated slot after normal XML escaping.
+	if strings.ContainsAny(payload, "\"<&\r\n\t") {
+		return nil, fmt.Errorf("v5 table contains unsafe XML attribute bytes")
+	}
+	slot := []byte(" crs:Table_" + id + "=\"\"")
+	pos := bytes.Index(packet, slot)
+	if pos < 0 {
+		return nil, fmt.Errorf("v5 table attribute missing")
+	}
+	pos += len(slot) - 1
+	out := make([]byte, 0, len(xml.Header)+len(packet)+len(payload))
+	out = append(out, xml.Header...)
+	out = append(out, packet[:pos]...)
+	out = append(out, payload...)
+	return append(out, packet[pos:]...), nil
 }

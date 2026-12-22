@@ -32,6 +32,11 @@ pub(crate) fn generate_v5(
 ) -> Result<Vec<u8>, String> {
     super::validate(r)?;
     let (id, encoded) = lut::fixed_look(nodes)?;
+    // Camera Raw consumes literal Base85. An apostrophe in this double-
+    // quoted attribute must stay a single byte. Keep escaping all names.
+    if encoded.contains(['"', '<', '&', '\r', '\n', '\t']) {
+        return Err("v5 table contains unsafe XML attribute bytes".into());
+    }
     let name = format!("Recipe {}", r.name);
     let uuid = format!(
         "{:X}",
@@ -45,7 +50,7 @@ pub(crate) fn generate_v5(
         };
     let attributes = format!(
         r#" crs:Table_{id}="{}" crs:WhiteBalance="As Shot" crs:Texture="{}" crs:LensProfileSetup="LensDefaults" crs:LuminanceSmoothing="30" crs:ColorNoiseReduction="25""#,
-        escape(&encoded),
+        encoded,
         texture.round_ties_even() as i32
     );
     let look = format!(

@@ -77,6 +77,13 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	if id == "" || fields["params.RGBTable"] != id {
 		t.Fatal("unbound RGBTable")
 	}
+	// A normal XML parser expands entities, masking an unreadable Base85
+	// attribute. Check the physical packet as well as the decoded stream.
+	_, attrText, found := bytes.Cut(packet, []byte(" crs:Table_"+id+"=\""))
+	literal, _, closed := bytes.Cut(attrText, []byte{'"'})
+	if !found || !closed || bytes.Contains(literal, []byte("&#")) || string(literal) != text {
+		t.Fatal("RGBTable must contain literal Base85 without XML entities")
+	}
 	delete(fields, "params.RGBTable")
 	if reference {
 		fields["Name"] = strings.TrimSpace(fields["Name"])
