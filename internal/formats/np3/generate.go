@@ -48,6 +48,20 @@ func Generate(recipe *models.UniversalRecipe) ([]byte, error) {
 	return data, err
 }
 
+// SliderTransfer exposes the normal XMP slider mapping to predictors,
+// without writing a file or letting an authored curve disable the sliders.
+func SliderTransfer(recipe models.UniversalRecipe) (*models.UniversalRecipe, error) {
+	recipe.PointCurve = nil
+	params, err := convertToNP3Parameters(&recipe)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateParameters(params); err != nil {
+		return nil, err
+	}
+	return buildRecipe(params)
+}
+
 // GenerateWithWarnings converts a UniversalRecipe to NP3 binary format and returns
 // any warnings about unsupported or approximated parameters.
 func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.ConversionResult, error) {

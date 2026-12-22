@@ -314,8 +314,11 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		}
 	}
 
-	// Extract and convert parameters from strings to appropriate types
-	params, err := extractParameters(&doc.RDF.Description)
+	return recipeFromDescription(&doc.RDF.Description, options)
+}
+
+func recipeFromDescription(desc *Description, options ParseOptions) (*models.UniversalRecipe, error) {
+	params, err := extractParameters(desc)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
 	}
@@ -325,7 +328,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		return nil, err // Already wrapped by validateParameters
 	}
 
-	if err := importCanonicalColorGrading(&doc.RDF.Description, params, options.CanonicalColorGrading); err != nil {
+	if err := importCanonicalColorGrading(desc, params, options.CanonicalColorGrading); err != nil {
 		return nil, err
 	}
 

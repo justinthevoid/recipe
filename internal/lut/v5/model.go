@@ -143,6 +143,21 @@ func resample(grid *[17 * 17 * 17]vec, r, g, b int) vec {
 	return sum.clipped()
 }
 
+// ReferenceTransform prepares the older point fit alone for the reverse
+// predictor's slider-transfer features. Inputs are already encoded Nikon
+// chart colors, so neither the forward base table nor a Look is applied.
+func ReferenceTransform(r *models.UniversalRecipe) (func([3]float64) [3]float64, error) {
+	c, err := load()
+	if err != nil {
+		return nil, err
+	}
+	s, err := c.prepare(r, nil)
+	if err != nil {
+		return nil, err
+	}
+	return func(x [3]float64) [3]float64 { return c.reference.point(x, s) }, nil
+}
+
 // Table returns a 32³ RGBTable in R-outer, B-inner order. The caller
 // supplies samples only when a stored tone curve was positively identified.
 func Table(r *models.UniversalRecipe, samples *[257]uint16) ([][3]uint16, error) {
