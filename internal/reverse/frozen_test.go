@@ -3,8 +3,10 @@ package reverse
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"math"
 	"os"
+	"reflect"
 	"sort"
 	"testing"
 	"time"
@@ -128,6 +130,27 @@ func logDistances(t *testing.T, tag string, ds []float64) {
 
 func TestFrozen(t *testing.T) {
 	m, d := privateModel(t)
+	checkFrozen(t, m, d, m)
+}
+
+// Validate the shipped binary against the pinned research export, then
+// score both integer outputs using the original camera responses.
+func TestFrozenCompact(t *testing.T) {
+	m, d := privateModel(t)
+	rounded, _ := privateModel(t)
+	roundModel(t, rounded, 32)
+	shipped, err := Load(bytes.NewReader(fixture(t, "../../../models/reverse-v3.bin")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(shipped, rounded) {
+		t.Fatal("shipped model differs from binary32 export")
+	}
+	checkFrozen(t, m, d, shipped.(*parameters))
+}
+
+func checkFrozen(t *testing.T, m *parameters, d decoder, candidate *parameters) {
+	fingerprint := sha256.New()
 	exact, settings, same, maxDiff := 0, 0, 0, 0
 	var distances []float64
 	for i := range 20 {
@@ -147,15 +170,23 @@ func TestFrozen(t *testing.T) {
 		if os.Getenv("RECIPE_V3_CHART_ONLY") != "" {
 			continue
 		}
-		got, err := m.inverse(x, y, row.init, row.z[1] > 0)
+		if candidate != m {
+			x, y = row.predict(candidate)
+		}
+		got, err := candidate.inverse(x, y, row.init, row.z[1] > 0)
 		if err != nil {
 			t.Fatal(err)
+		}
+		for _, value := range append(got.Controls[:], got.Settings.Kelvin, got.Settings.Tint, got.Settings.Thirds, got.Settings.ADL) {
+			fingerprint.Write(binary.LittleEndian.AppendUint32(nil, uint32(value)))
 		}
 		if got == row.expected {
 			exact++
 		}
 		if got.Settings == row.expected.Settings {
 			settings++
+		} else {
+			t.Logf("case %02d setting difference: Kelvin %+d, tint %+d, thirds %+d, ADL %+d", i, got.Settings.Kelvin-row.expected.Settings.Kelvin, got.Settings.Tint-row.expected.Settings.Tint, got.Settings.Thirds-row.expected.Settings.Thirds, got.Settings.ADL-row.expected.Settings.ADL)
 		}
 		a, b := fittedLab(t, m, x, got), fittedLab(t, m, x, row.expected)
 		start := len(distances)
@@ -182,6 +213,7 @@ func TestFrozen(t *testing.T) {
 		t.Fatal("trailing check data")
 	}
 	if os.Getenv("RECIPE_V3_CHART_ONLY") == "" {
+		t.Logf("aggregate integer predictions SHA-256 %x", fingerprint.Sum(nil))
 		logDistances(t, "all fitted charts", distances)
 		t.Logf("exact %d/20, settings %d/20, controls %d/920, max deviation %d", exact, settings, same, maxDiff)
 		if exact != 20 {

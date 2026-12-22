@@ -35,8 +35,16 @@ func TestSyntheticModel(t *testing.T) {
 	if err := json.Unmarshal(fixture(t, "expected.json"), &rows); err != nil || len(rows) != 30 {
 		t.Fatalf("invalid synthetic cases: %v", err)
 	}
+	var golden []struct {
+		Path, SHA256 string
+		Controls     [46]int
+		Card         Card
+	}
+	if err := json.Unmarshal(fixture(t, "mini.json"), &golden); err != nil || len(golden) != len(rows) {
+		t.Fatalf("mini goldens: %v", err)
+	}
 	seen := map[string]bool{}
-	for _, r := range rows {
+	for index, r := range rows {
 		t.Run(r.Path, func(t *testing.T) {
 			data := fixture(t, r.Path)
 			f, err := Parse(data)
@@ -64,7 +72,11 @@ func TestSyntheticModel(t *testing.T) {
 				t.Fatalf("bad or duplicate NP3 name %s", c.Name)
 			}
 			seen[c.Name] = true
-			checkStored(t, b, pred.Controls)
+			want := golden[index]
+			if want.Path != r.Path || fmt.Sprintf("%x", sha256.Sum256(b)) != want.SHA256 || *c != want.Card {
+				t.Error("mini NP3 or card changed")
+			}
+			checkStored(t, b, want.Controls)
 		})
 	}
 }
@@ -73,10 +85,17 @@ type constantPrediction struct{ p Prediction }
 
 func (p constantPrediction) Predict(*Features) (Prediction, error) { return p.p, nil }
 
-// The real model stays external. These are regression checks of the
-// Go path on synthetic XMPs. TestFrozen checks independent research fits.
+// Both the original external export and the shipped model use the same
+// synthetic goldens. TestFrozen checks independent research fits.
 func TestExportedSynthetic(t *testing.T) {
-	blob := privateFile(t, "RECIPE_V3_MODEL")
+	checkGoldens(t, privateFile(t, "RECIPE_V3_MODEL"), false)
+}
+
+func TestCompactSynthetic(t *testing.T) {
+	checkGoldens(t, fixture(t, "../../../models/reverse-v3.bin"), true)
+}
+
+func checkGoldens(t *testing.T, blob []byte, compact bool) {
 	model, err := Load(bytes.NewReader(blob))
 	if err != nil {
 		t.Fatal(err)
@@ -90,6 +109,9 @@ func TestExportedSynthetic(t *testing.T) {
 		t.Fatalf("invalid rows %v", err)
 	}
 	for _, r := range rows {
+		if compact && r.Path != "sample-03.xmp" && os.Getenv("RECIPE_V3_ALL") == "" {
+			continue
+		}
 		t.Run(r.Path, func(t *testing.T) {
 			b, c, err := Convert(fixture(t, r.Path), model)
 			if err != nil {

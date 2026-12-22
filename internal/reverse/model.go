@@ -11,6 +11,7 @@ import (
 
 const (
 	magic         = "RCPV3\x00\x00\x01"
+	compactMagic  = "RCPV3\x00\x00\x02"
 	MaxModelBytes = 64 << 20
 	controls      = 46
 	fitted        = 1
@@ -48,7 +49,7 @@ func Load(src io.Reader) (Predictor, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(blob) > MaxModelBytes || len(blob) < 24+sha256.Size || string(blob[:8]) != magic {
+	if len(blob) > MaxModelBytes || len(blob) < 24+sha256.Size || (string(blob[:8]) != magic && string(blob[:8]) != compactMagic) {
 		return nil, fmt.Errorf("invalid reverse model size or signature")
 	}
 	payload := blob[:len(blob)-sha256.Size]
@@ -57,13 +58,19 @@ func Load(src io.Reader) (Predictor, error) {
 		return nil, fmt.Errorf("reverse model checksum mismatch")
 	}
 	d := decoder{data: payload[8:]}
+	width := 8
+	read := d.read
+	if string(blob[:8]) == compactMagic {
+		width = 4
+		read = d.read32
+	}
 	kind, ng, total, policy := d.count(), d.count(), d.count(), d.count()
 	if kind != fitted || ng < 1 || ng > 64 || total < 1 || total > 8192 || policy < 0 || policy > 3 {
 		return nil, fmt.Errorf("invalid reverse model dimensions or policy")
 	}
 	m := &parameters{policy: uint32(policy), groups: make([]group, ng)}
 	for i := range m.b {
-		d.read(m.b[i][:])
+		read(m.b[i][:])
 	}
 	seen := make([]bool, total)
 	covered := 0
@@ -71,7 +78,7 @@ func Load(src io.Reader) (Predictor, error) {
 		g := &m.groups[k]
 		n, size := d.count(), d.count()
 		if d.bad || n < 1 || n > 4096 || size < 1 || size > total-covered ||
-			int64(n)*int64(size)*24 > int64(len(d.data)) {
+			int64(n)*int64(size)*3*int64(width) > int64(len(d.data)) {
 			return nil, fmt.Errorf("invalid reverse group %d", k)
 		}
 		g.positions = make([]uint32, size)
@@ -95,11 +102,11 @@ func Load(src io.Reader) (Predictor, error) {
 		}
 		g.support = make([][PresetWidth]float64, n)
 		for i := range g.support {
-			d.read(g.support[i][:])
+			read(g.support[i][:])
 		}
 		g.alpha = make([]rgb, n*size)
 		for i := range g.alpha {
-			d.read(g.alpha[i][:])
+			read(g.alpha[i][:])
 		}
 	}
 	if covered != total {
@@ -107,12 +114,12 @@ func Load(src io.Reader) (Predictor, error) {
 	}
 	m.clarity = make([]rgb, total*41)
 	for i := range m.clarity {
-		d.read(m.clarity[i][:])
+		read(m.clarity[i][:])
 	}
 	m.stops = make([][15]rgb, total)
 	for i := range m.stops {
 		for j := range m.stops[i] {
-			d.read(m.stops[i][j][:])
+			read(m.stops[i][j][:])
 			for _, v := range m.stops[i][j] {
 				if math.Abs(v) > 4 {
 					return nil, fmt.Errorf("invalid camera response")
@@ -149,6 +156,22 @@ func (d *decoder) read(dst []float64) {
 	for i := range dst {
 		v := math.Float64frombits(binary.LittleEndian.Uint64(d.data))
 		d.data = d.data[8:]
+		if !(math.Abs(v) <= 1e9) {
+			d.bad = true
+			return
+		}
+		dst[i] = v
+	}
+}
+
+func (d *decoder) read32(dst []float64) {
+	if d.bad || len(d.data) < 4*len(dst) {
+		d.bad = true
+		return
+	}
+	for i := range dst {
+		v := float64(math.Float32frombits(binary.LittleEndian.Uint32(d.data)))
+		d.data = d.data[4:]
 		if !(math.Abs(v) <= 1e9) {
 			d.bad = true
 			return
