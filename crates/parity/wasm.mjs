@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildWasm, descriptions, fixtures, input, temp } from "./common.mjs";
+import { buildWasm, descriptions, fixtures, input, temp, v5 } from "./common.mjs";
 
 const pkg = join(temp, "pkg");
 const {go, runtime} = buildWasm(pkg);
@@ -11,7 +12,7 @@ const events = new EventTarget();
 globalThis.dispatchEvent = events.dispatchEvent.bind(events);
 let ready = 0;
 events.addEventListener("wasmReady", () => ready++);
-const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateLUT", "getVersion"];
+const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "getVersion"];
 const snapshot = () => Object.fromEntries(methods.map(k => [k, globalThis[k]]));
 
 // The Go JS runtime writes its own timestamped logs via console.log.
@@ -39,7 +40,7 @@ async function call(api, key, args) {
   assert.equal(result instanceof Promise, key !== "getVersion", key);
   try {
     const value = await result;
-    if (["generate", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
+    if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
     else assert.equal(typeof value, "string");
     return { value, warnings: [...warnings] };
   } catch (error) {
@@ -71,7 +72,54 @@ async function compare(path, key, ...args) {
 }
 
 for (const key of methods) await compare("arity", key);
-const sample = Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
+assert.equal(v5.length, 30);
+const forward = [];
+for (const fixture of v5) {
+  const data = Uint8Array.from(input(fixture));
+  const path = fixture.input.path;
+  for (const engine of ["default", "v5"]) {
+    const args = [data, "np3", "xmp", false, false, engine];
+    const bytes = await compare(path, "convert", ...args);
+    assert(bytes?.length > 0, path);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), fixture.variants[engine].sha256, path + " " + engine);
+    if (engine === "v5") forward.push(args);
+  }
+}
+// Studio's editable recipe and its canonical XMP must take the writer path.
+// The shared canonical fixture includes a curve, an explicit zero-chroma
+// shadow with luminance, an XML metacharacter and a long name.
+const canonical = Uint8Array.from(input(fixtures.find(f => f.input.path === "cmd/goldengen/testdata/canonical.xmp")));
+const direct = await compare("canonical", "generateV5FromCanonicalXMP", canonical);
+assert(direct?.length > 0);
+const parsed = await compare("canonical", "extractFullRecipe", canonical, "xmp");
+const fromRecipe = await compare("canonical", "generateV5", parsed);
+assert(Buffer.from(direct).equals(fromRecipe));
+for (const recipe of [parsed, JSON.stringify({
+  name: "Studio <A> & B", contrast: 12, clarity: -17, exposure: 1.5,
+  orange: {hue: 8, luminance: -6}, texture: 55, grainAmount: 33,
+})]) {
+  const np3 = await compare("studio", "generate", recipe);
+  const expected = await compare("studio", "convert", np3, "np3", "xmp", false, false, "v5");
+  const actual = await compare("studio", "generateV5", recipe);
+  assert(expected?.length > 0 && Buffer.from(expected).equals(actual));
+}
+for (const bad of ["{", "[]", '{"xmpCanonicalColorGrading":true}', '{"description":"bad\\u0000value"}']) {
+  assert.equal(await compare("bad recipe", "generateV5", bad), undefined);
+}
+const incomplete = new TextEncoder().encode(new TextDecoder().decode(canonical).replace('crs:SplitToningShadowSaturation="0"', ""));
+for (const bad of [incomplete, new Uint8Array(), "bad type"]) {
+  assert.equal(await compare("bad canonical", "generateV5FromCanonicalXMP", bad), undefined);
+}
+const scoped = process.argv.includes("--v5-only");
+const sample = scoped ? forward[0][0] : Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
+for (const args of [["np3","xmp",true,false,"v5"], ["np3","np3",false,false,"v5"], ["np3","xmp",false,false,"bogus"]]) {
+  assert.equal(await compare("invalid engine", "convert", sample, ...args), undefined);
+}
+for (const offset of [15, 53, 0x52, 0x110, 0x14c, 0x170, 0x172, 0x180]) {
+  const bad = forward[0][0].slice();
+  bad[offset] = offset === 53 ? 1 : 0;
+  assert.equal(await compare("bad control " + offset, "convert", bad, "np3", "xmp", false, false, "v5"), undefined);
+}
 await compare("arity 1", "convert", sample);
 await compare("arity 2", "convert", sample, "np3");
 for (const key of ["extractParameters", "extractFullRecipe"]) await compare("arity 1", key, sample);
@@ -86,7 +134,7 @@ for (const [i, recipe] of JSON.parse(input(descriptions)).entries()) {
   assert.deepEqual(result, Uint8Array.from(input({ input: descriptions.outputs[i] })));
 }
 const work = [];
-for (const fixture of fixtures) {
+for (const fixture of scoped ? v5 : fixtures) {
   const data = Uint8Array.from(input(fixture));
   const path = fixture.input.path;
   const from = await compare(path, "detectFormat", data);
@@ -132,6 +180,15 @@ const gzip = file => gzipSync(readFileSync(file), {level:9}).length;
 const size = (wasm, ...js) => ({ wasm: gzip(wasm), total: gzip(wasm) + js.reduce((n,f)=>n+gzip(f),0) });
 log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs")) });
 if (!process.exitCode) {
+  const warm = [];
+  for (const args of forward) {
+    const t = performance.now();
+    await candidate.convert(...args);
+    warm.push(performance.now() - t);
+  }
+  warm.sort((a,b) => a-b);
+  log("Rust WASM", readFileSync(rustFile).length, "bytes, warm v5 ms over 30 inputs",
+    { median: (warm[14] + warm[15])/2, p95: warm[28] });
   assert(work.length > 0);
   const times = [[],[]];
   for (let round=0; round<12; ++round) {

@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 pub(super) struct Table {
     pub(super) uuid: String,
     pub(super) attributes: String,
+    pub(super) look: Option<String>,
 }
 impl Table {
     fn new(r: &UniversalRecipe, base: &str, temperature: &str) -> Result<Self, String> {
@@ -12,12 +13,93 @@ impl Table {
         let payload = format!("{:?}|{base:?}|{id:?}|{temperature:?}", r.name);
         let uuid = format!("{:X}", Sha256::digest(payload))[..32].to_owned();
         let attributes = format!(
-            r#" crs:RGBTable="{id}" crs:Table_{id}="{}" crs:CameraModelRestriction="""#,
-            escape(&encoded)
+            r#" crs:RGBTable="{id}" crs:Table_{id}="{encoded}" crs:CameraModelRestriction="""#
         );
-        Ok(Self { uuid, attributes })
+        Ok(Self {
+            uuid,
+            attributes,
+            look: None,
+        })
     }
 }
+/// Render a fixed-strength nested Look. Keep wheel positions for editing,
+/// but zero all baked corrections so Adobe cannot apply them twice.
+pub(crate) fn generate_v5(
+    r: &UniversalRecipe,
+    sharpening: f64,
+    nodes: &[[u16; 3]],
+) -> Result<Vec<u8>, String> {
+    super::validate(r)?;
+    let (id, encoded) = lut::fixed_look(nodes)?;
+    let name = format!("Recipe {}", r.name);
+    let uuid = format!(
+        "{:X}",
+        Sha256::digest(format!("{name}|{id}|000000000000f03f"))
+    );
+    let texture = r.mid_range_sharpening
+        * if r.mid_range_sharpening > 0. {
+            7.5
+        } else {
+            5.3
+        };
+    let attributes = format!(
+        r#" crs:Table_{id}="{}" crs:WhiteBalance="As Shot" crs:Texture="{}" crs:LensProfileSetup="LensDefaults" crs:LuminanceSmoothing="30" crs:ColorNoiseReduction="25""#,
+        encoded,
+        texture.round_ties_even() as i32
+    );
+    let look = format!(
+        r#"
+      <crs:Look>
+        <rdf:Description crs:Name="{}" crs:Amount="1.000000" crs:UUID="{}" crs:SupportsAmount="false" crs:SupportsMonochrome="false" crs:SupportsOutputReferred="false">
+          <crs:Group>
+            <rdf:Alt>
+              <rdf:li xml:lang="x-default">Recipe LUT</rdf:li>
+            </rdf:Alt>
+          </crs:Group>
+          <crs:Parameters>
+            <rdf:Description crs:Version="18.7" crs:ProcessVersion="15.4" crs:ConvertToGrayscale="False" crs:CameraProfile="Camera Flexible Color" crs:RGBTable="{id}" crs:RGBTableAmount="1"></rdf:Description>
+          </crs:Parameters>
+        </rdf:Description>
+      </crs:Look>"#,
+        escape(&name),
+        &uuid[..32]
+    );
+    let table = Table {
+        uuid: String::new(),
+        attributes,
+        look: Some(look),
+    };
+    let mut clean = UniversalRecipe {
+        name: r.name.clone(),
+        grain_amount: r.grain_amount,
+        grain_size: r.grain_size,
+        grain_roughness: r.grain_roughness,
+        tone_curve_shadow_split: r.tone_curve_shadow_split,
+        tone_curve_midtone_split: r.tone_curve_midtone_split,
+        tone_curve_highlight_split: r.tone_curve_highlight_split,
+        clarity: (f64::from(r.clarity) / 20. * if r.clarity < 0 { 6. } else { 9.5 })
+            .round_ties_even() as i32,
+        sharpness: (5.8 * sharpening).max(0.).round_ties_even() as i32,
+        ..Default::default()
+    };
+    if let Some(mut cg) = r.color_grading {
+        clean.split_balance = cg.balance;
+        clean.split_shadow_hue = cg.shadows.hue;
+        clean.split_highlight_hue = cg.highlights.hue;
+        for z in [&mut cg.shadows, &mut cg.midtone, &mut cg.highlights] {
+            z.chroma = 0;
+            z.brightness = 0;
+        }
+        clean.color_grading = Some(cg);
+    }
+    let opts = super::GenerateOptions {
+        auto_lateral_ca: Some(true),
+        lens_profile_enable: Some(true),
+        ..Default::default()
+    };
+    super::generate::render(&clean, opts, Some(&table))
+}
+
 fn profile(r: &UniversalRecipe) -> &str {
     if r.camera_profile_name.is_empty() {
         "Camera Flexible Color"

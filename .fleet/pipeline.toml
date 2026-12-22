@@ -1,5 +1,5 @@
 # CI for recipe, run by Fleet (Justin's self-hosted CI). Each job posts a GitHub check "fleet/<job>".
-# Moved from .github/workflows/benchmark.yml, rust-core.yml and test-windows.yml on 2026-12-21.
+# Moved from .github/workflows/benchmark.yml, rust-core.yml, test-windows.yml and deploy-workers.yml on 2026-12-21.
 version = 1
 
 # Performance benchmarks and the WASM size report (benchmark.yml). The artifact upload and the
@@ -154,3 +154,43 @@ run = "./recipe.exe --help"
 [[job.step]]
 name = "Run Go tests"
 run = "go test -count=1 ./..."
+
+# Website build, checks and browser tests (deploy-workers.yml). Its Cloudflare Workers deploy step
+# is dropped: it needed a token this repo never had. Cloudflare Pages' Git integration serves the site.
+# The workflow filtered paths on pushes only; paths here would also skip pull requests, so every
+# push to main runs it instead.
+[[job]]
+name = "site"
+runner = "linux"
+containerfile = ".fleet/site.Containerfile"
+timeout = "30m"
+on = ["push:main", "pull_request:main"]
+cpus = 4
+memory_gib = 6
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/root/.bun/install/cache", "/root/.cache/ms-playwright"]
+
+[[job.step]]
+name = "Install"
+run = "bun install --frozen-lockfile"
+
+[[job.step]]
+name = "Build"
+run = "bun run build"
+
+[[job.step]]
+name = "Check"
+dir = "web"
+run = "bun run check"
+
+[[job.step]]
+name = "Unit tests"
+dir = "web"
+run = "bun run test"
+
+[[job.step]]
+name = "Browser tests"
+dir = "web"
+run = """
+bunx playwright install chromium
+bun run e2e
+"""

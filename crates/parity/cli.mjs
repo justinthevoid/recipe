@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { join, extname } from "node:path";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
-import { fixtures, input, buildCli, temp } from "./common.mjs";
+import { fixtures, input, buildCli, temp, v5 } from "./common.mjs";
 
 const bins = buildCli();
 const dirs = ["go", "rust"].map(d => join(temp, d));
@@ -86,6 +86,23 @@ for (const shell of ["bash","fish","powershell","zsh"]) {
     assert.equal(result.status,0);
     assert.match(result.stdout.toString(),/recipe/);
   }
+}
+
+assert.equal(v5.length, 30);
+for (const [i, fixture] of v5.entries()) {
+  const bytes = input(fixture);
+  const name = "forward-" + i + ".np3";
+  for (const dir of dirs) writeFileSync(join(dir, name), bytes);
+  const outputDir = "v5-" + i;
+  check("v5", ["convert", name, "-t", "xmp", "--engine", "v5", "--json", "-o", outputDir + "/look.xmp"],
+    { outputDir, files: ["look.xmp"] });
+}
+for (const options of [["--engine","unknown"], ["--engine","v5","--flatten-curves"]]) {
+  check("v5 invalid", ["convert","forward-0.np3","-t","xmp","--json",...options], { status: 1 });
+}
+if (process.argv.includes("--v5-only")) {
+  console.log(Object.fromEntries(totals));
+  process.exit(process.exitCode ?? 0);
 }
 
 const names = fixtures.map((f,i)=>{

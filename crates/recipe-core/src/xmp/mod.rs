@@ -133,4 +133,5 @@ fn check_grading(cg: crate::models::ColorGrading) -> Result<(), String> {
 mod preset_identity;
 pub use preset_identity::{PresetIdentity, with_preset_identity};
 mod enhanced_lut;
+pub(crate) use enhanced_lut::generate_v5;
 pub use enhanced_lut::{generate_profile_with_lut, generate_with_lut};

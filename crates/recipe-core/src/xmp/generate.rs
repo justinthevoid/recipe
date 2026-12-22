@@ -76,7 +76,8 @@ pub(super) fn render(
         out.push_str(&format!("{sep}crs:{key}=\"{value}\""));
     };
     attr("PresetType", "Normal");
-    if let Some(t) = table {
+    let look = table.and_then(|t| t.look.as_deref());
+    if let Some(t) = table.filter(|_| look.is_none()) {
         attr("UUID", &t.uuid);
         attr("SupportsHighDynamicRange", "False");
         attr("SupportsNormalDynamicRange", "True");
@@ -85,7 +86,10 @@ pub(super) fn render(
         attr("Name", &escape(&r.name))
     }
     attr("Version", "15.0");
-    attr("ProcessVersion", "11.0");
+    attr(
+        "ProcessVersion",
+        if look.is_some() { "15.4" } else { "11.0" },
+    );
     attr("HasSettings", "True");
     for (name, flag) in [
         ("AutoLateralCA", opts.auto_lateral_ca),
@@ -103,7 +107,9 @@ pub(super) fn render(
         &r.camera_profile_name
     };
     attr("CameraProfile", &escape(profile));
-    if let Some(v) = opts
+    if look.is_some() {
+        attr("CurveRefineSaturation", "0");
+    } else if let Some(v) = opts
         .curve_refine_saturation
         .or(r.xmp_point_curve_refine_saturation)
     {
@@ -196,7 +202,9 @@ pub(super) fn render(
         }
     }
 
-    if master {
+    if look.is_some() {
+        attr("ToneCurveName2012", "Linear")
+    } else if master {
         attr("ToneCurveName2012", "Custom")
     }
     if let Some(t) = table {
@@ -231,11 +239,15 @@ pub(super) fn render(
         }
         out.push_str(&format!("\n        </rdf:Seq>\n      </{name}>"));
     }
+    if let Some(look) = look {
+        out.push_str(look);
+        children = true;
+    }
     if children {
         out.push_str("\n    ")
     }
     out.push_str("</rdf:Description>\n  </rdf:RDF>\n</x:xmpmeta>");
-    if table.is_some() {
+    if table.is_some() && look.is_none() {
         out.push('\n')
     }
     Ok(out.into_bytes())

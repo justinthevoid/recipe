@@ -31,6 +31,8 @@ enum Command {
         common: Common,
         #[arg(short, long)]
         output: Option<String>,
+        #[arg(long, default_value = "default")]
+        engine: String,
         #[arg(long, action=clap::ArgAction::Set, num_args=0..=1, require_equals=true, default_missing_value="true", default_value_t=false)]
         flatten_curves: bool,
         #[arg(long, action=clap::ArgAction::Set, num_args=0..=1, require_equals=true, default_missing_value="true", default_value_t=false)]
@@ -190,6 +192,7 @@ fn run(args: Cli) -> Result<bool, String> {
         Convert {
             common,
             output,
+            engine,
             flatten_curves,
             densify_curves,
             preserve_native_curve_points,
@@ -197,6 +200,7 @@ fn run(args: Cli) -> Result<bool, String> {
             xmp_visual_calibration_mode,
         } => {
             let opts = recipe_core::ConvertOptions {
+                engine: &engine,
                 flatten_curves,
                 densify_curves,
                 preserve_native_curve_points,

@@ -12,6 +12,7 @@ Usage:
 
 Flags:
       --densify-curves                 Sample a monotonic cubic spline at 16 points for NP3→XMP. Ignored when --flatten-curves is set.
+      --engine string                  Conversion engine: default or v5 (experimental Flexible Color NP3→XMP Look with lens corrections and noise reduction) (default "default")
       --flatten-curves                 Convert tone curves to approximate basic parameters (Contrast, Highlights, Shadows, Whites, Blacks). Applies to NP3→XMP and XMP→NP3 conversions.
   -f, --from string                    Source format (auto-detected if omitted)
   -h, --help                           help for convert
