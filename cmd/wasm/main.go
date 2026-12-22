@@ -13,6 +13,7 @@ import (
 	"github.com/justinthevoid/recipe/internal/formats/xmp"
 	"github.com/justinthevoid/recipe/internal/lut"
 	"github.com/justinthevoid/recipe/internal/models"
+	"github.com/justinthevoid/recipe/internal/presetinspect"
 )
 
 // convert exposes the converter.Convert function to JavaScript.
@@ -328,6 +329,41 @@ func extractFullRecipeWrapper(this js.Value, args []js.Value) interface{} {
 	return promiseConstructor.New(handler)
 }
 
+// inspect reports what a preset sets, without converting it.
+//
+// JavaScript signature:
+//
+//	inspect(inputBytes: Uint8Array, format: string) -> Promise<string>
+func inspectWrapper(this js.Value, args []js.Value) interface{} {
+	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
+		resolve := promiseArgs[0]
+		reject := promiseArgs[1]
+
+		go func() {
+			if len(args) < 2 {
+				reject.Invoke("inspect requires 2 arguments: inputBytes, format")
+				return
+			}
+
+			inputBytes := make([]byte, args[0].Get("length").Int())
+			js.CopyBytesToGo(inputBytes, args[0])
+
+			jsonBytes, err := presetinspect.Inspect(inputBytes, args[1].String())
+			if err != nil {
+				reject.Invoke(err.Error())
+				return
+			}
+
+			resolve.Invoke(string(jsonBytes))
+		}()
+
+		return nil
+	})
+
+	promiseConstructor := js.Global().Get("Promise")
+	return promiseConstructor.New(handler)
+}
+
 // generateLUT exposes LUT generation for WebGL preview rendering to JavaScript.
 func generateLUTWrapper(this js.Value, args []js.Value) interface{} {
 	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
@@ -375,6 +411,7 @@ func main() {
 	js.Global().Set("detectFormat", js.FuncOf(detectFormatWrapper))
 	js.Global().Set("extractParameters", js.FuncOf(extractParametersWrapper))
 	js.Global().Set("extractFullRecipe", js.FuncOf(extractFullRecipeWrapper))
+	js.Global().Set("inspect", js.FuncOf(inspectWrapper))
 	js.Global().Set("generate", js.FuncOf(generateWrapper))
 	js.Global().Set("generateLUT", js.FuncOf(generateLUTWrapper))
 	js.Global().Set("getVersion", js.FuncOf(getVersionWrapper))
@@ -382,7 +419,7 @@ func main() {
 	js.Global().Call("dispatchEvent", js.Global().Get("Event").New("wasmReady"))
 
 	println("Recipe WASM module loaded successfully")
-	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), generate(), generateLUT(), getVersion()")
+	println("Available functions: convert(), detectFormat(), extractParameters(), extractFullRecipe(), inspect(), generate(), generateLUT(), getVersion()")
 
 	<-c
 }

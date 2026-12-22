@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildWasm, descriptions, fixtures, input, temp } from "./common.mjs";
+import { buildWasm, descriptions, fixtures, input, root, temp } from "./common.mjs";
 
 const pkg = join(temp, "pkg");
 const {go, runtime} = buildWasm(pkg);
@@ -11,7 +11,7 @@ const events = new EventTarget();
 globalThis.dispatchEvent = events.dispatchEvent.bind(events);
 let ready = 0;
 events.addEventListener("wasmReady", () => ready++);
-const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "generate", "generateLUT", "getVersion"];
+const methods = ["convert", "detectFormat", "extractParameters", "extractFullRecipe", "inspect", "generate", "generateLUT", "getVersion"];
 const snapshot = () => Object.fromEntries(methods.map(k => [k, globalThis[k]]));
 
 // The Go JS runtime writes its own timestamped logs via console.log.
@@ -74,7 +74,7 @@ for (const key of methods) await compare("arity", key);
 const sample = Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
 await compare("arity 1", "convert", sample);
 await compare("arity 2", "convert", sample, "np3");
-for (const key of ["extractParameters", "extractFullRecipe"]) await compare("arity 1", key, sample);
+for (const key of ["extractParameters", "extractFullRecipe", "inspect"]) await compare("arity 1", key, sample);
 await compare("arity 1", "generateLUT", "{}");
 
 for (const options of [["true", false], [false, 1], [null, "true"], [{}, []]]) {
@@ -95,8 +95,11 @@ for (const fixture of fixtures) {
     await compare(path, "convert", data, ...args);
   }
   await compare(path, "extractParameters", data, from);
+  const inspection = await compare(path, "inspect", data, from);
   const recipe = await compare(path, "extractFullRecipe", data, from);
   if (recipe !== undefined) {
+    // A preset the parser accepts must be readable here too.
+    assert.equal(JSON.parse(inspection).format, from);
     work.push([data,from,to]);
     await compare(path, "generate", recipe);
     for (const size of [9,32]) await compare(path, "generateLUT", recipe, size);
@@ -107,6 +110,21 @@ for (const from of ["", "unknown", "np3", "xmp"]) {
   await compare("invalid", "convert", empty, from, "xmp");
   await compare("invalid", "extractParameters", empty, from);
   await compare("invalid", "extractFullRecipe", empty, from);
+  await compare("invalid", "inspect", empty, from);
+}
+// Synthetic presets with every inspection state, then the same files damaged.
+const inspected = join(root, "internal/presetinspect/testdata");
+for (const name of readdirSync(inspected).filter(f => /\.(np3|xmp)$/.test(f))) {
+  const data = Uint8Array.from(readFileSync(join(inspected, name)));
+  const format = name.split(".").pop();
+  assert(await compare(name, "inspect", data, format));
+  for (let i = 0; i < 200; ++i) {
+    const at = Math.floor(i * data.length / 200);
+    await compare(name + " cut at " + at, "inspect", data.slice(0, at), format);
+    const flipped = data.slice();
+    flipped[at] ^= 1 + i;
+    await compare(name + " flipped at " + at, "inspect", flipped, format);
+  }
 }
 await compare("invalid", "detectFormat", empty);
 for (const attrs of ['Exposure2012="oops"', 'Contrast2012="101"', 'Temperature="1000"', 'HueAdjustmentRed="bad"', 'CurveRefineSaturation="-1"']) {

@@ -1,0 +1,360 @@
+package presetinspect
+
+import (
+	_ "embed"
+	"errors"
+	"strings"
+	"sync"
+)
+
+const (
+	nsMeta      = "adobe:ns:meta/"
+	nsRDF       = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+	nsCameraRaw = "http://ns.adobe.com/camera-raw-settings/1.0/"
+	tablePrefix = "Table_"
+	lookPrefix  = "Look."
+)
+
+//go:embed xmp_fields.txt
+var xmpFieldTable string
+
+type xmpField struct{ group, id, kind, min, max string }
+
+var xmpFields = sync.OnceValue(func() []xmpField {
+	var fields []xmpField
+	for _, w := range fieldLines(xmpFieldTable) {
+		f := xmpField{group: w[0], id: w[1], kind: w[2]}
+		if len(w) > 3 {
+			f.min, f.max = w[3], w[4]
+		}
+		fields = append(fields, f)
+	}
+	return fields
+})
+
+type shape int
+
+const (
+	simple shape = iota
+	list
+	structure
+	unsupported
+)
+
+// value is an XMP property value, whichever RDF spelling the file used.
+type value struct {
+	shape shape
+	text  string // simple values
+	raw   string // the text, or the XML of anything else
+	items []value
+	lang  string // set on language alternatives
+	props []property
+}
+
+type property struct {
+	name  xmlName
+	value value
+}
+
+func inspectXMP(data []byte) (string, error) {
+	root, err := parseXML(data)
+	if err != nil {
+		return "", err
+	}
+	rdf := root
+	if root.name == (xmlName{nsMeta, "xmpmeta"}) {
+		for _, child := range root.children {
+			if child.name == (xmlName{nsRDF, "RDF"}) {
+				rdf = child
+				break
+			}
+		}
+	}
+	if rdf.name != (xmlName{nsRDF, "RDF"}) {
+		return "", errors.New("no rdf:RDF element")
+	}
+
+	r := &report{}
+	found := map[string]result{}
+	c := collector{report: r, found: found, prefix: "", path: "crs:"}
+	for _, child := range rdf.children {
+		if child.name == (xmlName{nsRDF, "Description"}) {
+			c.collect(properties(child))
+		}
+	}
+	for _, f := range xmpFields() {
+		if res, ok := found[f.id]; ok {
+			r.add(f.group, f.id, res)
+		} else {
+			r.addAbsent(f.id)
+		}
+	}
+	return r.json("xmp", ""), nil
+}
+
+// properties lists a node's attribute and element properties in file order.
+func properties(node *element) []property {
+	var props []property
+	for _, a := range node.attrs {
+		if isProperty(a.name) {
+			props = append(props, property{a.name, value{text: a.value, raw: a.value}})
+		}
+	}
+	for _, child := range node.children {
+		props = append(props, property{child.name, readValue(child)})
+	}
+	return props
+}
+
+func isProperty(name xmlName) bool {
+	return name.space != "" && name.space != nsXML && (name.space != nsRDF || name.local == "value")
+}
+
+// readValue reads a property element in any of the forms XMP allows.
+func readValue(node *element) value {
+	v := value{shape: unsupported, raw: node.source}
+	parseType, resource := "", ""
+	hasResource := false
+	for _, a := range node.attrs {
+		switch a.name {
+		case xmlName{nsRDF, "parseType"}:
+			parseType = a.value
+		case xmlName{nsRDF, "resource"}:
+			resource, hasResource = a.value, true
+		case xmlName{nsXML, "lang"}:
+			v.lang = a.value
+		}
+	}
+	hasText := strings.Trim(node.text, xmlSpace) != ""
+	inline := false
+	for _, a := range node.attrs {
+		inline = inline || isProperty(a.name)
+	}
+	switch {
+	case parseType != "" && parseType != "Resource", hasText && (inline || len(node.children) > 0):
+		return v
+	case parseType == "Resource" || inline && len(node.children) == 0:
+		if hasText {
+			return v
+		}
+		return v.withProperties(properties(node))
+	case inline:
+		return v
+	case len(node.children) == 0:
+		v.shape, v.text = simple, node.text
+		if hasResource && !hasText {
+			v.text = resource
+		}
+		v.raw = v.text
+		return v
+	case len(node.children) > 1 || node.children[0].name.space != nsRDF:
+		return v
+	}
+	inner := node.children[0]
+	switch inner.name.local {
+	case "Description":
+		if strings.Trim(inner.text, xmlSpace) == "" {
+			return v.withProperties(properties(inner))
+		}
+	case "Seq", "Bag", "Alt":
+		if strings.Trim(inner.text, xmlSpace) != "" {
+			return v
+		}
+		for _, item := range inner.children {
+			if item.name != (xmlName{nsRDF, "li"}) {
+				return v
+			}
+			v.items = append(v.items, readValue(item))
+		}
+		v.shape = list
+	}
+	return v
+}
+
+// withProperties makes v a structure, or the plain value that an rdf:value
+// property qualifies.
+func (v value) withProperties(props []property) value {
+	for _, p := range props {
+		if p.name == (xmlName{nsRDF, "value"}) {
+			p.value.lang = v.lang
+			return p.value
+		}
+	}
+	v.shape, v.props = structure, props
+	return v
+}
+
+// blank reports an empty element, which stands for an empty list or structure.
+func (v value) blank() bool {
+	return v.shape == simple && strings.Trim(v.text, xmlSpace) == ""
+}
+
+// collector sorts Camera Raw properties into known fields and unknown ones.
+// The look's own properties use the same code with a "Look." prefix.
+type collector struct {
+	report       *report
+	found        map[string]result
+	prefix, path string
+	tables       []string
+	tableCount   int
+}
+
+func (c *collector) collect(props []property) {
+	for _, p := range props {
+		if p.name.space != nsCameraRaw {
+			continue
+		}
+		if id, ok := strings.CutPrefix(p.name.local, tablePrefix); ok && p.value.shape == simple {
+			c.addTable(id)
+			continue
+		}
+		field, known := c.lookup(p.name.local)
+		if !known {
+			raw, full := cut(p.value.raw, maxRawBytes)
+			c.report.addUnknown(unknown{name: c.path + p.name.local, raw: raw, fullSize: full})
+			continue
+		}
+		if first, seen := c.found[field.id]; seen {
+			if first.reason != "duplicate" {
+				c.found[field.id] = malformed("duplicate", p.value.raw)
+			}
+			continue
+		}
+		c.found[field.id] = interpret(field, p.value)
+		if p.value.shape != structure {
+			continue
+		}
+		switch field.id {
+		case "Look":
+			look := collector{report: c.report, found: c.found, prefix: lookPrefix, path: "crs:Look/crs:"}
+			look.collect(p.value.props)
+		case lookPrefix + "Parameters":
+			for _, inner := range p.value.props {
+				if id, ok := strings.CutPrefix(inner.name.local, tablePrefix); ok &&
+					inner.name.space == nsCameraRaw && inner.value.shape == simple {
+					c.addTable(id)
+				}
+			}
+		}
+	}
+}
+
+// lookup finds a property in the table. A dot is legal in an XML name, so a
+// property cannot pass for a look field by being called "Look.Name".
+func (c *collector) lookup(local string) (xmpField, bool) {
+	if strings.Contains(local, ".") {
+		return xmpField{}, false
+	}
+	for _, f := range xmpFields() {
+		if f.kind != "tables" && len(f.id) == len(c.prefix)+len(local) &&
+			strings.HasPrefix(f.id, c.prefix) && strings.HasSuffix(f.id, local) {
+			return f, true
+		}
+	}
+	return xmpField{}, false
+}
+
+func (c *collector) addTable(id string) {
+	key := c.prefix + "Tables"
+	if c.tableCount++; c.tableCount > maxTableIDs {
+		all := c.found[key]
+		all.fullSize = c.tableCount
+		c.found[key] = all
+		return
+	}
+	id, _ = cut(id, maxNameBytes)
+	c.tables = append(c.tables, quote(id))
+	c.found[key] = result{state: "set", value: "[" + strings.Join(c.tables, ",") + "]"}
+}
+
+func interpret(f xmpField, v value) result {
+	wrongShape := malformed("wrong_shape", v.raw)
+	switch f.kind {
+	case "curve":
+		return curve(v)
+	case "list":
+		if v.shape == list || v.blank() {
+			return withRaw(result{state: "set", value: itoa(len(v.items))}, v.raw)
+		}
+		return wrongShape
+	case "struct":
+		if v.shape == structure || v.blank() {
+			return withRaw(result{state: "set", value: itoa(len(v.props))}, v.raw)
+		}
+		return wrongShape
+	case "text":
+		if v.shape == list {
+			v = preferred(v.items)
+		}
+		if v.shape != simple {
+			return wrongShape
+		}
+		return textResult(v.text)
+	}
+	if v.shape != simple {
+		return wrongShape
+	}
+	if f.kind == "bool" {
+		switch lowerASCII(strings.Trim(v.text, xmlSpace)) {
+		case "true":
+			return withRaw(result{state: "set", value: "true"}, v.raw)
+		case "false":
+			return withRaw(result{state: "set", value: "false"}, v.raw)
+		}
+		return malformed("not_a_boolean", v.raw)
+	}
+	n, ok := number(v.text)
+	if !ok {
+		return malformed("not_a_number", v.raw)
+	}
+	if f.kind == "integer" && strings.Contains(n, ".") {
+		return malformed("not_an_integer", v.raw)
+	}
+	return withRaw(ranged(n, f.min, f.max), v.raw)
+}
+
+// preferred picks the default language of a language alternative, else the
+// first entry.
+func preferred(items []value) value {
+	for _, item := range items {
+		if item.lang == "x-default" {
+			return item
+		}
+	}
+	if len(items) > 0 {
+		return items[0]
+	}
+	return value{}
+}
+
+// curve reads "input, output" pairs. Points are reported as written, without
+// sorting or dropping any.
+func curve(v value) result {
+	if v.shape != list && !v.blank() {
+		return malformed("wrong_shape", v.raw)
+	}
+	if len(v.items) > maxCurvePoints {
+		return malformed("too_many_points", v.raw)
+	}
+	r := result{state: "set"}
+	points := make([]string, 0, len(v.items))
+	for _, item := range v.items {
+		parts := strings.Split(item.text, ",")
+		if item.shape != simple || len(parts) != 2 {
+			return malformed("bad_points", v.raw)
+		}
+		for i, part := range parts {
+			n, ok := number(part)
+			if !ok || strings.Contains(n, ".") {
+				return malformed("bad_points", v.raw)
+			}
+			if !within(n, "0", "255") {
+				r.state, r.min, r.max = "out_of_range", "0", "255"
+			}
+			parts[i] = n
+		}
+		points = append(points, "["+parts[0]+","+parts[1]+"]")
+	}
+	r.value = "[" + strings.Join(points, ",") + "]"
+	return r
+}

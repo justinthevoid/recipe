@@ -1,0 +1,242 @@
+# group id kind [min max]. Keep both copies of this file identical (tested).
+meta Name text
+meta ShortName text
+meta SortName text
+meta Group text
+meta Description text
+meta Copyright text
+meta ContactInfo text
+meta CameraModelRestriction text
+meta UUID text
+meta Cluster text
+meta PresetType text
+meta Version text
+meta ProcessVersion text
+meta HasSettings bool
+meta AlreadyApplied bool
+meta SupportsAmount bool
+meta SupportsColor bool
+meta SupportsMonochrome bool
+meta SupportsHighDynamicRange bool
+meta SupportsNormalDynamicRange bool
+meta SupportsSceneReferred bool
+meta SupportsOutputReferred bool
+meta RequiresRGBTables bool
+exposure Exposure2012 number -5 5
+whiteBalance WhiteBalance text
+whiteBalance Temperature integer 2000 50000
+whiteBalance Tint integer -150 150
+whiteBalance IncrementalTemperature integer -100 100
+whiteBalance IncrementalTint integer -100 100
+crop HasCrop bool
+crop CropTop number 0 1
+crop CropLeft number 0 1
+crop CropBottom number 0 1
+crop CropRight number 0 1
+crop CropAngle number -45 45
+crop CropConstrainToWarp integer 0 1
+crop CropConstrainAspectRatio bool
+crop CropWidth number
+crop CropHeight number
+crop CropUnit integer
+crop CropUnits integer
+tone Contrast2012 integer -100 100
+tone Highlights2012 integer -100 100
+tone Shadows2012 integer -100 100
+tone Whites2012 integer -100 100
+tone Blacks2012 integer -100 100
+presence Texture integer -100 100
+presence Clarity2012 integer -100 100
+presence Dehaze integer -100 100
+presence Vibrance integer -100 100
+presence Saturation integer -100 100
+curve ToneCurvePV2012 curve
+curve ToneCurvePV2012Red curve
+curve ToneCurvePV2012Green curve
+curve ToneCurvePV2012Blue curve
+curve ToneCurveName2012 text
+curve CurveRefineSaturation integer 0 100
+curve ParametricShadows integer -100 100
+curve ParametricDarks integer -100 100
+curve ParametricLights integer -100 100
+curve ParametricHighlights integer -100 100
+curve ParametricShadowSplit integer 0 100
+curve ParametricMidtoneSplit integer 0 100
+curve ParametricHighlightSplit integer 0 100
+hsl HueAdjustmentRed integer -100 100
+hsl SaturationAdjustmentRed integer -100 100
+hsl LuminanceAdjustmentRed integer -100 100
+hsl HueAdjustmentOrange integer -100 100
+hsl SaturationAdjustmentOrange integer -100 100
+hsl LuminanceAdjustmentOrange integer -100 100
+hsl HueAdjustmentYellow integer -100 100
+hsl SaturationAdjustmentYellow integer -100 100
+hsl LuminanceAdjustmentYellow integer -100 100
+hsl HueAdjustmentGreen integer -100 100
+hsl SaturationAdjustmentGreen integer -100 100
+hsl LuminanceAdjustmentGreen integer -100 100
+hsl HueAdjustmentAqua integer -100 100
+hsl SaturationAdjustmentAqua integer -100 100
+hsl LuminanceAdjustmentAqua integer -100 100
+hsl HueAdjustmentBlue integer -100 100
+hsl SaturationAdjustmentBlue integer -100 100
+hsl LuminanceAdjustmentBlue integer -100 100
+hsl HueAdjustmentPurple integer -100 100
+hsl SaturationAdjustmentPurple integer -100 100
+hsl LuminanceAdjustmentPurple integer -100 100
+hsl HueAdjustmentMagenta integer -100 100
+hsl SaturationAdjustmentMagenta integer -100 100
+hsl LuminanceAdjustmentMagenta integer -100 100
+hsl HueRed integer -100 100
+hsl SaturationRed integer -100 100
+hsl LuminanceRed integer -100 100
+hsl HueOrange integer -100 100
+hsl SaturationOrange integer -100 100
+hsl LuminanceOrange integer -100 100
+hsl HueYellow integer -100 100
+hsl SaturationYellow integer -100 100
+hsl LuminanceYellow integer -100 100
+hsl HueGreen integer -100 100
+hsl SaturationGreen integer -100 100
+hsl LuminanceGreen integer -100 100
+hsl HueAqua integer -100 100
+hsl SaturationAqua integer -100 100
+hsl LuminanceAqua integer -100 100
+hsl HueBlue integer -100 100
+hsl SaturationBlue integer -100 100
+hsl LuminanceBlue integer -100 100
+hsl HuePurple integer -100 100
+hsl SaturationPurple integer -100 100
+hsl LuminancePurple integer -100 100
+hsl HueMagenta integer -100 100
+hsl SaturationMagenta integer -100 100
+hsl LuminanceMagenta integer -100 100
+hsl PointColors list
+monochrome ConvertToGrayscale bool
+monochrome GrayMixerRed integer -100 100
+monochrome GrayMixerOrange integer -100 100
+monochrome GrayMixerYellow integer -100 100
+monochrome GrayMixerGreen integer -100 100
+monochrome GrayMixerAqua integer -100 100
+monochrome GrayMixerBlue integer -100 100
+monochrome GrayMixerPurple integer -100 100
+monochrome GrayMixerMagenta integer -100 100
+grading SplitToningShadowHue integer 0 360
+grading SplitToningShadowSaturation integer 0 100
+grading SplitToningHighlightHue integer 0 360
+grading SplitToningHighlightSaturation integer 0 100
+grading SplitToningBalance integer -100 100
+grading ColorGradeShadowHue integer 0 360
+grading ColorGradeShadowSat integer 0 100
+grading ColorGradeShadowLum integer -100 100
+grading ColorGradeMidtoneHue integer 0 360
+grading ColorGradeMidtoneSat integer 0 100
+grading ColorGradeMidtoneLum integer -100 100
+grading ColorGradeHighlightHue integer 0 360
+grading ColorGradeHighlightSat integer 0 100
+grading ColorGradeHighlightLum integer -100 100
+grading ColorGradeGlobalHue integer 0 360
+grading ColorGradeGlobalSat integer 0 100
+grading ColorGradeGlobalLum integer -100 100
+grading ColorGradeBlending integer 0 100
+sharpening Sharpness integer 0 150
+sharpening SharpenRadius number 0.5 3
+sharpening SharpenDetail integer 0 100
+sharpening SharpenEdgeMasking integer 0 100
+noiseReduction LuminanceSmoothing integer 0 100
+noiseReduction LuminanceNoiseReductionDetail integer 0 100
+noiseReduction LuminanceNoiseReductionContrast integer 0 100
+noiseReduction ColorNoiseReduction integer 0 100
+noiseReduction ColorNoiseReductionDetail integer 0 100
+noiseReduction ColorNoiseReductionSmoothness integer 0 100
+grain GrainAmount integer 0 100
+grain GrainSize integer 0 100
+grain GrainFrequency integer 0 100
+vignette PostCropVignetteAmount integer -100 100
+vignette PostCropVignetteRoundness integer -100 100
+vignette PostCropVignetteMidpoint integer 0 100
+vignette PostCropVignetteFeather integer 0 100
+vignette PostCropVignetteHighlightContrast integer 0 100
+vignette PostCropVignetteStyle integer 1 3
+lens LensProfileEnable integer 0 1
+lens LensProfileSetup text
+lens LensProfileName text
+lens LensProfileFilename text
+lens LensProfileDigest text
+lens LensProfileIsEmbedded bool
+lens LensProfileDistortionScale integer 0 200
+lens LensProfileChromaticAberrationScale integer 0 200
+lens LensProfileVignettingScale integer 0 200
+lens AutoLateralCA integer 0 1
+lens LensManualDistortionAmount integer -100 100
+lens ChromaticAberrationR integer -100 100
+lens ChromaticAberrationB integer -100 100
+lens VignetteAmount integer -100 100
+lens VignetteMidpoint integer 0 100
+lens Defringe integer 0 2
+lens DefringePurpleAmount integer 0 20
+lens DefringeGreenAmount integer 0 20
+lens DefringePurpleHueLo integer 0 100
+lens DefringePurpleHueHi integer 0 100
+lens DefringeGreenHueLo integer 0 100
+lens DefringeGreenHueHi integer 0 100
+lens LensBlur struct
+transform PerspectiveUpright integer 0 5
+transform PerspectiveVertical integer -100 100
+transform PerspectiveHorizontal integer -100 100
+transform PerspectiveAspect integer -100 100
+transform PerspectiveRotate number -10 10
+transform PerspectiveScale integer 50 150
+transform PerspectiveX number -100 100
+transform PerspectiveY number -100 100
+profile CameraProfile text
+profile CameraProfileDigest text
+profile ShadowTint integer -100 100
+profile RedHue integer -100 100
+profile RedSaturation integer -100 100
+profile GreenHue integer -100 100
+profile GreenSaturation integer -100 100
+profile BlueHue integer -100 100
+profile BlueSaturation integer -100 100
+look RGBTable text
+look LookTable text
+look RGBTableAmount number
+look Tables tables
+look Look struct
+look Look.Name text
+look Look.Amount number
+look Look.UUID text
+look Look.Group text
+look Look.Cluster text
+look Look.Copyright text
+look Look.CameraModelRestriction text
+look Look.Stubbed bool
+look Look.SupportsAmount bool
+look Look.SupportsMonochrome bool
+look Look.SupportsOutputReferred bool
+look Look.Parameters struct
+look Look.Tables tables
+local MaskGroupBasedCorrections list
+local GradientBasedCorrections list
+local CircularGradientBasedCorrections list
+local PaintBasedCorrections list
+local RetouchAreas list
+local RetouchInfo list
+local RedEyeInfo list
+local RangeMaskMapInfo struct
+legacy Exposure number
+legacy Contrast integer
+legacy Brightness integer
+legacy Shadows integer
+legacy HighlightRecovery integer
+legacy FillLight integer
+legacy Clarity integer
+legacy AutoExposure bool
+legacy AutoContrast bool
+legacy AutoBrightness bool
+legacy AutoShadows bool
+legacy ToneCurveName text
+legacy ToneCurve curve
+legacy ToneCurveRed curve
+legacy ToneCurveGreen curve
+legacy ToneCurveBlue curve

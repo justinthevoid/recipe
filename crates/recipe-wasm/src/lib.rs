@@ -100,6 +100,12 @@ pub fn parameters(data: &[u8], fmt: &str) -> Result<String, String> {
     wire::json(&p, false).map_err(|e| format!("JSON encoding failed: {e}"))
 }
 
+/// Report what a preset sets, without converting it. See docs/preset-inspection.md.
+#[wasm_bindgen]
+pub fn inspect(data: &[u8], fmt: &str) -> Result<String, String> {
+    recipe_core::inspect::inspect(data, fmt)
+}
+
 // Translate common serde diagnostics into encoding/json's rejection strings.
 fn json_kind(value: &serde_json::Value) -> &'static str {
     use serde_json::Value::*;

@@ -33,6 +33,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 
 ## [Unreleased]
 ### Added
+- `inspect(data, format)` in Go, Rust and the browser build reports which fields a preset sets, which it leaves out, bad values and anything Recipe does not understand. See [docs/preset-inspection.md](docs/preset-inspection.md).
 
 ### Changed
 

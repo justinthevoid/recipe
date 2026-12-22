@@ -5,6 +5,7 @@ pub mod models;
 pub mod np3;
 pub mod xmp;
 pub use converter::{ConvertOptions, convert_with_options, convert_with_options_report};
+pub mod inspect;
 pub mod wire;
 pub use models::UniversalRecipe;
 pub mod utils;

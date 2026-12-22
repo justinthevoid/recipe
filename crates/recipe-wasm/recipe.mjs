@@ -18,6 +18,7 @@ export default async function load(options) {
     detectFormat: promised(core.detectFormat, 1, "detectFormat requires 1 argument: inputBytes"),
     extractParameters: promised(core.extractParameters, 2, "extractParameters requires 2 arguments: inputBytes, format"),
     extractFullRecipe: promised(core.extractFullRecipe, 2, "extractFullRecipe requires 2 arguments: inputBytes, format"),
+    inspect: promised(core.inspect, 2, "inspect requires 2 arguments: inputBytes, format"),
     generate: promised(core.generate, 1, "generate requires 1 argument: recipeJSON"),
     generateLUT: promised(core.generateLUT, 2, "generateLUT requires 2 arguments: recipeJSON, size"),
     getVersion: core.getVersion,
