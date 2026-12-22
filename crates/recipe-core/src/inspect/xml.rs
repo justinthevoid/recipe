@@ -2,15 +2,17 @@
 //! undeclared prefixes, duplicate attributes, whitespace and entities, so
 //! neither can be the reference for byte-identical output on damaged files.
 //! Document types are refused, which also rules out entity expansion.
-use std::collections::HashSet;
+use std::{collections::HashSet, rc::Rc};
 
 const MAX_XMP_BYTES: usize = 16 << 20;
 const MAX_DEPTH: usize = 64;
 const MAX_ELEMENTS: usize = 100_000;
 const MAX_ATTRIBUTES: usize = 4096; // per element
 const MAX_NAMESPACES: usize = 64; // in scope at once
+const BUILT_IN: usize = 2; // namespaces every file starts with
+const MAX_NAMESPACE_BYTES: usize = 256;
 const NS_XML: &str = "http://www.w3.org/XML/1998/namespace";
-const LONGEST_CHAR_REF: usize = 12;
+const NS_XMLNS: &str = "http://www.w3.org/2000/xmlns/";
 
 pub fn is_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\r' | '\n')
@@ -21,18 +23,19 @@ pub fn is_blank(s: &str) -> bool {
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct Name<'a> {
-    space: String,
+    /// Shared by every name that uses the declaration.
+    space: Rc<str>,
     pub local: &'a str,
 }
 impl Name<'_> {
     pub fn is(&self, space: &str, local: &str) -> bool {
-        self.space == space && self.local == local
+        self.in_space(space) && self.local == local
     }
     pub fn in_space(&self, space: &str) -> bool {
-        self.space == space
+        *self.space == *space
     }
     pub fn is_xml(&self) -> bool {
-        self.space == NS_XML
+        self.in_space(NS_XML)
     }
     pub fn is_xml_lang(&self) -> bool {
         self.is(NS_XML, "lang")
@@ -62,8 +65,8 @@ struct Reader<'a> {
     src: &'a str,
     pos: usize,
     elements: usize,
-    /// Prefix and URI.
-    scope: Vec<(&'a str, String)>,
+    /// Prefix and URI. The first two are built in.
+    scope: Vec<(&'a str, Rc<str>)>,
     stack: Vec<Open<'a>>,
     root: Option<Element<'a>>,
 }
@@ -77,7 +80,7 @@ pub fn parse(data: &[u8]) -> Result<Element<'_>, String> {
         src,
         pos: 0,
         elements: 0,
-        scope: vec![],
+        scope: vec![("", "".into()), ("xml", NS_XML.into())],
         stack: vec![],
         root: None,
     };
@@ -149,6 +152,9 @@ impl<'a> Reader<'a> {
                         return Err(self.fail("text outside the root element"));
                     }
                 } else {
+                    if rest[..end].contains("]]>") {
+                        return Err(self.fail("illegal ]]>"));
+                    }
                     let text = self.decode(&newlines(&rest[..end]))?;
                     self.add_text(&text);
                 }
@@ -255,13 +261,19 @@ impl<'a> Reader<'a> {
                 None => None,
             };
             if let Some(prefix) = declared {
-                if self.scope.len() >= MAX_NAMESPACES {
+                if value.len() > MAX_NAMESPACE_BYTES {
+                    return Err(self.fail("namespace is too long"));
+                }
+                if !valid_binding(prefix, &value) {
+                    return Err(self.fail("invalid namespace declaration"));
+                }
+                if self.scope.len() >= MAX_NAMESPACES + BUILT_IN {
                     return Err(self.fail("too many namespace declarations"));
                 }
                 if self.scope[scope..].iter().any(|(p, _)| *p == prefix) {
                     return Err(self.fail("duplicate attribute"));
                 }
-                self.scope.push((prefix, value));
+                self.scope.push((prefix, value.into()));
                 continue;
             }
             if raw_attrs.len() >= MAX_ATTRIBUTES {
@@ -303,19 +315,17 @@ impl<'a> Reader<'a> {
             Some(parts) => parts,
             None => ("", raw),
         };
-        let space = if prefix.is_empty() && !is_element {
-            ""
-        } else if let Some((_, uri)) = self.scope.iter().rev().find(|(p, _)| *p == prefix) {
-            uri
+        // A plain attribute has no namespace, like the first built-in entry.
+        let found = if prefix.is_empty() && !is_element {
+            self.scope.first()
         } else {
-            match prefix {
-                "" => "",
-                "xml" => NS_XML,
-                _ => return Err(self.fail("undeclared namespace prefix")),
-            }
+            self.scope.iter().rev().find(|(p, _)| *p == prefix)
+        };
+        let Some((_, uri)) = found else {
+            return Err(self.fail("undeclared namespace prefix"));
         };
         Ok(Name {
-            space: space.into(),
+            space: Rc::clone(uri),
             local,
         })
     }
@@ -346,7 +356,6 @@ impl<'a> Reader<'a> {
             // A later "&" would end up inside the name, which is invalid too.
             let c = part
                 .split_once(';')
-                .filter(|(name, _)| name.len() <= LONGEST_CHAR_REF)
                 .and_then(|(name, text)| Some((entity(name)?, text)));
             let Some((c, text)) = c else {
                 return Err(self.fail("invalid entity"));
@@ -356,6 +365,14 @@ impl<'a> Reader<'a> {
         }
         Ok(out)
     }
+}
+
+/// Apply the XML rules for the reserved prefixes and their URIs.
+fn valid_binding(prefix: &str, uri: &str) -> bool {
+    if prefix == "xml" {
+        return uri == NS_XML;
+    }
+    prefix != "xmlns" && uri != NS_XML && uri != NS_XMLNS && (prefix.is_empty() || !uri.is_empty())
 }
 
 /// Accept an XML declaration only for UTF-8.
@@ -404,4 +421,19 @@ fn entity(name: &str) -> Option<char> {
             c
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // A copy per name let a small file use a thousand times its size.
+    #[test]
+    fn names_share_their_namespace() {
+        let root = parse(br#"<a xmlns:p="uri"><p:b p:c="1"/><p:d/></a>"#).unwrap();
+        let first = &root.children[0];
+        for name in [&first.attrs[0].0, &root.children[1].name] {
+            assert!(Rc::ptr_eq(&first.name.space, &name.space));
+        }
+    }
 }

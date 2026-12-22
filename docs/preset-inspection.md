@@ -51,13 +51,16 @@ Every known field is either in `fields` or in `absent`, never both.
 |---|---|
 | `not_a_number`, `not_an_integer`, `not_a_boolean`, `not_text` | The value has the wrong type. Exponents such as `1e4` are not XMP numbers. |
 | `wrong_shape` | A list or structure where a plain value belongs, or the reverse. |
-| `duplicate` | The file sets the field more than once. |
+| `duplicate` | The file sets the field more than once. With two looks, this marks every look field that either one sets. |
+| `reference` | The value is only a pointer (`rdf:nodeID`) to a description elsewhere in the file. |
 | `bad_points`, `too_many_points` | Unusable curve points. The XMP limit is 256. |
+| `bad_bounds` | An NP3 curve whose upper input or output bound is not above the lower one. |
 | `wrong_size`, `unexpected_unit`, `unknown_curve` | An NP3 record that does not have the documented layout. |
 
 Other keys:
 
 - `raw` is the value as written: text for XMP, the XML for XMP lists and structures, hex for NP3. Text fields omit it because `value` already is the text. Readable curves omit it too.
+- `value` keeps every digit of the file, but `range` is checked in double precision. A decimal that exceeds a limit by less than that, such as `5.0000000000000001`, is `set`.
 - `cutFrom` appears when something was shortened and gives the original size in bytes. On `Tables` it is the original number of tables.
 - `notUnderstood` holds at most 256 entries. `notUnderstoodCount` is always the full number.
 - `unset` marks an unknown two-byte NP3 record whose value byte is `ff`, Nikon's "not set". Every NP3 file has several.
@@ -76,20 +79,22 @@ Fields use the Camera Raw property name. [xmp_fields.txt](../internal/presetinsp
 
 Attributes, elements, `rdf:Description`, `rdf:parseType="Resource"`, `rdf:value` and the Seq, Bag and Alt containers are all read, across every `rdf:Description` in the file. Namespaces are matched by URI. Properties from other namespaces are ignored. A language alternative reports its `x-default` entry, else its first.
 
+References are not followed. A description with an `rdf:nodeID`, or one whose `rdf:about` or `rdf:ID` a property refers to, belongs to that property and not to the preset. Its settings never count as the preset's own; it is listed in `notUnderstood` as `rdf:Description`.
+
 The file must be UTF-8. Document types are refused. `x:xmpmeta` may be missing, but `rdf:RDF` is required. A file without Camera Raw properties is valid and reports everything as absent.
 
 ## NP3 fields
 
 [np3_fields.txt](../internal/presetinspect/np3_fields.txt) maps each field to its record and byte. Values use the units in the [format specification](np3-format-specification.md). Fields are found by record tag, so unknown records never shift them. Unknown records are listed by tag, with their payload. Data after the closing tag is listed as `trailing`.
 
-Two things the NP3 parser produces are left out, because no record holds them: the values it estimates from surrounding bytes, and its old `hue` and `brightness`. Very old Recipe exports without tagged records return an error, since nothing in them says which fields were set.
+Some things the NP3 parser produces are left out. No record holds the values it estimates from surrounding bytes, or its old `hue` and `brightness`. Records `0x800` and `0x1400`, which it reads as grain, affect Quick Sharp in NX Studio, so they are listed in `notUnderstood`. Very old Recipe exports without tagged records return an error, since nothing in them says which fields were set.
 
 ## Limits
 
 | | NP3 | XMP |
 |---|---|---|
 | File size | 300 bytes to 1 MiB | 16 MiB |
-| Structure | 4,096 records | 100,000 elements, 64 levels, 4,096 attributes per element, 64 namespaces in scope |
+| Structure | 4,096 records | 100,000 elements, 64 levels, 4,096 attributes per element, 64 namespaces in scope, 256 bytes per namespace URI |
 
 `raw` is cut at 256 bytes, text values at 1,024, names at 128 and table IDs at 64 entries. Over a structural limit, or for damaged XML and cut-off records, the call returns an error.
 

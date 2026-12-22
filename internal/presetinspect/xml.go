@@ -14,15 +14,16 @@ import (
 // Document types are refused, which also rules out entity expansion.
 
 const (
-	maxXMPBytes    = 16 << 20
-	maxDepth       = 64
-	maxElements    = 100_000
-	maxAttributes  = 4096 // per element
-	maxNamespaces  = 64   // in scope at once
-	xmlSpace       = " \t\r\n"
-	nsXML          = "http://www.w3.org/XML/1998/namespace"
-	byteOrderMark  = "\uFEFF"
-	longestCharRef = 12
+	maxXMPBytes       = 16 << 20
+	maxDepth          = 64
+	maxElements       = 100_000
+	maxAttributes     = 4096 // per element
+	maxNamespaces     = 64   // in scope at once
+	maxNamespaceBytes = 256
+	xmlSpace          = " \t\r\n"
+	nsXML             = "http://www.w3.org/XML/1998/namespace"
+	nsXMLNS           = "http://www.w3.org/2000/xmlns/"
+	byteOrderMark     = "\uFEFF"
 )
 
 type xmlName struct{ space, local string }
@@ -163,6 +164,9 @@ func parseXML(data []byte) (*element, error) {
 					return nil, x.fail("text outside the root element")
 				}
 			} else {
+				if strings.Contains(rest[:end], "]]>") {
+					return nil, x.fail("illegal ]]>")
+				}
 				text, err := x.decode(newlines(rest[:end]))
 				if err != nil {
 					return nil, err
@@ -305,6 +309,12 @@ func (x *xmlReader) startTag() (*openElement, bool, error) {
 		prefix, declared := strings.CutPrefix(name, "xmlns")
 		if declared && (prefix == "" || prefix[0] == ':') {
 			prefix = strings.TrimPrefix(prefix, ":")
+			if len(value) > maxNamespaceBytes {
+				return nil, false, x.fail("namespace is too long")
+			}
+			if !validBinding(prefix, value) {
+				return nil, false, x.fail("invalid namespace declaration")
+			}
 			if len(x.scope) >= maxNamespaces {
 				return nil, false, x.fail("too many namespace declarations")
 			}
@@ -338,6 +348,14 @@ func (x *xmlReader) startTag() (*openElement, bool, error) {
 		open.node.attrs = append(open.node.attrs, xmlAttr{name, a.value})
 	}
 	return open, empty, nil
+}
+
+// validBinding applies the XML rules for the reserved prefixes and their URIs.
+func validBinding(prefix, uri string) bool {
+	if prefix == "xml" {
+		return uri == nsXML
+	}
+	return prefix != "xmlns" && uri != nsXML && uri != nsXMLNS && (prefix == "" || uri != "")
 }
 
 // resolve replaces a prefix by its namespace URI.
@@ -402,7 +420,7 @@ func (x *xmlReader) decode(s string) (string, error) {
 			return b.String(), nil
 		}
 		end := strings.IndexByte(after, ';')
-		if end < 0 || end > longestCharRef {
+		if end < 0 {
 			return "", x.fail("invalid entity")
 		}
 		switch name := after[:end]; name {

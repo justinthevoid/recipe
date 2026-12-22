@@ -182,7 +182,14 @@ impl Known {
     fn read_curve(&self, p: &[u8]) -> Field {
         let at = self.offset;
         let values: Vec<String> = match self.kind {
-            "bounds" => p[at..at + 4].iter().map(u8::to_string).collect(),
+            "bounds" => {
+                let bounds = &p[at..at + 4];
+                // The writer refuses such a curve too.
+                if bounds[1] <= bounds[0] || bounds[3] <= bounds[2] {
+                    return Field::malformed_hex("bad_bounds", bounds);
+                }
+                bounds.iter().map(u8::to_string).collect()
+            }
             "gamma" => {
                 let raw = &p[at..at + 2];
                 if raw[1] > 99 {

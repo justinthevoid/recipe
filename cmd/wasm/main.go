@@ -16,6 +16,14 @@ import (
 	"github.com/justinthevoid/recipe/internal/presetinspect"
 )
 
+// newPromise creates a Promise and releases its executor, which would otherwise
+// keep the call's arguments alive. JavaScript runs the executor before the
+// constructor returns and never calls it again.
+func newPromise(executor js.Func) js.Value {
+	defer executor.Release()
+	return js.Global().Get("Promise").New(executor)
+}
+
 // convert exposes the converter.Convert function to JavaScript.
 //
 // JavaScript signature:
@@ -75,8 +83,7 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // detectFormat exposes the converter.DetectFormat function to JavaScript.
@@ -112,8 +119,7 @@ func detectFormatWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // getVersion returns the Recipe version string.
@@ -174,8 +180,7 @@ func extractParametersWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // extractNP3Parameters extracts parameters from NP3 file
@@ -268,8 +273,7 @@ func generateWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // extractFullRecipe exposes full recipe extraction to JavaScript.
@@ -325,8 +329,7 @@ func extractFullRecipeWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // inspect reports what a preset sets, without converting it.
@@ -360,8 +363,7 @@ func inspectWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 // generateLUT exposes LUT generation for WebGL preview rendering to JavaScript.
@@ -400,8 +402,7 @@ func generateLUTWrapper(this js.Value, args []js.Value) interface{} {
 		return nil
 	})
 
-	promiseConstructor := js.Global().Get("Promise")
-	return promiseConstructor.New(handler)
+	return newPromise(handler)
 }
 
 func main() {

@@ -70,6 +70,19 @@ async function compare(path, key, ...args) {
   return a.value;
 }
 
+// The Go runtime must let go of inputs once a call has settled. Each input is
+// large enough that Go collects garbage several times on the way.
+const padding = " ".repeat(256 << 10);
+for (const [key, ...rest] of [["convert","xmp","np3"], ["detectFormat"], ["extractParameters","xmp"],
+  ["extractFullRecipe","xmp"], ["inspect","xmp"], ["generate"], ["generateLUT",2]]) {
+  const inputs = Array.from({length: 64}, (_, i) =>
+    key.startsWith("generate") ? '{"name":"' + key + i + '"}' + padding : new TextEncoder().encode(padding));
+  for (const data of inputs) await call(reference, key, [data, ...rest]);
+  const held = new Set(vm._values);
+  const count = inputs.filter(data => held.has(data)).length;
+  assert(count < inputs.length / 2, `${key} still holds ${count} of ${inputs.length} inputs`);
+}
+
 for (const key of methods) await compare("arity", key);
 const sample = Uint8Array.from(input(fixtures.find(f => f.variants?.gamma)));
 await compare("arity 1", "convert", sample);

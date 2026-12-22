@@ -3,6 +3,7 @@ package presetinspect
 import (
 	_ "embed"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -13,6 +14,7 @@ const (
 	nsCameraRaw = "http://ns.adobe.com/camera-raw-settings/1.0/"
 	tablePrefix = "Table_"
 	lookPrefix  = "Look."
+	lookPath    = "crs:Look/crs:"
 )
 
 //go:embed xmp_fields.txt
@@ -43,12 +45,13 @@ const (
 
 // value is an XMP property value, whichever RDF spelling the file used.
 type value struct {
-	shape shape
-	text  string // simple values
-	raw   string // the text, or the XML of anything else
-	items []value
-	lang  string // set on language alternatives
-	props []property
+	shape  shape
+	reason string // why an unsupported value is malformed, if not its shape
+	text   string // simple values
+	raw    string // the text, or the XML of anything else
+	items  []value
+	lang   string // set on language alternatives
+	props  []property
 }
 
 type property struct {
@@ -77,9 +80,17 @@ func inspectXMP(data []byte) (string, error) {
 	r := &report{}
 	found := map[string]result{}
 	c := collector{report: r, found: found, prefix: "", path: "crs:"}
+	described := references(rdf)
 	for _, child := range rdf.children {
-		if child.name == (xmlName{nsRDF, "Description"}) {
-			c.collect(properties(child))
+		if child.name != (xmlName{nsRDF, "Description"}) {
+			continue
+		}
+		props := properties(child)
+		if !isShared(child, described) {
+			c.collect(props)
+		} else if slices.ContainsFunc(props, func(p property) bool { return p.name.space == nsCameraRaw }) {
+			raw, full := cut(child.source, maxRawBytes)
+			r.addUnknown(unknown{name: "rdf:Description", raw: raw, fullSize: full})
 		}
 	}
 	for _, f := range xmpFields() {
@@ -90,6 +101,51 @@ func inspectXMP(data []byte) (string, error) {
 		}
 	}
 	return r.json("xmp", ""), nil
+}
+
+// references lists the resources that properties point at or describe.
+func references(rdf *element) map[string]bool {
+	found := map[string]bool{}
+	var walk func(node *element)
+	walk = func(node *element) {
+		for _, a := range node.attrs {
+			switch a.name {
+			case xmlName{nsRDF, "resource"}, xmlName{nsRDF, "about"}:
+				found[a.value] = true
+			case xmlName{nsRDF, "ID"}:
+				found["#"+a.value] = true
+			}
+		}
+		for _, child := range node.children {
+			walk(child)
+		}
+	}
+	for _, description := range rdf.children {
+		for _, child := range description.children {
+			walk(child)
+		}
+	}
+	return found
+}
+
+// isShared reports whether a top-level description holds the value of some
+// property, not the preset's own settings. An empty rdf:about is the file.
+func isShared(node *element, described map[string]bool) bool {
+	for _, a := range node.attrs {
+		switch a.name {
+		case xmlName{nsRDF, "nodeID"}:
+			return true
+		case xmlName{nsRDF, "about"}:
+			if a.value != "" && described[a.value] {
+				return true
+			}
+		case xmlName{nsRDF, "ID"}:
+			if described["#"+a.value] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // properties lists a node's attribute and element properties in file order.
@@ -121,6 +177,8 @@ func readValue(node *element) value {
 			parseType = a.value
 		case xmlName{nsRDF, "resource"}:
 			resource, hasResource = a.value, true
+		case xmlName{nsRDF, "nodeID"}:
+			v.reason = "reference"
 		case xmlName{nsXML, "lang"}:
 			v.lang = a.value
 		}
@@ -131,6 +189,8 @@ func readValue(node *element) value {
 		inline = inline || isProperty(a.name)
 	}
 	switch {
+	case v.reason != "":
+		return v
 	case parseType != "" && parseType != "Resource", hasText && (inline || len(node.children) > 0):
 		return v
 	case parseType == "Resource" || inline && len(node.children) == 0:
@@ -154,6 +214,11 @@ func readValue(node *element) value {
 	switch inner.name.local {
 	case "Description":
 		if strings.Trim(inner.text, xmlSpace) == "" {
+			for _, a := range inner.attrs {
+				if a.name == (xmlName{nsXML, "lang"}) {
+					v.lang = a.value
+				}
+			}
 			return v.withProperties(properties(inner))
 		}
 	case "Seq", "Bag", "Alt":
@@ -174,14 +239,25 @@ func readValue(node *element) value {
 // withProperties makes v a structure, or the plain value that an rdf:value
 // property qualifies.
 func (v value) withProperties(props []property) value {
-	for _, p := range props {
-		if p.name == (xmlName{nsRDF, "value"}) {
-			p.value.lang = v.lang
-			return p.value
+	var qualified *value
+	for i, p := range props {
+		if p.name != (xmlName{nsRDF, "value"}) {
+			continue
 		}
+		if qualified != nil {
+			v.reason = "duplicate"
+			return v
+		}
+		qualified = &props[i].value
 	}
-	v.shape, v.props = structure, props
-	return v
+	if qualified == nil {
+		v.shape, v.props = structure, props
+		return v
+	}
+	if qualified.lang == "" {
+		qualified.lang = v.lang
+	}
+	return *qualified
 }
 
 // blank reports an empty element, which stands for an empty list or structure.
@@ -197,6 +273,8 @@ type collector struct {
 	prefix, path string
 	tables       []string
 	tableCount   int
+	// Contents of the first Look and Look.Parameters, in case of a second.
+	look, parameters []property
 }
 
 func (c *collector) collect(props []property) {
@@ -204,7 +282,7 @@ func (c *collector) collect(props []property) {
 		if p.name.space != nsCameraRaw {
 			continue
 		}
-		if id, ok := strings.CutPrefix(p.name.local, tablePrefix); ok && p.value.shape == simple {
+		if id, ok := p.table(); ok {
 			c.addTable(id)
 			continue
 		}
@@ -214,9 +292,19 @@ func (c *collector) collect(props []property) {
 			c.report.addUnknown(unknown{name: c.path + p.name.local, raw: raw, fullSize: full})
 			continue
 		}
-		if first, seen := c.found[field.id]; seen {
-			if first.reason != "duplicate" {
-				c.found[field.id] = malformed("duplicate", p.value.raw)
+		if _, seen := c.found[field.id]; seen {
+			c.duplicate(field.id, p.value.raw)
+			switch field.id {
+			case "Look":
+				// Only for what it does not understand.
+				look := collector{report: c.report, found: map[string]result{}, prefix: lookPrefix, path: lookPath}
+				look.collect(p.value.props)
+				look.found = c.found
+				look.conflict(p.value.props)
+				look.conflict(c.look)
+			case lookPrefix + "Parameters":
+				c.conflictingTables(p.value.props)
+				c.conflictingTables(c.parameters)
 			}
 			continue
 		}
@@ -226,17 +314,56 @@ func (c *collector) collect(props []property) {
 		}
 		switch field.id {
 		case "Look":
-			look := collector{report: c.report, found: c.found, prefix: lookPrefix, path: "crs:Look/crs:"}
+			c.look = p.value.props
+			look := collector{report: c.report, found: c.found, prefix: lookPrefix, path: lookPath}
 			look.collect(p.value.props)
 		case lookPrefix + "Parameters":
+			c.parameters = p.value.props
 			for _, inner := range p.value.props {
-				if id, ok := strings.CutPrefix(inner.name.local, tablePrefix); ok &&
-					inner.name.space == nsCameraRaw && inner.value.shape == simple {
+				if id, ok := inner.table(); ok {
 					c.addTable(id)
 				}
 			}
 		}
 	}
+}
+
+// duplicate marks a field that the file sets more than once.
+func (c *collector) duplicate(id, raw string) {
+	if c.found[id].reason != "duplicate" {
+		c.found[id] = malformed("duplicate", raw)
+	}
+}
+
+// conflict marks everything one of several looks sets, since nothing says
+// which look applies.
+func (c *collector) conflict(props []property) {
+	c.conflictingTables(props)
+	for _, p := range props {
+		if p.name.space != nsCameraRaw {
+			continue
+		}
+		if field, known := c.lookup(p.name.local); known {
+			c.duplicate(field.id, p.value.raw)
+			if field.id == lookPrefix+"Parameters" {
+				c.conflictingTables(p.value.props)
+			}
+		}
+	}
+}
+
+func (c *collector) conflictingTables(props []property) {
+	for _, p := range props {
+		if _, ok := p.table(); ok {
+			c.duplicate(c.prefix+"Tables", p.value.raw)
+		}
+	}
+}
+
+// table returns the ID of an embedded table.
+func (p property) table() (string, bool) {
+	id, ok := strings.CutPrefix(p.name.local, tablePrefix)
+	return id, ok && p.name.space == nsCameraRaw && p.value.shape == simple
 }
 
 // lookup finds a property in the table. A dot is legal in an XML name, so a
@@ -256,6 +383,9 @@ func (c *collector) lookup(local string) (xmpField, bool) {
 
 func (c *collector) addTable(id string) {
 	key := c.prefix + "Tables"
+	if c.found[key].reason == "duplicate" {
+		return
+	}
 	if c.tableCount++; c.tableCount > maxTableIDs {
 		all := c.found[key]
 		all.fullSize = c.tableCount
@@ -268,6 +398,14 @@ func (c *collector) addTable(id string) {
 }
 
 func interpret(f xmpField, v value) result {
+	if f.kind == "text" && v.shape == list {
+		raw := v.raw
+		v = preferred(v.items)
+		v.raw = raw
+	}
+	if v.reason != "" {
+		return malformed(v.reason, v.raw)
+	}
 	wrongShape := malformed("wrong_shape", v.raw)
 	switch f.kind {
 	case "curve":
@@ -283,9 +421,6 @@ func interpret(f xmpField, v value) result {
 		}
 		return wrongShape
 	case "text":
-		if v.shape == list {
-			v = preferred(v.items)
-		}
 		if v.shape != simple {
 			return wrongShape
 		}

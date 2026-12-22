@@ -19,7 +19,7 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the synthetic NP3 fixtures and the expected output")
 
-var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "curve.np3", "sliders.np3", "problems.np3"}
+var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "curve.np3", "sliders.np3", "problems.np3"}
 
 // np3File builds a tagged file from scalar and raw records.
 func np3File(records ...any) []byte {
@@ -56,6 +56,8 @@ func syntheticNP3() map[string][]byte {
 	blender := append(bytes.Repeat([]byte{0x80}, 24), 1, 1, 1, 0)
 	blender[1], blender[2], blender[5] = 0x8a, 0x76, 0xff
 	grading := []byte{0x81, 0x04, 0x94, 0x80, 0x80, 0, 0x80, 0x80, 0x80, 30, 0x80, 0x7b, 1, 1, 1, 0, 0xb2, 1, 0x71, 1}
+	reversed := curveRecord(0, 0, 90, 80, 90, 90)
+	copy(reversed[2:], []byte{200, 20})
 	return map[string][]byte{
 		"curve.np3": np3File(0x200, name, 0x300, "\x00\x20", 0x600, "\x86\x04", 0x700, "\x7f\x04", 0x900, "\xff\x04",
 			0x1900, "\x01\x01", 0x1a00, "\x01\x01", 0x1e00, "\x80\x01", 0x1f00, blender, 0x2000, grading,
@@ -65,7 +67,7 @@ func syntheticNP3() map[string][]byte {
 			0x1f00, blender, 0x2000, grading), make([]byte, 188)...),
 		"problems.np3": np3File(0x200, "\xff\xfe bad text", 0x600, "\xf0\x04", 0x700, "\x80\x01", 0x1600, "\x80",
 			0x1900, "\x00\x01", 0x1a00, "\x80\x01", 0x1a00, "\x81\x01", 0x1e00, "\x01\x01",
-			0x9900, strings.Repeat("x", 300), 0x12345678, "", 2, curveRecord(0, 0, 90, 80, 90, 90)),
+			0x9900, strings.Repeat("x", 300), 0x12345678, "", 2, reversed),
 	}
 }
 
@@ -210,6 +212,19 @@ func TestStates(t *testing.T) {
 			{"Name", "malformed", "wrong_shape", nil}, {"MaskGroupBasedCorrections", "malformed", "wrong_shape", nil},
 			{"Look.Name", "", "", nil}, {"Tables", "", "", nil},
 		},
+		"references.xmp": {
+			{"Exposure2012", "malformed", "duplicate", nil}, {"Temperature", "set", "", 5500.0}, {"Vibrance", "set", "", 4.0},
+			{"Name", "set", "", "EN"}, {"Group", "set", "", "EN"}, {"Description", "malformed", "duplicate", nil},
+			{"Look", "malformed", "reference", nil}, {"Look.Name", "", "", nil}, {"Contrast2012", "", "", nil},
+			{"Shadows2012", "", "", nil}, {"Whites2012", "", "", nil}, {"Blacks2012", "set", "", -6.0},
+		},
+		"looks.xmp": {
+			{"Exposure2012", "set", "", 1.0}, {"Name", "set", "", "Preset"}, {"Contrast2012", "", "", nil},
+			{"Look", "malformed", "duplicate", nil}, {"Look.Name", "malformed", "duplicate", nil},
+			{"Look.Group", "malformed", "duplicate", nil}, {"Look.Amount", "malformed", "duplicate", nil},
+			{"Look.UUID", "malformed", "duplicate", nil}, {"Look.Parameters", "malformed", "duplicate", nil},
+			{"Look.Tables", "malformed", "duplicate", nil}, {"Look.Cluster", "", "", nil}, {"Tables", "", "", nil},
+		},
 		"curve.np3": {
 			{"version", "set", "", "0310"}, {"name", "set", "", "Synthetic preset"}, {"comment", "set", "", "Sunrise & 朝"},
 			{"sharpening", "set", "", 1.5}, {"clarity", "set", "", -0.25}, {"contrast", "inactive", "", nil},
@@ -218,7 +233,7 @@ func TestStates(t *testing.T) {
 			{"curvePoints", "set", "", []any{[]any{0.0, 0.0}, []any{128.0, 145.0}, []any{255.0, 255.0}}}, {"curveGamma", "set", "", 1.25},
 		},
 		"sliders.np3": {
-			{"sharpening", "set", "", 0.0}, {"grainAmount", "inactive", "", nil}, {"grainSize", "set", "", 2.0},
+			{"sharpening", "set", "", 0.0},
 			{"midRangeSharpening", "set", "", -0.5}, {"contrast", "set", "", 20.0}, {"highlights", "set", "", -20.0},
 			{"comment", "", "", nil}, {"curvePoints", "", "", nil},
 		},
@@ -226,6 +241,7 @@ func TestStates(t *testing.T) {
 			{"name", "malformed", "not_text", nil}, {"sharpening", "out_of_range", "", 28.0}, {"clarity", "malformed", "unexpected_unit", nil},
 			{"midRangeSharpening", "malformed", "wrong_size", nil}, {"contrast", "out_of_range", "", -128.0},
 			{"highlights", "malformed", "duplicate", nil}, {"saturation", "out_of_range", "", -127.0}, {"curvePoints", "malformed", "bad_points", nil},
+			{"curveBounds", "malformed", "bad_bounds", nil},
 		},
 	} {
 		d := decode(t, readFixture(t, name), format(name))
@@ -250,7 +266,10 @@ func TestNotUnderstood(t *testing.T) {
 		"attributes.xmp": {"crs:FutureSlider"},
 		"elements.xmp":   {"crs:Look/crs:Odd"},
 		"problems.xmp":   {"crs:Look.Name", "crs:Tables", "crs:Long", "crs:FutureList", "crs:FutureInline"},
+		"references.xmp": {"crs:FutureShared", "crs:FutureNode", "rdf:Description", "rdf:Description", "rdf:Description"},
+		"looks.xmp":      {"crs:Look/crs:Odd"},
 		"curve.np3":      {"0x00000300", "0x00000900"},
+		"sliders.np3":    {"0x00000800", "0x00001400"},
 		"problems.np3":   {"0x00009900", "0x12345678"},
 	} {
 		d := decode(t, readFixture(t, name), format(name))
@@ -263,7 +282,7 @@ func TestNotUnderstood(t *testing.T) {
 			if cut := u.Name == "crs:Long" || u.Name == "0x00009900"; cut != (u.CutFrom > 0) {
 				t.Errorf("%s: %s cutFrom = %d", name, u.Name, u.CutFrom)
 			}
-			if u.Unset != (u.Name == "0x00000900") {
+			if u.Unset != (u.Name == "0x00000900" || u.Name == "0x00000800") {
 				t.Errorf("%s: %s unset = %v", name, u.Name, u.Unset)
 			}
 		}
@@ -324,6 +343,12 @@ func TestErrors(t *testing.T) {
 		{"character reference", "xmp", "<a>&#xD800;</a>", "invalid entity"},
 		{"prefix", "xmp", `<a b:c="1"/>`, "undeclared namespace prefix"},
 		{"same attribute", "xmp", `<a xmlns:p="u" xmlns:q="u" p:c="1" q:c="1"/>`, "duplicate attribute"},
+		{"xml prefix", "xmp", `<a xmlns:xml="u"/>`, "invalid namespace declaration"},
+		{"xml namespace", "xmp", `<a xmlns:b="` + nsXML + `"/>`, "invalid namespace declaration"},
+		{"xmlns prefix", "xmp", `<a xmlns:xmlns="u"/>`, "invalid namespace declaration"},
+		{"empty namespace", "xmp", `<a xmlns:b=""/>`, "invalid namespace declaration"},
+		{"long namespace", "xmp", `<a xmlns:b="` + strings.Repeat("u", maxNamespaceBytes+1) + `"/>`, "namespace is too long"},
+		{"CDATA end", "xmp", "<a>]]></a>", "illegal ]]>"},
 		{"unclosed", "xmp", "<a><b></b>", "unexpected end of file"},
 		{"mismatch", "xmp", "<a><b></a></b>", "mismatched end tag"},
 		{"two roots", "xmp", "<a/><b/>", "more than one root"},
@@ -343,6 +368,17 @@ func TestErrors(t *testing.T) {
 		_, err := Inspect([]byte(c.data), c.format)
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: error = %v, want %q", c.name, err, c.want)
+		}
+	}
+}
+
+// Unusual, but well-formed.
+func TestValidXML(t *testing.T) {
+	for _, attrs := range []string{
+		` xmlns:xml="` + nsXML + `"`, ` xmlns=""`, ` xmlns:b="` + strings.Repeat("u", maxNamespaceBytes) + `"`,
+	} {
+		if _, err := Inspect([]byte(head+attrs+">]]&gt; ]] ><![CDATA[]]]]>"+tail), "xmp"); err != nil {
+			t.Errorf("%s: %v", attrs, err)
 		}
 	}
 }

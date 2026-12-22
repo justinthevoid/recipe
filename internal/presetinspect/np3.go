@@ -179,7 +179,12 @@ func (f np3Field) readCurve(p []byte) result {
 	var values []string
 	switch f.kind {
 	case "bounds":
-		for _, b := range p[f.offset : f.offset+4] {
+		bounds := p[f.offset : f.offset+4]
+		// The writer refuses such a curve too.
+		if bounds[1] <= bounds[0] || bounds[3] <= bounds[2] {
+			return malformedHex("bad_bounds", bounds)
+		}
+		for _, b := range bounds {
 			values = append(values, itoa(int(b)))
 		}
 	case "gamma":

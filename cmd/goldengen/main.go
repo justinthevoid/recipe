@@ -227,7 +227,9 @@ func main() {
 		namesToCheck[n] = utils.SanitizePresetName(n)
 	}
 	filenames := write("filenames.json", pretty(namesToCheck))
-	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3").Output()
+	// The inspection fixtures are damaged on purpose and have their own expected output.
+	names, err := exec.Command("git", "ls-files", "-z", "--", "cmd", "internal", "web/public/demo-preset.np3",
+		":!internal/presetinspect").Output()
 	if err != nil {
 		log.Fatal(err)
 	}

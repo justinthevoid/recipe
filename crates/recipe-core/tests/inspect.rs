@@ -53,6 +53,8 @@ goldens! {
     attributes_xmp "attributes.xmp"
     elements_xmp "elements.xmp"
     problems_xmp "problems.xmp"
+    references_xmp "references.xmp"
+    looks_xmp "looks.xmp"
     curve_np3 "curve.np3"
     sliders_np3 "sliders.np3"
     problems_np3 "problems.np3"
@@ -87,6 +89,32 @@ fn hostile_files_return_errors() {
             format!("<a{}/>", many(r#" xmlns:a#="u""#, 65)),
             "too many namespace",
         ),
+        (
+            "xmp",
+            r#"<a xmlns:xml="u"/>"#.into(),
+            "invalid namespace declaration",
+        ),
+        (
+            "xmp",
+            r#"<a xmlns:b="http://www.w3.org/XML/1998/namespace"/>"#.into(),
+            "invalid namespace declaration",
+        ),
+        (
+            "xmp",
+            r#"<a xmlns:xmlns="u"/>"#.into(),
+            "invalid namespace declaration",
+        ),
+        (
+            "xmp",
+            r#"<a xmlns:b=""/>"#.into(),
+            "invalid namespace declaration",
+        ),
+        (
+            "xmp",
+            format!(r#"<a xmlns:b="{}"/>"#, "u".repeat(257)),
+            "namespace is too long",
+        ),
+        ("xmp", "<a>]]></a>".into(), "illegal ]]>"),
         ("xmp", " ".repeat((16 << 20) + 1), "too large"),
         ("np3", String::new(), "too small"),
         ("np3", "x".repeat(300), "not an NP3 file"),
@@ -107,4 +135,19 @@ fn hostile_files_return_errors() {
         assert!(got.contains(want), "{got} does not mention {want}");
     }
     assert!(inspect(b"\xff\xfe", "xmp").unwrap_err().contains("UTF-8"));
+}
+
+// Unusual, but well-formed.
+#[test]
+fn accepts_valid_xml() {
+    for attrs in [
+        r#"xmlns:xml="http://www.w3.org/XML/1998/namespace""#.into(),
+        r#"xmlns="""#.into(),
+        format!(r#"xmlns:b="{}""#, "u".repeat(256)),
+    ] {
+        let data = format!(
+            r#"<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#" {attrs}>]]&gt; ]] ><![CDATA[]]]]></r:RDF>"#
+        );
+        inspect(data.as_bytes(), "xmp").unwrap();
+    }
 }

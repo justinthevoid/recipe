@@ -1,0 +1,9 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+ <rdf:Description crs:Exposure2012="1" crs:Name="Preset">
+  <crs:Look crs:Name="A" crs:Group="One"><!-- first --></crs:Look>
+  <crs:Look><rdf:Description crs:Name="B" crs:Amount="0.7" crs:Odd="1">
+   <crs:Parameters><rdf:Description crs:Contrast2012="5" crs:Table_AB12="data"/></crs:Parameters>
+  </rdf:Description></crs:Look>
+ </rdf:Description>
+ <rdf:Description><crs:Look crs:UUID="C"/></rdf:Description>
+</rdf:RDF>

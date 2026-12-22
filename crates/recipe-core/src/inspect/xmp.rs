@@ -3,7 +3,7 @@ use super::{
     Field, MAX_CURVE_POINTS, MAX_NAME_BYTES, MAX_RAW_BYTES, MAX_TABLE_IDS, Report, Unknown, cut,
     field_lines, limits, number, quote, within,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const NS_META: &str = "adobe:ns:meta/";
 const NS_RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -33,6 +33,8 @@ enum Shape<'a> {
     List(Vec<Value<'a>>),
     Structure(Vec<Property<'a>>),
     Unsupported,
+    /// Malformed for a reason other than its shape.
+    Malformed(&'static str),
 }
 
 /// An XMP property value, whichever RDF spelling the file used.
@@ -69,18 +71,32 @@ impl<'a> Value<'a> {
             _ => None,
         }
     }
+    fn properties(&self) -> &[Property<'a>] {
+        match &self.shape {
+            Shape::Structure(props) => props,
+            _ => &[],
+        }
+    }
     /// An empty element stands for an empty list or structure.
     fn is_blank(&self) -> bool {
         self.text().is_some_and(is_blank)
     }
     /// A structure, or the plain value that an rdf:value property qualifies.
-    fn from_properties(mut props: Vec<Property<'a>>, source: &'a str, lang: String) -> Self {
-        if let Some(at) = props.iter().position(|p| p.name.is(NS_RDF, "value")) {
-            let value = props.swap_remove(at).value;
-            return Self { lang, ..value };
-        }
+    fn from_properties(props: Vec<Property<'a>>, source: &'a str, lang: String) -> Self {
+        let (mut values, others): (Vec<_>, Vec<_>) =
+            props.into_iter().partition(|p| p.name.is(NS_RDF, "value"));
+        let shape = match (values.pop(), values.is_empty()) {
+            (None, _) => Shape::Structure(others),
+            (Some(Property { mut value, .. }), true) => {
+                if value.lang.is_empty() {
+                    value.lang = lang;
+                }
+                return value;
+            }
+            (Some(_), false) => Shape::Malformed("duplicate"),
+        };
         Self {
-            shape: Shape::Structure(props),
+            shape,
             source,
             lang,
         }
@@ -103,10 +119,30 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
     let known = known_fields();
     let mut report = Report::default();
     let mut found = HashMap::new();
-    let mut collector = Collector::new("", "crs:");
+    let described = references(rdf);
+    let mut own = vec![];
     for child in &rdf.children {
-        if child.name.is(NS_RDF, "Description") {
-            collector.collect(properties(child), &known, &mut found, &mut report);
+        if !child.name.is(NS_RDF, "Description") {
+            continue;
+        }
+        own.push((
+            is_shared(child, &described),
+            child.source,
+            properties(child),
+        ));
+    }
+    let mut collector = Collector::new("", "crs:", &known);
+    for (shared, source, props) in &own {
+        if !shared {
+            collector.collect(props, &mut found, &mut report);
+        } else if props.iter().any(|p| p.name.in_space(NS_CAMERA_RAW)) {
+            let (raw, full_size) = cut(source, MAX_RAW_BYTES);
+            report.add_unknown(Unknown {
+                name: "rdf:Description".into(),
+                raw: raw.into(),
+                unset: false,
+                full_size,
+            });
         }
     }
     for f in &known {
@@ -116,6 +152,37 @@ pub fn inspect(data: &[u8]) -> Result<String, String> {
         }
     }
     Ok(report.json("xmp", ""))
+}
+
+/// List the resources that properties point at or describe.
+fn references(rdf: &Element<'_>) -> HashSet<String> {
+    fn walk(node: &Element<'_>, found: &mut HashSet<String>) {
+        for (name, value) in &node.attrs {
+            if name.is(NS_RDF, "resource") || name.is(NS_RDF, "about") {
+                found.insert(value.clone());
+            } else if name.is(NS_RDF, "ID") {
+                found.insert(format!("#{value}"));
+            }
+        }
+        for child in &node.children {
+            walk(child, found);
+        }
+    }
+    let mut found = HashSet::new();
+    for child in rdf.children.iter().flat_map(|d| &d.children) {
+        walk(child, &mut found);
+    }
+    found
+}
+
+/// Whether a top-level description holds the value of some property, not the
+/// preset's own settings. An empty rdf:about is the file.
+fn is_shared(node: &Element<'_>, described: &HashSet<String>) -> bool {
+    node.attrs.iter().any(|(name, value)| {
+        name.is(NS_RDF, "nodeID")
+            || name.is(NS_RDF, "about") && !value.is_empty() && described.contains(value)
+            || name.is(NS_RDF, "ID") && described.contains(&format!("#{value}"))
+    })
 }
 
 /// List a node's attribute and element properties in file order.
@@ -159,6 +226,9 @@ fn read_value<'a>(node: &Element<'a>) -> Value<'a> {
         lang,
     };
 
+    if attr(&|n| n.is(NS_RDF, "nodeID")).is_some() {
+        return with(Shape::Malformed("reference"), lang);
+    }
     if !matches!(parse_type.as_str(), "" | "Resource") || has_text && (inline || has_children) {
         return with(Shape::Unsupported, lang);
     }
@@ -180,7 +250,11 @@ fn read_value<'a>(node: &Element<'a>) -> Value<'a> {
         _ => return with(Shape::Unsupported, lang),
     };
     match inner.name.local {
-        "Description" => Value::from_properties(properties(inner), node.source, lang),
+        "Description" => {
+            let own = inner.attrs.iter().find(|(name, _)| name.is_xml_lang());
+            let lang = own.map_or(lang, |(_, value)| value.clone());
+            Value::from_properties(properties(inner), node.source, lang)
+        }
         "Seq" | "Bag" | "Alt" if inner.children.iter().all(|i| i.name.is(NS_RDF, "li")) => with(
             Shape::List(inner.children.iter().map(read_value).collect()),
             lang,
@@ -191,48 +265,52 @@ fn read_value<'a>(node: &Element<'a>) -> Value<'a> {
 
 /// Sorts Camera Raw properties into known fields and unknown ones. The look's
 /// own properties use the same code with a `Look.` prefix.
-struct Collector {
+struct Collector<'p, 'a> {
     prefix: &'static str,
     path: &'static str,
+    known: &'p [Known],
     tables: Vec<String>,
     table_count: usize,
+    /// Contents of the first Look and Look.Parameters, in case of a second.
+    look: &'p [Property<'a>],
+    parameters: &'p [Property<'a>],
 }
 
 type Found = HashMap<&'static str, Field>;
 
-impl Collector {
-    fn new(prefix: &'static str, path: &'static str) -> Self {
+impl<'p, 'a> Collector<'p, 'a> {
+    fn new(prefix: &'static str, path: &'static str, known: &'p [Known]) -> Self {
         Self {
             prefix,
             path,
+            known,
             tables: vec![],
             table_count: 0,
+            look: &[],
+            parameters: &[],
         }
     }
 
-    fn collect(
-        &mut self,
-        props: Vec<Property<'_>>,
-        known: &[Known],
-        found: &mut Found,
-        report: &mut Report,
-    ) {
+    /// Find a property in the table. A dot is legal in an XML name, so a
+    /// property cannot pass for a look field by being called "Look.Name".
+    fn lookup(&self, local: &str) -> Option<&'p Known> {
+        self.known.iter().find(|f| {
+            f.kind != "tables"
+                && !local.contains('.')
+                && f.id.strip_prefix(self.prefix) == Some(local)
+        })
+    }
+
+    fn collect(&mut self, props: &'p [Property<'a>], found: &mut Found, report: &mut Report) {
         for p in props {
             if !p.name.in_space(NS_CAMERA_RAW) {
                 continue;
             }
-            if let Some(id) = table_id(&p) {
+            if let Some(id) = table_id(p) {
                 self.add_table(id, found);
                 continue;
             }
-            // A dot is legal in an XML name, so a property cannot pass for a
-            // look field by being called "Look.Name".
-            let field = known.iter().find(|f| {
-                f.kind != "tables"
-                    && !p.name.local.contains('.')
-                    && f.id.strip_prefix(self.prefix) == Some(p.name.local)
-            });
-            let Some(field) = field else {
+            let Some(field) = self.lookup(p.name.local) else {
                 let (raw, full_size) = cut(p.value.raw(), MAX_RAW_BYTES);
                 report.add_unknown(Unknown {
                     name: format!("{}{}", self.path, p.name.local),
@@ -242,25 +320,35 @@ impl Collector {
                 });
                 continue;
             };
-            if let Some(first) = found.get_mut(field.id) {
-                if first.reason != "duplicate" {
-                    *first = Field::malformed("duplicate", p.value.raw());
+            let props = p.value.properties();
+            let mut look = Collector::new("Look.", "crs:Look/crs:", self.known);
+            if found.contains_key(field.id) {
+                duplicate(field.id, p.value.raw(), found);
+                match field.id {
+                    "Look" => {
+                        // Only for what it does not understand.
+                        look.collect(props, &mut Found::new(), report);
+                        look.conflict(props, found);
+                        look.conflict(self.look, found);
+                    }
+                    "Look.Parameters" => {
+                        self.conflicting_tables(props, found);
+                        self.conflicting_tables(self.parameters, found);
+                    }
+                    _ => {}
                 }
                 continue;
             }
             found.insert(field.id, interpret(field, &p.value));
-            let Shape::Structure(props) = p.value.shape else {
-                continue;
-            };
             match field.id {
                 "Look" => {
-                    Collector::new("Look.", "crs:Look/crs:").collect(props, known, found, report)
+                    self.look = props;
+                    look.collect(props, found, report);
                 }
                 "Look.Parameters" => {
-                    for inner in props.iter().filter(|p| p.name.in_space(NS_CAMERA_RAW)) {
-                        if let Some(id) = table_id(inner) {
-                            self.add_table(id, found);
-                        }
+                    self.parameters = props;
+                    for id in props.iter().filter_map(table_id) {
+                        self.add_table(id, found);
                     }
                 }
                 _ => {}
@@ -268,12 +356,40 @@ impl Collector {
         }
     }
 
-    fn add_table(&mut self, id: &str, found: &mut Found) {
-        let key = if self.prefix.is_empty() {
+    /// Mark everything one of several looks sets, since nothing says which
+    /// look applies.
+    fn conflict(&self, props: &[Property<'_>], found: &mut Found) {
+        self.conflicting_tables(props, found);
+        for p in props.iter().filter(|p| p.name.in_space(NS_CAMERA_RAW)) {
+            let Some(field) = self.lookup(p.name.local) else {
+                continue;
+            };
+            duplicate(field.id, p.value.raw(), found);
+            if field.id == "Look.Parameters" {
+                self.conflicting_tables(p.value.properties(), found);
+            }
+        }
+    }
+
+    fn conflicting_tables(&self, props: &[Property<'_>], found: &mut Found) {
+        for p in props.iter().filter(|p| table_id(p).is_some()) {
+            duplicate(self.tables_key(), p.value.raw(), found);
+        }
+    }
+
+    fn tables_key(&self) -> &'static str {
+        if self.prefix.is_empty() {
             "Tables"
         } else {
             "Look.Tables"
-        };
+        }
+    }
+
+    fn add_table(&mut self, id: &str, found: &mut Found) {
+        let key = self.tables_key();
+        if found.get(key).is_some_and(|f| f.reason == "duplicate") {
+            return;
+        }
         self.table_count += 1;
         if self.table_count > MAX_TABLE_IDS {
             if let Some(all) = found.get_mut(key) {
@@ -286,8 +402,17 @@ impl Collector {
     }
 }
 
+/// Mark a field that the file sets more than once.
+fn duplicate(id: &'static str, raw: &str, found: &mut Found) {
+    let field = found.entry(id).or_default();
+    if field.reason != "duplicate" {
+        *field = Field::malformed("duplicate", raw);
+    }
+}
+
+/// The ID of an embedded table.
 fn table_id<'a>(p: &Property<'a>) -> Option<&'a str> {
-    p.value.text()?;
+    p.value.text().filter(|_| p.name.in_space(NS_CAMERA_RAW))?;
     p.name.local.strip_prefix(TABLE_PREFIX)
 }
 
@@ -295,6 +420,7 @@ fn interpret(f: &Known, v: &Value<'_>) -> Field {
     let malformed = |reason| Field::malformed(reason, v.raw());
     let count = |n: usize| Field::set(n.to_string()).with_raw(v.raw());
     match (f.kind, &v.shape) {
+        (_, Shape::Malformed(reason)) => return malformed(reason),
         ("curve", _) => return curve(v),
         ("list", Shape::List(items)) => return count(items.len()),
         ("struct", Shape::Structure(props)) => return count(props.len()),
@@ -304,7 +430,10 @@ fn interpret(f: &Known, v: &Value<'_>) -> Field {
                 None => Field::text(""),
                 Some(item) => match item.text() {
                     Some(text) => Field::text(text),
-                    None => malformed("wrong_shape"),
+                    None => malformed(match item.shape {
+                        Shape::Malformed(reason) => reason,
+                        _ => "wrong_shape",
+                    }),
                 },
             };
         }
