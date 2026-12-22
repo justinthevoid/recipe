@@ -21,7 +21,7 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the synthetic NP3 fixtures and the expected output")
 
-var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "settings.xmp", "curve.np3", "sliders.np3", "problems.np3"}
+var fixtures = []string{"attributes.xmp", "elements.xmp", "problems.xmp", "references.xmp", "looks.xmp", "settings.xmp", "curve.np3", "sliders.np3", "problems.np3", "old-writer.np3"}
 
 // np3File builds a tagged file from scalar and raw records.
 func np3File(records ...any) []byte {
@@ -190,6 +190,25 @@ func decode(t *testing.T, data []byte, format string) decoded {
 		t.Fatal(err)
 	}
 	return d
+}
+
+// Recipe's first tagged writers put values where a later record order expects
+// them, so their records hold the values of other controls. old-writer.np3 has
+// sharpening 1 and contrast 12. None of its controls may pass as readable.
+func TestOldWriterControlsAreNotTrusted(t *testing.T) {
+	d := decode(t, readFixture(t, "old-writer.np3"), "np3")
+	controls := 0
+	for id, f := range d.Fields {
+		if id == "version" || id == "name" || id == "basePictureControl" {
+			continue
+		}
+		if controls++; f.State != "malformed" || f.Reason != "unexpected_unit" {
+			t.Errorf("%s: %+v", id, f)
+		}
+	}
+	if controls != 33 {
+		t.Errorf("%d controls", controls)
+	}
 }
 
 func TestStates(t *testing.T) {

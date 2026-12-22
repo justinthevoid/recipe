@@ -59,6 +59,7 @@ goldens! {
     curve_np3 "curve.np3"
     sliders_np3 "sliders.np3"
     problems_np3 "problems.np3"
+    old_writer_np3 "old-writer.np3"
 }
 
 #[test]

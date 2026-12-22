@@ -56,7 +56,7 @@ Every known field is either in the top-level `fields` or in `absent`, never both
 | `reference` | The value is only a pointer (`rdf:nodeID`) to a description elsewhere in the file. |
 | `bad_points`, `too_many_points` | Unusable curve points: a pair that is not two whole numbers, fewer than two points, or input values that do not rise. The XMP limit is 256 points. |
 | `bad_bounds` | An NP3 curve whose upper input or output bound is not above the lower one. |
-| `wrong_size`, `unexpected_unit`, `unknown_curve` | An NP3 record that does not have the documented layout. |
+| `wrong_size`, `unexpected_unit`, `unknown_curve` | An NP3 record that does not have the documented layout. Presets from Recipe's first tagged writers report `unexpected_unit` for every control, because their records hold the values of other controls. |
 
 Other keys:
 
