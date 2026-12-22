@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/justinthevoid/recipe/internal/models"
 )
@@ -123,7 +124,7 @@ func importCanonicalColorGrading(desc *Description, params *xmpParameters, stric
 }
 
 // validateCanonicalGradingAttributes checks one explicit RDF owner before
-// encoding/xml's local-name struct matching could combine different resources.
+// merging could combine different resources.
 // This deliberately narrow opt-in contract leaves default parsing unchanged.
 func validateCanonicalGradingAttributes(data []byte) error {
 	fields := map[string]bool{
@@ -136,6 +137,10 @@ func validateCanonicalGradingAttributes(data []byte) error {
 	ownerError := func() error {
 		return &ConversionError{Operation: "parse", Format: "xmp", Field: "rdf:Description",
 			Cause: fmt.Errorf("explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container")}
+	}
+	fieldError := func(name string) error {
+		return &ConversionError{Operation: "parse", Format: "xmp", Field: name,
+			Cause: fmt.Errorf("canonical grading attributes must be nonempty, unique and in the Camera Raw namespace")}
 	}
 	seen := make(map[string]bool)
 	var path []xml.Name
@@ -168,11 +173,24 @@ func validateCanonicalGradingAttributes(data []byte) error {
 						continue
 					}
 					if attr.Name.Space != nsCameraRaw || seen[attr.Name.Local] || attr.Value == "" {
-						return &ConversionError{Operation: "parse", Format: "xmp", Field: attr.Name.Local,
-							Cause: fmt.Errorf("canonical grading attributes must be nonempty, unique and in the Camera Raw namespace")}
+						return fieldError(attr.Name.Local)
 					}
 					seen[attr.Name.Local] = true
 				}
+			}
+			// The element form of a setting follows the same rules.
+			if len(path) == 3 && element.Name.Space == nsCameraRaw && fields[element.Name.Local] {
+				var value struct {
+					Text string `xml:",chardata"`
+				}
+				if err := decoder.DecodeElement(&value, &element); err != nil {
+					return &ConversionError{Operation: "parse", Format: "xmp", Field: "xml unmarshal", Cause: err}
+				}
+				if seen[element.Name.Local] || strings.TrimSpace(value.Text) == "" {
+					return fieldError(element.Name.Local)
+				}
+				seen[element.Name.Local] = true
+				continue
 			}
 			path = append(path, element.Name)
 		}

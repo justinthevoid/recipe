@@ -325,6 +325,18 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	params.rawData = make([]byte, len(data))
 	copy(params.rawData, data)
 
+	// Tagged records are read wherever they are. Other layouts, and tagged files
+	// too damaged to list every record, are read at fixed offsets.
+	tagged := readTaggedControls(data)
+	byTag := tagged != nil && tagged.complete
+	controls := data
+	if byTag {
+		var err error
+		if controls, err = projectControls(data, tagged.records); err != nil {
+			return nil, err
+		}
+	}
+
 	// Extract preset name (offset 20-60, null-terminated ASCII)
 	// Python reference: data[20:60].decode('ascii', errors='ignore').strip('\x00').strip()
 	if len(data) >= heuristicNameEnd {
@@ -333,6 +345,11 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 		// Reading past it picked up stray parameter bytes, such as a trailing space.
 		if bytes.Equal(data[20:24], []byte{0x00, 0x00, 0x00, 0x14}) {
 			nameBytes = data[24:44]
+		}
+		if byTag {
+			if record, found := tagged.records[nativeNameTag]; found {
+				nameBytes = data[record.start:record.end]
+			}
 		}
 		// Find null terminator
 		nameEnd := 0
@@ -423,16 +440,20 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 
 	// NEW: Exact offset-based extraction (Phase 2 enhancement)
 	// Try exact extraction first for all parameters with known offsets
-	extractBasicAdjustments(data, params)
-	extractEffects(data, params)
-	extractAdvancedAdjustments(data, params)
-	extractColorBlender(data, params)
-	extractColorGrading(data, params)
-	extractDescription(data, params)
+	extractBasicAdjustments(controls, params)
+	extractEffects(controls, params)
+	extractAdvancedAdjustments(controls, params)
+	extractColorBlender(controls, params)
+	extractColorGrading(controls, params)
+	if !byTag {
+		extractDescription(data, params)
+	} else if record, found := tagged.records[nativeDescriptionTag]; found && record.end-record.start <= 3*MaxDescriptionLength+2 {
+		params.description = nativeText(data[record.start:record.end])
+	}
 	compact := compact0310(data)
 	if compact {
 		params.name = nativeText(data[24:44])
-	} else {
+	} else if !byTag || !tagged.padded || tagged.has(nativeGammaTag) {
 		extractToneCurve(data, params)
 	}
 
@@ -444,8 +465,8 @@ func extractParameters(data []byte) (*np3Parameters, error) {
 	sanitizeColorGrading(params)
 
 	// If the most basic parameters are all zero or invalid, we likely have an older or variant format
-	// that needs heuristic estimation.
-	needsHeuristics := (params.sharpening == 0 && params.clarity == 0 && params.contrast == 0)
+	// that needs heuristic estimation. In a tagged file they are simply neutral.
+	needsHeuristics := tagged == nil && (params.sharpening == 0 && params.clarity == 0 && params.contrast == 0)
 
 	// ALWAYS extract hue from heuristic offsets (76-79) since it doesn't have a reliable exact offset
 	extractHeuristicHue(params, rawParams)

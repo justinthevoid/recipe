@@ -1,4 +1,4 @@
-use super::offsets::*;
+use super::{native_tagged::PREFIX, offsets::*, tagged_controls::TaggedControls};
 use crate::models::{
     ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint, UniversalRecipe,
 };
@@ -21,17 +21,31 @@ pub fn parse(data: &[u8]) -> Result<UniversalRecipe, String> {
     }
     let mut r = match super::native_tagged::Document::read(data)? {
         Some(doc) => doc.parameters()?,
-        None => extract(data, true),
+        None => match TaggedControls::read(data) {
+            Some(tagged) if tagged.complete => tagged.parameters(data)?,
+            // Too damaged to list every record, so read it at fixed offsets.
+            tagged => extract(data, tagged.is_none()),
+        },
     };
     r.format_specific_binary
         .insert("np3_raw".into(), data.to_vec());
     Ok(r)
 }
-pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
-    let compact = compact(data);
+
+pub(super) fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes.split(|&b| b == 0).next().unwrap_or_default()).into_owned()
+}
+
+/// Read the preset name, from its own record when the caller located one.
+pub(super) fn name(data: &[u8], slot: Option<&[u8]>) -> String {
+    if compact(data) {
+        return text(&data[24..44]);
+    }
     // Files with the length header keep the name in its own 20-byte slot.
     // Reading past it picked up stray parameter bytes, such as a trailing space.
-    let raw = if data[20..24] == [0, 0, 0, 0x14] {
+    let raw = if let Some(slot) = slot {
+        slot
+    } else if data[20..24] == [0, 0, 0, 0x14] {
         &data[24..44]
     } else {
         &data[20..60]
@@ -42,12 +56,18 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
         .position(|&b| b == 0)
         .filter(|&n| n != 0)
         .unwrap_or(raw.len());
-    let name: String = raw[..end]
+    raw[..end]
         .iter()
         .copied()
         .filter(|b| (32..=126).contains(b))
         .map(char::from)
-        .collect();
+        .collect()
+}
+
+/// Decode controls at their standard positions. Estimate them only for a
+/// layout without tagged records.
+pub(super) fn extract(data: &[u8], estimate: bool) -> UniversalRecipe {
+    let compact = compact(data);
     let signed = |i: usize| i32::from(data.get(i).copied().unwrap_or(128)) - 128;
     let pct = |i| percentage(signed(i));
     let scaled = |i| f64::from(signed(i)) / 4.;
@@ -63,7 +83,7 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
         }
     };
     let mut r = UniversalRecipe {
-        name,
+        name: name(data, None),
         source_format: "np3".into(),
         camera_profile_name: "Camera Flexible Color".into(),
         sharpness_radius: 1.,
@@ -98,7 +118,7 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
     let mid = scaled(MID_RANGE_SHARPENING);
     let mut contrast = signed(CONTRAST);
     let mut saturation = signed(SATURATION);
-    if legacy && !compact && sharp == 0. && clarity == 0. && contrast == 0 {
+    if estimate && !compact && sharp == 0. && clarity == 0. && contrast == 0 {
         // estimateParameters uses three overlapping heuristic windows.
         let pairs = data[150..data.len().min(500)]
             .as_chunks::<2>()
@@ -151,18 +171,14 @@ pub(super) fn extract(data: &[u8], legacy: bool) -> UniversalRecipe {
         }
     }
     r.description = description(data);
-    if compact {
-        r.name =
-            String::from_utf8_lossy(data[24..44].split(|&v| v == 0).next().unwrap_or_default())
-                .into_owned();
-    } else {
+    if !compact {
         extract_tone_curve(data, &mut r);
     }
     r
 }
 
 pub(super) fn compact(data: &[u8]) -> bool {
-    if data.len() < DESCRIPTION_LENGTH || !data.starts_with(b"NCP\0\0\0\x01\0\0\0\0\x040310") {
+    if data.len() < DESCRIPTION_LENGTH || !data.starts_with(PREFIX) {
         return false;
     }
     match u32::from_be_bytes(data[388..392].try_into().unwrap()) {
@@ -186,14 +202,13 @@ pub(super) fn description(data: &[u8]) -> String {
         .filter(|&n| n <= 770)
         && let Some(bytes) = data.get(DESCRIPTION_TEXT..DESCRIPTION_TEXT + len as usize)
     {
-        let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-        String::from_utf8_lossy(&bytes[..end]).into_owned()
+        text(bytes)
     } else {
         String::new()
     }
 }
 
-fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {
+pub(super) fn extract_tone_curve(data: &[u8], r: &mut UniversalRecipe) {
     let marker =
         (DESCRIPTION_LENGTH..(data.len() - 3).min(0x500)).find(|&i| &data[i..i + 3] == b"BI0");
     let start = marker.map_or(POINTS, |i| i + 12);

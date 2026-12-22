@@ -4,6 +4,7 @@
 package np3
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"unicode/utf8"
@@ -746,11 +747,26 @@ func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
 	// === Phase 2: Write all parameters to exact offsets ===
 	// Write exact offset data regardless of whether we have rawData, to ensure
 	// current parameter values are written to the correct locations
-	writeBasicAdjustments(data, params)
-	writeEffects(data, params)
-	writeAdvancedAdjustments(data, params)
-	writeColorBlender(data, params)
-	writeColorGrading(data, params)
+	controls := data
+	var before []byte
+	tagged := readTaggedControls(params.rawData)
+	if tagged != nil && tagged.complete {
+		var err error
+		if before, err = projectControls(data, tagged.records); err != nil {
+			return nil, err
+		}
+		controls = bytes.Clone(before)
+	}
+	writeBasicAdjustments(controls, params)
+	writeEffects(controls, params)
+	writeAdvancedAdjustments(controls, params)
+	writeColorBlender(controls, params)
+	writeColorGrading(controls, params)
+	if before != nil {
+		if err := tagged.storeControls(data, before, controls); err != nil {
+			return nil, err
+		}
+	}
 	if len(params.rawData) > 0 {
 		// Keep unknown legacy suffixes intact. Rebuild only a recognized
 		// compact comment when its text actually changed.

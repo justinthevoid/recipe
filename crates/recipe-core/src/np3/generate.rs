@@ -1,5 +1,6 @@
 use super::native_tagged::{DESCRIPTION, GAMMA};
 use super::offsets::*;
+use super::tagged_controls::TaggedControls;
 use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone, UniversalRecipe};
 use std::f64::consts::PI;
 
@@ -184,6 +185,16 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         write_chunks(&mut bytes, &r.name);
         bytes
     };
+    // Edit a tagged source at the standard positions, then store each record.
+    let tagged = raw
+        .and_then(|raw| TaggedControls::read(raw))
+        .filter(|tagged| tagged.complete);
+    let mut source = vec![];
+    let mut before = vec![];
+    if let Some(tagged) = &tagged {
+        before = tagged.project(&data)?;
+        source = std::mem::replace(&mut data, before.clone());
+    }
     data[SHARPENING] = scaled((f64::from(r.sharpness) / 12.5 - 3.).clamp(-3., 9.));
     data[CLARITY] = scaled((f64::from(r.clarity) / 20.).clamp(-5., 5.));
     data[MID_RANGE_SHARPENING] = scaled(r.mid_range_sharpening.clamp(-5., 5.));
@@ -221,6 +232,10 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     }
     if let Some(b) = data.get_mut(BALANCE) {
         *b = signed(cg.balance)
+    }
+    if let Some(tagged) = &tagged {
+        tagged.store(&mut source, &before, &data)?;
+        data = source;
     }
     if raw.is_some() {
         if !super::parse::compact(&data) || super::parse::description(&data) == r.description {

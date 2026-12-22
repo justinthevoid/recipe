@@ -1,0 +1,28 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:c="http://ns.adobe.com/camera-raw-settings/1.0/" xmlns:o="urn:other">
+  <rdf:Description c:Exposure2012="0.5" c:Contrast2012="5" o:Contrast2012="60" Shadows2012="70">
+   <c:Highlights2012>-20</c:Highlights2012>
+   <c:Texture> 12 </c:Texture>
+   <c:HueAdjustmentRed>-7</c:HueAdjustmentRed>
+   <c:Name>
+    <rdf:Alt>
+     <rdf:li xml:lang="x-default">Default name</rdf:li>
+     <rdf:li xml:lang="fr">Nom</rdf:li>
+    </rdf:Alt>
+   </c:Name>
+   <o:Saturation>80</o:Saturation>
+  </rdf:Description>
+  <rdf:Description c:Contrast2012="15" c:PostCropVignetteAmount="-10">
+   <c:Whites2012>9</c:Whites2012>
+   <c:SplitToningShadowHue>210</c:SplitToningShadowHue>
+   <c:SplitToningShadowSaturation>12</c:SplitToningShadowSaturation>
+   <c:ToneCurvePV2012>
+    <rdf:Seq>
+     <rdf:li>0, 8</rdf:li>
+     <rdf:li>128, 136</rdf:li>
+     <rdf:li>255, 250</rdf:li>
+    </rdf:Seq>
+   </c:ToneCurvePV2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>

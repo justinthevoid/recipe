@@ -24,6 +24,7 @@ package xmp
 import (
 	"encoding/xml"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -35,6 +36,7 @@ const (
 	nsAdobeMeta = "adobe:ns:meta/"
 	nsCameraRaw = "http://ns.adobe.com/camera-raw-settings/1.0/"
 	nsRDF       = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+	nsXML       = "http://www.w3.org/XML/1998/namespace"
 )
 
 // ConversionError wraps errors that occur during XMP conversion operations.
@@ -60,19 +62,8 @@ func (e *ConversionError) Unwrap() error {
 	return e.Cause
 }
 
-// XMPDocument represents the root structure of an XMP file
-type XMPDocument struct {
-	XMLName xml.Name `xml:"xmpmeta"`
-	RDF     RDF      `xml:"RDF"`
-}
-
-// RDF represents the RDF container element
-type RDF struct {
-	XMLName     xml.Name `xml:"RDF"`
-	Description Description
-}
-
-// Description contains all photo editing parameters as XML attributes
+// Description holds the photo editing parameters of a preset. See settings for
+// how they are read. The tags name each setting.
 type Description struct {
 	XMLName xml.Name `xml:"Description"`
 
@@ -304,7 +295,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	}
 
 	// Unmarshal XML into struct
-	var doc XMPDocument
+	var doc packet
 	if err := xml.Unmarshal(data, &doc); err != nil {
 		return nil, &ConversionError{
 			Operation: "parse",
@@ -315,7 +306,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	}
 
 	// Extract and convert parameters from strings to appropriate types
-	params, err := extractParameters(&doc.RDF.Description)
+	params, err := extractParameters(&doc.RDF.Settings.Description)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
 	}
@@ -325,7 +316,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		return nil, err // Already wrapped by validateParameters
 	}
 
-	if err := importCanonicalColorGrading(&doc.RDF.Description, params, options.CanonicalColorGrading); err != nil {
+	if err := importCanonicalColorGrading(&doc.RDF.Settings.Description, params, options.CanonicalColorGrading); err != nil {
 		return nil, err
 	}
 
@@ -886,6 +877,15 @@ func parseFloat64(s, fieldName string) (float64, error) {
 		return 0.0, nil
 	}
 	v, err := strconv.ParseFloat(s, 64)
+	// An overflowing number comes back as infinity with a range error.
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0.0, &ConversionError{
+			Operation: "parse",
+			Format:    "xmp",
+			Field:     fieldName,
+			Cause:     fmt.Errorf("invalid value %q: not a finite number", s),
+		}
+	}
 	if err != nil {
 		return 0.0, &ConversionError{
 			Operation: "parse",
@@ -1206,6 +1206,33 @@ func validateParameters(params *xmpParameters) error {
 			Format:    "xmp",
 			Field:     "SplitBalance",
 			Cause:     fmt.Errorf("value %d out of range (expected -100 to +100)", params.splitBalance),
+		}
+	}
+
+	// Validate Texture, Post-Crop Vignette and the midtone grading hue
+	midtoneHue := 0
+	if params.colorGrading != nil {
+		midtoneHue = params.colorGrading.Midtone.Hue
+	}
+	for _, field := range []struct {
+		name            string
+		value, min, max int
+		expected        string
+	}{
+		{"Texture", params.texture, -100, 100, "-100 to +100"},
+		{"PostCropVignetteAmount", params.vignetteAmount, -100, 100, "-100 to +100"},
+		{"PostCropVignetteMidpoint", params.vignetteMidpoint, 0, 100, "0 to 100"},
+		{"PostCropVignetteFeather", params.vignetteFeather, 0, 100, "0 to 100"},
+		{"PostCropVignetteRoundness", params.vignetteRoundness, -100, 100, "-100 to +100"},
+		{"ColorGradeMidtoneHue", midtoneHue, 0, 360, "0 to 360"},
+	} {
+		if field.value < field.min || field.value > field.max {
+			return &ConversionError{
+				Operation: "validate",
+				Format:    "xmp",
+				Field:     field.name,
+				Cause:     fmt.Errorf("value %d out of range (expected %s)", field.value, field.expected),
+			}
 		}
 	}
 

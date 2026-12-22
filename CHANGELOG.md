@@ -37,6 +37,11 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 ### Changed
 
 ### Fixed
+- NP3 files whose records are followed only by zeros no longer get guessed values. A neutral preset reads as neutral instead of gaining contrast and saturation, and older 1072-byte Recipe files no longer gain an all-black tone curve. Guessing remains for files without tagged records.
+- NP3 files without a tone curve are read and saved by record tag, so an unknown record no longer shifts the settings after it. A control record of the wrong size is an error, as it already was in files with a curve.
+- XMP settings can be elements as well as attributes, and can be spread over several `rdf:Description` blocks. The last value of a repeated setting wins, also for tone curves. Only names in the Camera Raw namespace count, whatever its prefix; settings without a prefix are ignored.
+- XMP names and descriptions in several languages use the `x-default` text.
+- XMP numbers that are not finite are rejected, as are out-of-range Texture, Post-Crop Vignette and midtone grading hue values.
 
 ### Removed
 - **Breaking**: Removed lrtemplate, DCP, costyle, and nksc format support. Recipe now focuses exclusively on NP3 ↔ XMP conversion.

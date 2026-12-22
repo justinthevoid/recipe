@@ -1,11 +1,11 @@
 //! Strict tagged NCP0310 documents. Graphical points and the sampled bank
 //! are independent and neither may be rewritten by a scalar edit.
-use super::offsets::*;
 use crate::models::{ToneCurvePoint, UniversalRecipe};
 use std::collections::BTreeMap;
 
 pub(super) const GAMMA: u32 = 2;
-const NAME: u32 = 0x200;
+pub(super) const NAME: u32 = 0x200;
+pub(super) const PREFIX: &[u8] = b"NCP\0\0\0\x01\0\0\0\0\x040310";
 pub(super) const DESCRIPTION: u32 = 0x10100;
 pub const GAMMA_KEY: &str = "np3_native_gamma257_be";
 
@@ -15,7 +15,7 @@ pub(super) struct Document<'a> {
 }
 impl<'a> Document<'a> {
     pub(super) fn read(data: &'a [u8]) -> Result<Option<Self>, String> {
-        if !data.starts_with(b"NCP\0\0\0\x01\0\0\0\0\x040310") || data.len() < 606 {
+        if !data.starts_with(PREFIX) || data.len() < 606 {
             return Ok(None);
         }
         let fail = |reason: &str| format!("parse NP3: native NCP0310: {reason}");
@@ -82,42 +82,12 @@ impl<'a> Document<'a> {
             .collect()
     }
     pub(super) fn parameters(&self) -> Result<UniversalRecipe, String> {
-        let mut projection = [128; 388];
-        for (tag, start, len) in [
-            (0x600, SHARPENING, 2),
-            (0x700, CLARITY, 2),
-            (0x800, GRAIN_AMOUNT, 2),
-            (0x1400, GRAIN_SIZE, 2),
-            (0x1600, MID_RANGE_SHARPENING, 2),
-            (0x1900, CONTRAST, 2),
-            (0x1a00, HIGHLIGHTS, 2),
-            (0x1b00, SHADOWS, 2),
-            (0x1c00, WHITE_LEVEL, 2),
-            (0x1d00, BLACK_LEVEL, 2),
-            (0x1e00, SATURATION, 2),
-            (0x1f00, RED_HUE, 28),
-            (0x2000, SHADOWS_HUE, 20),
-        ] {
-            if let Some(value) = self.records.get(&tag) {
-                if value.len() != len {
-                    return Err(format!(
-                        "parse NP3: native tag 0x{tag:x} has an unsupported value extent"
-                    ));
-                }
-                projection[start..start + len].copy_from_slice(value);
-            }
-        }
+        let projection = super::tagged_controls::project(|tag| self.records.get(&tag).copied())?;
         let mut r = super::parse::extract(&projection, false);
-        if !self.records.contains_key(&0x2000) {
-            r.color_grading = Some(Default::default())
-        }
         let text = |tag| {
             self.records
                 .get(&tag)
-                .map(|b| {
-                    String::from_utf8_lossy(b.split(|&v| v == 0).next().unwrap_or_default())
-                        .into_owned()
-                })
+                .map(|b| super::parse::text(b))
                 .unwrap_or_default()
         };
         r.name = text(NAME);

@@ -135,26 +135,9 @@ func nativeText(data []byte) string {
 // Unknown records can therefore move known fields without changing their values.
 func (doc *nativeDocument) parameters() (*np3Parameters, error) {
 	params := &np3Parameters{rawData: bytes.Clone(doc.source)}
-	projection := bytes.Repeat([]byte{0x80}, 388)
-	for _, field := range []struct {
-		tag    uint32
-		offset int
-		size   int
-	}{
-		{0x600, OffsetSharpening, 2}, {0x700, OffsetClarity, 2},
-		{0x800, OffsetGrainAmount, 2}, {0x1400, OffsetGrainSize, 2},
-		{0x1600, OffsetMidRangeSharpening, 2}, {0x1900, OffsetContrast, 2},
-		{0x1a00, OffsetHighlights, 2}, {0x1b00, OffsetShadows, 2},
-		{0x1c00, OffsetWhiteLevel, 2}, {0x1d00, OffsetBlackLevel, 2},
-		{0x1e00, OffsetSaturation, 2}, {0x1f00, OffsetRedHue, 28},
-		{0x2000, OffsetShadowsHue, 20},
-	} {
-		if record, found := doc.byTag[field.tag]; found {
-			if record.end-record.start != field.size {
-				return nil, fmt.Errorf("native tag 0x%x has an unsupported value extent", field.tag)
-			}
-			copy(projection[field.offset:field.offset+field.size], doc.source[record.start:record.end])
-		}
+	projection, err := projectControls(doc.source, doc.byTag)
+	if err != nil {
+		return nil, err
 	}
 	extractBasicAdjustments(projection, params)
 	extractEffects(projection, params)

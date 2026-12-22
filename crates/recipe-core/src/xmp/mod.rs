@@ -8,6 +8,20 @@ const META: &str = "adobe:ns:meta/";
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
 
+fn check_range(field: &str, n: i32, min: i32, max: i32) -> Result<(), String> {
+    if (min..=max).contains(&n) {
+        return Ok(());
+    }
+    let hi = if min < 0 {
+        format!("+{max}")
+    } else {
+        max.to_string()
+    };
+    Err(format!(
+        "validate xmp ({field}): value {n} out of range (expected {min} to {hi})"
+    ))
+}
+
 fn validate(r: &UniversalRecipe) -> Result<(), String> {
     if !(-5.0..=5.0).contains(&r.exposure) {
         return Err(format!(
@@ -15,19 +29,6 @@ fn validate(r: &UniversalRecipe) -> Result<(), String> {
             r.exposure
         ));
     }
-    let check = |field: &str, n: i32, min: i32, max: i32| {
-        if (min..=max).contains(&n) {
-            return Ok(());
-        }
-        let hi = if min < 0 {
-            format!("+{max}")
-        } else {
-            max.to_string()
-        };
-        Err(format!(
-            "validate xmp ({field}): value {n} out of range (expected {min} to {hi})"
-        ))
-    };
     for (field, n) in [
         ("Contrast", r.contrast),
         ("Highlights", r.highlights),
@@ -38,9 +39,9 @@ fn validate(r: &UniversalRecipe) -> Result<(), String> {
         ("Vibrance", r.vibrance),
         ("Clarity", r.clarity),
     ] {
-        check(field, n, -100, 100)?;
+        check_range(field, n, -100, 100)?;
     }
-    check("Sharpness", r.sharpness, 0, 150)?;
+    check_range("Sharpness", r.sharpness, 0, 150)?;
     for (name, c) in crate::models::COLORS.into_iter().zip(r.colors()) {
         for (key, n) in [
             ("Hue", c.hue),
@@ -48,7 +49,7 @@ fn validate(r: &UniversalRecipe) -> Result<(), String> {
             ("Luminance", c.luminance),
         ] {
             if !(-100..=100).contains(&n) {
-                check(&format!("{name} {key}"), n, -100, 100)?
+                check_range(&format!("{name} {key}"), n, -100, 100)?
             }
         }
     }
@@ -65,9 +66,9 @@ fn validate(r: &UniversalRecipe) -> Result<(), String> {
             100,
         ),
     ] {
-        check(field, n, 0, max)?;
+        check_range(field, n, 0, max)?;
     }
-    check("SplitBalance", r.split_balance, -100, 100)?;
+    check_range("SplitBalance", r.split_balance, -100, 100)?;
     let mut errors = vec![];
     if let Some(t) = r.temperature
         && !(2000..=50000).contains(&t)

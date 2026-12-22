@@ -1,22 +1,85 @@
-use super::{CRS, META, RDF, validate};
+use super::{CRS, META, RDF, check_range, validate};
 use crate::models::{
     COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
     UniversalRecipe,
 };
 use roxmltree::{Document, Node};
+use std::{borrow::Cow, collections::BTreeMap};
 
-fn child<'a, 'b>(node: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
-    node.children().find(|n| n.has_tag_name(name))
+fn children<'a, 'b>(node: Node<'a, 'b>, name: &str) -> impl Iterator<Item = Node<'a, 'b>> {
+    node.children().filter(move |n| n.has_tag_name(name))
 }
-fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> {
-    let Some(seq) = child(desc, name).and_then(|c| child(c, "Seq")) else {
+
+/// All text directly inside an element. A comment splits it into several nodes.
+fn text(node: Node<'_, '_>) -> String {
+    node.children()
+        .filter(Node::is_text)
+        .filter_map(|n| n.text())
+        .collect()
+}
+
+/// The x-default text of a language list. Without one, keep the last entry.
+fn preferred_text(alt: Node<'_, '_>) -> String {
+    let default = children(alt, "li")
+        .filter(|li| {
+            li.attribute(("http://www.w3.org/XML/1998/namespace", "lang"))
+                .is_some_and(|lang| lang.eq_ignore_ascii_case("x-default"))
+        })
+        .map(text)
+        .find(|text| !text.trim().is_empty());
+    default.unwrap_or_else(|| children(alt, "li").last().map(text).unwrap_or_default())
+}
+
+/// Camera Raw settings merged from every rdf:Description. RDF lets a setting be
+/// an attribute or an element, under any prefix bound to the Camera Raw
+/// namespace. The last value of a setting wins.
+#[derive(Default)]
+struct Settings<'a, 'b> {
+    values: BTreeMap<&'a str, Cow<'a, str>>,
+    curves: BTreeMap<&'a str, Node<'a, 'b>>,
+    texts: BTreeMap<&'a str, String>,
+}
+impl<'a, 'b: 'a> Settings<'a, 'b> {
+    fn add(&mut self, desc: Node<'a, 'b>) {
+        for a in desc.attributes().filter(|a| a.namespace() == Some(CRS)) {
+            self.values.insert(a.name(), a.value().into());
+        }
+        for n in desc.children() {
+            let tag = n.tag_name();
+            if tag.namespace() != Some(CRS) {
+                continue;
+            }
+            let name = tag.name();
+            if name.starts_with("ToneCurvePV2012") {
+                if let Some(seq) = children(n, "Seq").last() {
+                    self.curves.insert(name, seq);
+                }
+            } else if let Some(alt) = children(n, "Alt")
+                .last()
+                .filter(|_| matches!(name, "Name" | "Description"))
+            {
+                self.texts.insert(name, preferred_text(alt));
+            } else {
+                self.values.insert(name, text(n).trim().to_owned().into());
+            }
+        }
+    }
+    fn get(&self, key: &str) -> &str {
+        self.values.get(key).map_or("", |v| v)
+    }
+    fn text(&self, key: &str) -> &str {
+        self.texts.get(key).map_or("", |v| v)
+    }
+}
+
+fn curve(settings: &Settings<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> {
+    let Some(seq) = settings.curves.get(name) else {
         return Ok(vec![]);
     };
-    seq.children()
-        .filter(|n| n.has_tag_name("li"))
+    children(*seq, "li")
         .enumerate()
         .map(|(i,li)| {
-            let text=li.text().unwrap_or_default();
+            let text=text(li);
             let prefix=format!("parse xmp ({name}): ");
             let (x,y)=text.split_once(',').filter(|(_,y)|!y.contains(',')).ok_or_else(||format!("{prefix}invalid tone curve point format at index {i}: expected 'input, output', got '{text}'"))?;
             let parse=|s:&str,kind:&str|{
@@ -33,7 +96,24 @@ fn curve(desc: Node<'_, '_>, name: &str) -> Result<Vec<ToneCurvePoint>, String> 
         .collect()
 }
 
-/// Parse Lightroom CRS attributes and PV2012 sequences from an XMP packet.
+/// Explicit canonical grading accepts one nonempty value per setting, as an
+/// attribute or an element in the Camera Raw namespace.
+fn check_owner(desc: Node<'_, '_>, name: &str) -> Result<(), String> {
+    let attributes = desc.attributes().filter(|a| a.name() == name);
+    let mut valid = attributes
+        .map(|a| a.namespace() == Some(CRS) && !a.value().is_empty())
+        .chain(
+            desc.children()
+                .filter(|n| n.has_tag_name((CRS, name)))
+                .map(|n| !text(n).trim().is_empty()),
+        );
+    if valid.next().unwrap_or(true) && valid.next().is_none() {
+        return Ok(());
+    }
+    Err("invalid grading attribute".into())
+}
+
+/// Parse Lightroom CRS settings and PV2012 sequences from an XMP packet.
 pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
     parse_with_options(input, false)
 }
@@ -59,15 +139,14 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     if !root.has_tag_name("xmpmeta") {
         return Err("missing xmpmeta".into());
     }
-    let desc = child(root, "RDF")
-        .and_then(|rdf| child(rdf, "Description"))
-        .ok_or("missing rdf:Description")?;
-    // encoding/xml matches attributes by local name, including legacy unprefixed fields.
-    let attr = |key: &str| {
-        desc.attributes()
-            .find(|a| a.name() == key)
-            .map_or("", |a| a.value())
-    };
+    let mut desc = None;
+    let mut settings = Settings::default();
+    for block in children(root, "RDF").flat_map(|rdf| children(rdf, "Description")) {
+        settings.add(block);
+        desc = Some(block);
+    }
+    let desc = desc.ok_or("missing rdf:Description")?;
+    let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| {
         match value {
         "" => Ok(0),
@@ -75,39 +154,31 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     }
     };
     let int = |key: &str| integer(key, attr(key));
-    let float = |key: &str| {
-        match attr(key) {
+    let float = |key: &str| match attr(key) {
         "" => Ok(0.),
-        s => s.parse::<f64>().map_err(|_| format!("parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax")),
-    }
+        s => match s.parse::<f64>() {
+            Ok(n) if n.is_finite() => Ok(n),
+            Ok(_) => Err(format!(
+                "parse xmp ({key}): invalid value {s:?}: not a finite number"
+            )),
+            Err(_) => Err(format!(
+                "parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax"
+            )),
+        },
     };
-    let name = child(desc, "Name")
-        .and_then(|n| child(n, "Alt"))
-        .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
-        .and_then(|n| n.text())
-        .map(str::trim)
-        .filter(|n| !n.is_empty())
-        // Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
-        .map(str::to_owned)
+    // Lightroom nests the name in rdf:Alt; Recipe's generator writes an attribute.
+    let name = match settings.text("Name").trim() {
         // Tabs and line breaks fold to spaces, matching Go for literal and escaped forms.
-        .unwrap_or_else(|| {
-            desc.attribute((CRS, "Name"))
-                .unwrap_or("")
-                .replace(['\t', '\n', '\r'], " ")
-                .trim()
-                .to_owned()
-        });
+        "" => attr("Name")
+            .replace(['\t', '\n', '\r'], " ")
+            .trim()
+            .to_owned(),
+        name => name.to_owned(),
+    };
     let mut r = UniversalRecipe {
         source_format: "xmp".into(),
         name,
-        description: desc
-            .children()
-            .find(|n| n.has_tag_name((CRS, "Description")))
-            .and_then(|n| child(n, "Alt"))
-            .and_then(|alt| alt.children().rfind(|li| li.has_tag_name("li")))
-            .and_then(|n| n.text())
-            .unwrap_or_default()
-            .to_owned(),
+        description: settings.text("Description").to_owned(),
         exposure: float("Exposure2012")?,
         sharpness_radius: float("SharpenRadius")?,
         contrast: int("Contrast2012")?,
@@ -154,10 +225,10 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             blue_hue: int("BlueHue")?,
             blue_saturation: int("BlueSaturation")?,
         },
-        point_curve: curve(desc, "ToneCurvePV2012")?,
-        point_curve_red: curve(desc, "ToneCurvePV2012Red")?,
-        point_curve_green: curve(desc, "ToneCurvePV2012Green")?,
-        point_curve_blue: curve(desc, "ToneCurvePV2012Blue")?,
+        point_curve: curve(&settings, "ToneCurvePV2012")?,
+        point_curve_red: curve(&settings, "ToneCurvePV2012Red")?,
+        point_curve_green: curve(&settings, "ToneCurvePV2012Green")?,
+        point_curve_blue: curve(&settings, "ToneCurvePV2012Blue")?,
         ..Default::default()
     };
     int("ShadowTint")?;
@@ -244,14 +315,8 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
             ("SplitToningShadowHue", "ColorGradeShadowHue"),
             ("SplitToningShadowSaturation", "ColorGradeShadowSat"),
         ] {
-            for a in desc
-                .attributes()
-                .filter(|a| a.name() == field || a.name() == alias)
-            {
-                if a.namespace() != Some(CRS) || a.value().is_empty() {
-                    return Err("invalid grading attribute".into());
-                }
-            }
+            check_owner(desc, field)?;
+            check_owner(desc, alias)?;
             if attr(field).is_empty() {
                 return Err(format!(
                     "parse xmp ({field}): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
@@ -266,13 +331,20 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
                 }
             }
         }
-        if desc.attributes().any(|a| {
-            a.name() == "SplitToningBalance" && (a.namespace() != Some(CRS) || a.value().is_empty())
-        }) {
-            return Err("invalid grading attribute".into());
-        }
+        check_owner(desc, "SplitToningBalance")?;
     }
     validate(&r)?;
+    let midtone_hue = r.color_grading.map_or(0, |cg| cg.midtone.hue);
+    for (field, n, min, max) in [
+        ("Texture", r.texture, -100, 100),
+        ("PostCropVignetteAmount", r.vignette_amount, -100, 100),
+        ("PostCropVignetteMidpoint", r.vignette_midpoint, 0, 100),
+        ("PostCropVignetteFeather", r.vignette_feather, 0, 100),
+        ("PostCropVignetteRoundness", r.vignette_roundness, -100, 100),
+        ("ColorGradeMidtoneHue", midtone_hue, 0, 360),
+    ] {
+        check_range(field, n, min, max)?;
+    }
     if r.color_grading.is_some()
         || [
             "SplitToningHighlightHue",
