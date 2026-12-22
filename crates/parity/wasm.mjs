@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { buildWasm, descriptions, fixtures, input, temp, v5 } from "./common.mjs";
+import { buildWasm, descriptions, fixtures, input, temp, v5, root } from "./common.mjs";
 
 const pkg = join(temp, "pkg");
 const {go, runtime} = buildWasm(pkg);
@@ -40,7 +40,11 @@ async function call(api, key, args) {
   assert.equal(result instanceof Promise, key !== "getVersion", key);
   try {
     const value = await result;
-    if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
+    if (key === "convert" && args[5] === "v3") {
+      assert(value.bytes instanceof Uint8Array);
+      assert(value.card.name);
+      assert.match(value.warnings[0], /Experimental recipe card/);
+    } else if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
     else assert.equal(typeof value, "string");
     return { value, warnings: [...warnings] };
   } catch (error) {
@@ -69,6 +73,46 @@ async function compare(path, key, ...args) {
     process.exitCode = 1;
   }
   return a.value;
+}
+
+if (!process.argv.includes("--v5-only")) {
+  const dir = join(root, "internal/reverse/testdata");
+  const reverseSample = readFileSync(join(dir, "sample-03.xmp"));
+  const mini = readFileSync(join(dir, "mini.bin"));
+  const full = readFileSync(join(root, "models/reverse-v3.bin"));
+  const args = [reverseSample, "", "np3", false, false, "v3"];
+  for (const params of [undefined, {}, mini.subarray(0, -1)]) {
+    await compare("v3 refusal", "convert", ...args, params);
+  }
+  for (const [params, file] of [[mini, "mini.json"], [full, "exported.json"]]) {
+    const expected = JSON.parse(readFileSync(join(dir, file)))[3];
+    const out = await compare("v3", "convert", ...args, params);
+    assert.deepEqual(out.card, expected.card);
+    assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
+  }
+  // Node has no browser Worker global. Run the actual module worker and
+  // check that partitioning the fit leaves the NP3 and card unchanged.
+  const { BrowserWorker } = await import("./reverse-workers.mjs");
+  const prior = globalThis.Worker;
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    globalThis.Worker = BrowserWorker;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: 4 } });
+    const expected = JSON.parse(readFileSync(join(dir, "exported.json")))[3];
+    const out = await candidate.convert(...args, full);
+    assert(BrowserWorker.count > 1);
+    assert.deepEqual(out.card, expected.card);
+    assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
+  } finally {
+    if (navigator) Object.defineProperty(globalThis, "navigator", navigator);
+    else delete globalThis.navigator;
+    if (prior === undefined) delete globalThis.Worker;
+    else globalThis.Worker = prior;
+  }
+  if (process.argv.includes("--reverse-only")) {
+    log(Object.fromEntries(stats));
+    process.exit(process.exitCode || 0);
+  }
 }
 
 for (const key of methods) await compare("arity", key);
@@ -169,7 +213,7 @@ for (const size of [1,66]) await compare("invalid", "generateLUT", "{}", size);
 log(Object.fromEntries(stats));
 const gzip = file => gzipSync(readFileSync(file), {level:9}).length;
 const size = (wasm, ...js) => ({ wasm: gzip(wasm), total: gzip(wasm) + js.reduce((n,f)=>n+gzip(f),0) });
-log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs")) });
+log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs"), join(pkg,"reverse-worker.mjs")) });
 if (!process.exitCode) {
   const warm = [];
   for (const args of forward) {
