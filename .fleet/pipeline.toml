@@ -89,7 +89,15 @@ timeout = "30m"
 on = ["push:main", "pull_request"]
 cpus = 4
 memory_gib = 2
-cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/cache/rust-core"]
+env = { CARGO_TARGET_DIR = "/cache/rust-core", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+
+[[job.step]]
+name = "Trim the build cache"
+run = '''
+# Compiled dependencies are kept between runs. Recipe's own crates always rebuild, so old copies pile up.
+if [ -d "$CARGO_TARGET_DIR" ] && [ "$(du -sm "$CARGO_TARGET_DIR" | cut -f1)" -gt 6144 ]; then find "$CARGO_TARGET_DIR" -mindepth 1 -delete; fi
+'''
 
 [[job.step]]
 name = "Add the WebAssembly target"
@@ -133,9 +141,18 @@ runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
 on = ["push:main", "pull_request"]
+paths = ["crates/**", "internal/**", "cmd/**", "models/**", "testdata/**", "go.mod", "go.sum", ".fleet/**"]
 cpus = 4
 memory_gib = 2
-cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/cache/rust-cards"]
+env = { CARGO_TARGET_DIR = "/cache/rust-cards", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+
+[[job.step]]
+name = "Trim the build cache"
+run = '''
+# Compiled dependencies are kept between runs. Recipe's own crates always rebuild, so old copies pile up.
+if [ -d "$CARGO_TARGET_DIR" ] && [ "$(du -sm "$CARGO_TARGET_DIR" | cut -f1)" -gt 6144 ]; then find "$CARGO_TARGET_DIR" -mindepth 1 -delete; fi
+'''
 
 [[job.step]]
 name = "Check synthetic recipe cards against Go goldens"
@@ -148,9 +165,18 @@ runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
 on = ["push:main", "pull_request"]
+paths = ["crates/**", "internal/**", "cmd/**", "models/**", "testdata/**", "go.mod", "go.sum", ".fleet/**"]
 cpus = 4
 memory_gib = 2
-cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/cache/rust-wasm"]
+env = { CARGO_TARGET_DIR = "/cache/rust-wasm", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+
+[[job.step]]
+name = "Trim the build cache"
+run = '''
+# Compiled dependencies are kept between runs. Recipe's own crates always rebuild, so old copies pile up.
+if [ -d "$CARGO_TARGET_DIR" ] && [ "$(du -sm "$CARGO_TARGET_DIR" | cut -f1)" -gt 6144 ]; then find "$CARGO_TARGET_DIR" -mindepth 1 -delete; fi
+'''
 
 [[job.step]]
 name = "Add the WebAssembly target"
@@ -167,9 +193,18 @@ runner = "linux"
 containerfile = ".fleet/rust-core.Containerfile"
 timeout = "30m"
 on = ["push:main", "pull_request"]
+paths = ["crates/**", "internal/**", "cmd/**", "models/**", "testdata/**", "go.mod", "go.sum", ".fleet/**"]
 cpus = 4
 memory_gib = 2
-cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git"]
+cache = ["/go/pkg/mod", "/root/.cache/go-build", "/usr/local/cargo/registry", "/usr/local/cargo/git", "/cache/rust-cli"]
+env = { CARGO_TARGET_DIR = "/cache/rust-cli", CARGO_INCREMENTAL = "0", CARGO_PROFILE_DEV_DEBUG = "0" }
+
+[[job.step]]
+name = "Trim the build cache"
+run = '''
+# Compiled dependencies are kept between runs. Recipe's own crates always rebuild, so old copies pile up.
+if [ -d "$CARGO_TARGET_DIR" ] && [ "$(du -sm "$CARGO_TARGET_DIR" | cut -f1)" -gt 6144 ]; then find "$CARGO_TARGET_DIR" -mindepth 1 -delete; fi
+'''
 
 [[job.step]]
 name = "Compare the Go and Rust CLIs"

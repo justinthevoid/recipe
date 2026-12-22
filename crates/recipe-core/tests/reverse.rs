@@ -3,46 +3,27 @@
 use recipe_core::reverse::Model;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    path::Path,
-    sync::{
-        Mutex,
-        atomic::{AtomicUsize, Ordering},
-    },
-};
+use std::{fs, path::Path};
 
 fn run(file: &str, expected: &str, all: bool) {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../internal/reverse/testdata");
     let model = Model::load(&fs::read(dir.join(file)).unwrap()).unwrap();
     let rows: Vec<Value> = serde_json::from_slice(&fs::read(dir.join(expected)).unwrap()).unwrap();
     assert_eq!(rows.len(), 30);
-    let next = AtomicUsize::new(0);
-    let mismatches = Mutex::new(Vec::new());
-    let check = || {
-        loop {
-            let i = next.fetch_add(1, Ordering::Relaxed);
-            let Some(r) = rows.get(i) else { break };
-            if !all && i != 3 {
-                continue;
-            }
-            let path = format!("sample-{i:02}.xmp");
-            assert_eq!(r["path"], path);
-            let data = fs::read(dir.join(&path)).unwrap();
-            let (bytes, card) = model.convert(&data).unwrap();
-            if json!(card) != r["card"] || format!("{:x}", Sha256::digest(&bytes)) != r["sha256"] {
-                eprintln!("Mismatch {path}");
-                mismatches.lock().unwrap().push(path)
-            }
+    let mut mismatches = Vec::new();
+    for (i, r) in rows.iter().enumerate() {
+        if !all && i != 3 {
+            continue;
         }
-    };
-    // The solver leaves cores idle between its own batches, so check files side by side.
-    std::thread::scope(|scope| {
-        for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
-            scope.spawn(check);
+        let path = format!("sample-{i:02}.xmp");
+        assert_eq!(r["path"], path);
+        let data = fs::read(dir.join(&path)).unwrap();
+        let (bytes, card) = model.convert(&data).unwrap();
+        if json!(card) != r["card"] || format!("{:x}", Sha256::digest(&bytes)) != r["sha256"] {
+            eprintln!("Mismatch {path}");
+            mismatches.push(path)
         }
-    });
-    let mismatches = mismatches.into_inner().unwrap();
+    }
     assert!(mismatches.is_empty(), "{mismatches:?}");
 }
 #[test]
