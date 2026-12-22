@@ -2,7 +2,7 @@
 //! Bounded positive powers for the cube axes follow Go math/pow.go
 //! and the amd64 log and FMA exponential evaluation order. One ulp can
 //! select a different blender at the inclusive 45-degree hue boundary.
-// Copyright 2009, 2010, 2011 The Go Authors. See GO-LICENSE.
+// Copyright 2009, 2010, 2011, 2018 The Go Authors. See GO-LICENSE.
 // Logarithm constants and algorithm
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
 // Developed at SunPro, a Sun Microsystems, Inc. business.
