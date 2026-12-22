@@ -8,7 +8,8 @@ recipe convert input.xmp --to np3 --engine v3 --model parameters.bin -o look.np3
 ```
 
 The JSON result adds `card` with `name` (also in the NP3), `white_balance`,
-optional `kelvin`, signed integer `ev_thirds` and `active_d_lighting`. Without `--json` the CLI displays fractions of a stop.
+optional `kelvin`, signed integer `ev_thirds` and `active_d_lighting`.
+Without `--json` the CLI displays fractions of a stop.
 Add the compensation to the exposure you would normally use. "As shot"
 leaves that setting alone. A camera exposure change can affect clipping
 and noise. Camera acceptance and the G–M scale still need physical checks.
@@ -157,5 +158,22 @@ transform and camera fields. The Go solver uses float64 and the reference
 uses float32 GPU kernels during fitting. Small numerical changes can alter
 the accepted integer steps. The current implementation misses that strict
 check on six cases, including one card that differs by one third EV.
+Across all 72,000 patches in the 20 reference charts, the mean, p95 and
+p99 differences between fitted outputs are 0.07493, 0.40854 and 0.67523
+ΔE00. The worst case by mean has a mean of 0.44025 and p95 of 0.89869.
 These checks measure numerical agreement only. Camera, native-render and
 held-out photographic evaluation remain separate.
+
+## Model size
+
+The uncompressed external model is 18,053,352 bytes. Keeping the chart
+coordinates at binary64 and rounding the other parameters to binary32
+would take 9,221,112 bytes. Binary16 would take 4,804,992 bytes. Those
+are layout estimates, with unchanged metadata and no compression. Over
+the 72,000 target patches the simulated binary32 conversion gives mean,
+p95 and p99 errors of 0.0000053, 0.0000161 and 0.0000238 ΔE00. Binary16
+gives 0.04244, 0.12652 and 0.19229. Even small changes can move the
+integer solver. In a local full-fit experiment, the binary32 simulation
+matched 19 of 20 reference settings and binary16 matched 16 of 20.
+Keep the current model separate from the WASM bundle while evaluating
+the size and runtime trade-offs.
