@@ -641,6 +641,47 @@
     },
     {
       "input": {
+        "path": "cmd/goldengen/testdata/large-numbers.xmp",
+        "sha256": "c0efdc05f8e9c125307a0299db529ee94ec2628eec706adf1e264dc9d0f66e40"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/large-numbers.xmp.json",
+        "sha256": "d67e43c3e2865e94e6cf03757df0e75546568fc34df10ea5d231990fca96c603"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/large-numbers.xmp.roundtrip.xmp",
+        "sha256": "e89da113e42f79d3cce68e43c4d3a105c8c0269b93325447459a63f18553bbd5"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/large-numbers.xmp.converted.np3",
+        "sha256": "465405e6220d73e5623dfed52fee1c9702d7abb69fe330dd806f2cf35fe7ad7e"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (SplitToningHighlightHue): explicit canonical grading import requires all four highlight/shadow hue and saturation attributes"
+        },
+        "enhanced": {
+          "sha256": "78447c30d415d892c685c3fe678e861c331e96d6b121394ed09370bbd135ae04"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/variants/b93db9c4ba156dc47d05cb320b597221e8ac1a935b5d8a17f0a22bcf5b061b0d.np3",
+            "sha256": "b93db9c4ba156dc47d05cb320b597221e8ac1a935b5d8a17f0a22bcf5b061b0d"
+          }
+        },
+        "lut": {
+          "sha256": "8ba5dde42c1e9e2b339c79345178d18ec2b58c46e2cb5df53ad2497f9b604fbd"
+        },
+        "preview": {
+          "sha256": "56e1b2dc23968b8c5610565dd3fd51c9634653250e9376c7061746fbb19bbb53"
+        },
+        "profile": {
+          "sha256": "165707dbaefc1186afb9fa87a78e892f849a7ecb860a1a3440ddc91f2751ba22"
+        }
+      }
+    },
+    {
+      "input": {
         "path": "cmd/goldengen/testdata/legacy-recipe.xmp",
         "sha256": "1e150f61859d7970de955e019b93b98606b1b55b2ec381a724d3b7d553b58dce"
       },
@@ -1150,6 +1191,47 @@
     },
     {
       "input": {
+        "path": "cmd/goldengen/testdata/qualified-values.xmp",
+        "sha256": "cf1ae7741595cef051f5ab8b152c124db121fdacf2e8a2178dd1c9cbfa93b5fb"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/qualified-values.xmp.json",
+        "sha256": "4b02f448869401008e0860b6bd0a5078d3da1d5dfbf2ad30130f3a863eddc66b"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/qualified-values.xmp.roundtrip.xmp",
+        "sha256": "12d5b1dd6850bac0e9b9787e0becac07807674952365968e86c437b7311a40c6"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/qualified-values.xmp.converted.np3",
+        "sha256": "47836e29f199afd098a664a8140663be68eefd38b6c9df5b58fceba7e62f10da"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container"
+        },
+        "enhanced": {
+          "sha256": "c5e7bd7a129973f491e32937e6c202c8f97095b1e3bbe2d8223f877b7ed25b1d"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/cmd/goldengen/testdata/qualified-values.xmp.converted.np3",
+            "sha256": "47836e29f199afd098a664a8140663be68eefd38b6c9df5b58fceba7e62f10da"
+          }
+        },
+        "lut": {
+          "sha256": "a501177a2e3e8044dfb5196345d4c2a389ca485e8ccda4d0262c1a4db6304e63"
+        },
+        "preview": {
+          "sha256": "e539da59172ce90d8ffb95f6f7749abcc2d28bcfb94b3ff48b112702a626c1ce"
+        },
+        "profile": {
+          "sha256": "360cd7450e7db8dd4507151cfa5cd0474244738b934b79fcf5391acfa8ed0633"
+        }
+      }
+    },
+    {
+      "input": {
         "path": "cmd/goldengen/testdata/rdf-containers.xmp",
         "sha256": "6f79a5e6f9c8398b22bc18c0a38c6de329ca5174df5f081d40fd73b410054b86"
       },
@@ -1186,6 +1268,47 @@
         },
         "profile": {
           "sha256": "2674fea88dc35cae8123edc978b3cfd35cc0c286fda5f5c7a2baad7e21e28419"
+        }
+      }
+    },
+    {
+      "input": {
+        "path": "cmd/goldengen/testdata/referenced-look.xmp",
+        "sha256": "adabd59708336b576d6704f6ba8f78a6a31e18181a41bb0e115d3167aa899b9f"
+      },
+      "model": {
+        "path": "testdata/golden/cmd/goldengen/testdata/referenced-look.xmp.json",
+        "sha256": "ae5a0934414af28cb7a4fcdb6ed383a18d4684171f703aab34a80eb60d8acdfe"
+      },
+      "roundtrip": {
+        "path": "testdata/golden/cmd/goldengen/testdata/referenced-look.xmp.roundtrip.xmp",
+        "sha256": "fe0ace07d74e9a9ec75fa0ab3bf65d59468c2d84a7106a8345c7092c919ce6b9"
+      },
+      "converted": {
+        "path": "testdata/golden/cmd/goldengen/testdata/referenced-look.xmp.converted.np3",
+        "sha256": "3ac68ed8f49890c21342541996d74e96162b6f22fb9e150839db5537865a26a0"
+      },
+      "variants": {
+        "canonical-import": {
+          "error": "parse xmp: parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container"
+        },
+        "enhanced": {
+          "sha256": "3b0379c38bf54bbcbf85b0d726771f13cae3d3e08eece40f7749680cf0f786fb"
+        },
+        "flatten": {
+          "output": {
+            "path": "testdata/golden/cmd/goldengen/testdata/referenced-look.xmp.converted.np3",
+            "sha256": "3ac68ed8f49890c21342541996d74e96162b6f22fb9e150839db5537865a26a0"
+          }
+        },
+        "lut": {
+          "sha256": "904d4a7c0a03ee67138d6022f0d18a60b59b2a928d2708fbf575e70b3145403d"
+        },
+        "preview": {
+          "sha256": "cc681ec1fbb91c2688cbcefcb7738a6b0ca5f51cf7252ddbe0dc980b27cf73ba"
+        },
+        "profile": {
+          "sha256": "c6dd05c43204235ac612c01fcfbac2aa0c624963c2323f634417afd94f612e02"
         }
       }
     },

@@ -286,6 +286,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 
 	// Unmarshal XML into struct
 	var doc packet
+	doc.RDF.Settings.source = data
 	if err := xml.Unmarshal(data, &doc); err != nil {
 		return nil, &ConversionError{
 			Operation: "parse",

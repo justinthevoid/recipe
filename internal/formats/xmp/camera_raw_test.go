@@ -1,6 +1,8 @@
 package xmp
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -209,5 +211,112 @@ func TestCanonicalGradingChecksRangesFirst(t *testing.T) {
 	want := "validate xmp (Contrast): value 101 out of range (expected -100 to +100)"
 	if _, err := ParseWithOptions(body, ParseOptions{CanonicalColorGrading: true}); err == nil || err.Error() != want {
 		t.Errorf("%v, want %s", err, want)
+	}
+}
+
+// Settings inside a look can be written as a block of their own.
+func TestReferencedSettingsBelongToTheirOwner(t *testing.T) {
+	inner := func(attrs string) string {
+		return description(attrs+` crs:Shadows2012="70"`, "<crs:Contrast2012>80</crs:Contrast2012>")
+	}
+	own := func(look string) string { return description(`rdf:about="" crs:Contrast2012="15"`, look) }
+	for body, want := range map[string]int{
+		own(`<crs:Look rdf:nodeID="p"/>`) + inner(`rdf:nodeID="p"`):                                   15,
+		inner(`rdf:nodeID="p"`) + own(`<crs:Look rdf:nodeID="p"/>`):                                   15,
+		own(`<crs:Look rdf:resource="urn:p"/>`) + inner(`rdf:about="urn:p"`):                          15,
+		own(`<crs:Look rdf:resource="#p"/>`) + inner(`rdf:ID="p"`):                                    15,
+		own(`<crs:Look><rdf:Description rdf:about="urn:p"/></crs:Look>`) + inner(`rdf:about="urn:p"`): 15,
+		own("") + inner(`rdf:about="urn:p"`):                                                          80,
+		own("") + inner(`rdf:ID="p"`):                                                                 80,
+		own("") + inner(`rdf:about=""`):                                                               80,
+	} {
+		r := mustParse(t, body)
+		if shadows := map[int]int{15: 0, 80: 70}[want]; r.Contrast != want || r.Shadows != shadows {
+			t.Errorf("%s: contrast %d, shadows %d, want contrast %d", body, r.Contrast, r.Shadows, want)
+		}
+	}
+}
+
+// RDF moves a value with notes into rdf:value.
+func TestQualifiedValuesAreRead(t *testing.T) {
+	contrast := func(attrs, children string) string {
+		return description("", "<crs:Contrast2012 "+attrs+">"+children+"</crs:Contrast2012>")
+	}
+	for body, want := range map[string]int{
+		contrast("", "<rdf:Description><rdf:value>25</rdf:value><o:note>x</o:note></rdf:Description>"):                    25,
+		contrast("", `<rdf:Description rdf:value="25" o:note="x"/>`):                                                      25,
+		contrast(`rdf:parseType="Resource"`, "<rdf:value> 25 </rdf:value><o:note>x</o:note>"):                             25,
+		contrast(`rdf:value="25" o:note="x"`, ""):                                                                         25,
+		contrast(`rdf:parseType="Resource"`, `<rdf:value rdf:parseType="Resource"><rdf:value>25</rdf:value></rdf:value>`): 25,
+		contrast(`rdf:parseType="Resource"`, "<rdf:value>25</rdf:value><rdf:value>26</rdf:value>"):                        0,
+		contrast("", "<rdf:value>25</rdf:value>"):                                                                         0,
+		contrast(`rdf:parseType="Literal"`, "<rdf:Description><rdf:value>25</rdf:value></rdf:Description>"):               0,
+	} {
+		if r := mustParse(t, body); r.Contrast != want {
+			t.Errorf("%s: contrast %d, want %d", body, r.Contrast, want)
+		}
+	}
+	r := mustParse(t, description("", `<crs:Name rdf:parseType="Resource"><rdf:value><rdf:Alt><rdf:li xml:lang="x-default" rdf:parseType="Resource"><rdf:value>Mine</rdf:value></rdf:li></rdf:Alt></rdf:value></crs:Name>
+<crs:ToneCurvePV2012><rdf:Description><rdf:value><rdf:Seq><rdf:li>0, 9</rdf:li><rdf:li rdf:value="255, 255"/></rdf:Seq></rdf:value></rdf:Description></crs:ToneCurvePV2012>`))
+	if r.Name != "Mine" || len(r.PointCurve) != 2 || r.PointCurve[0].Output != 9 {
+		t.Errorf("name %q, curve %v", r.Name, r.PointCurve)
+	}
+}
+
+func TestWholeNumberLimits(t *testing.T) {
+	const most, least = 1<<63 - 1, -1 << 63
+	for _, value := range []int{1 << 31, -1<<31 - 1, most, least} {
+		number := strconv.Itoa(value)
+		attrs, elements := "", ""
+		for _, name := range []string{"Texture", "Dehaze", "PostCropVignetteAmount", "SharpenDetail", "IncrementalTemperature", "RedHue", "ParametricDarks", "ColorGradeMidtoneLum"} {
+			attrs += " crs:" + name + `="` + number + `"`
+			elements += "<crs:" + name + ">" + number + "</crs:" + name + ">"
+		}
+		for _, body := range []string{description(attrs, ""), description("", elements)} {
+			r := mustParse(t, body)
+			for _, got := range []int{r.Texture, r.Dehaze, r.VignetteAmount, r.SharpnessDetail, r.IncrementalTemperature, r.CameraProfile.RedHue, r.ToneCurveDarks, r.ColorGrading.Midtone.Brightness} {
+				if got != value {
+					t.Errorf("%d reads %d", value, got)
+				}
+			}
+		}
+		want := "validate xmp (Contrast): value " + number + " out of range (expected -100 to +100)"
+		if _, err := Parse(document(description("", "<crs:Contrast2012>"+number+"</crs:Contrast2012>"))); err == nil || err.Error() != want {
+			t.Errorf("%v, want %s", err, want)
+		}
+	}
+	for value, reason := range map[string]string{"9223372036854775808": "value out of range", "-9223372036854775809": "value out of range", "1.5": "invalid syntax", "1_0": "invalid syntax"} {
+		want := `parse xmp (Texture): invalid value "` + value + `": strconv.Atoi: parsing "` + value + `": ` + reason
+		if _, err := Parse(document(description("", "<crs:Texture>"+value+"</crs:Texture>"))); err == nil || err.Error() != want {
+			t.Errorf("%v, want %s", err, want)
+		}
+	}
+}
+
+func TestCanonicalGradingErrors(t *testing.T) {
+	const good = `<crs:SplitToningHighlightHue>200</crs:SplitToningHighlightHue><crs:SplitToningHighlightSaturation>4</crs:SplitToningHighlightSaturation><crs:SplitToningShadowHue>195</crs:SplitToningShadowHue><crs:SplitToningShadowSaturation>12</crs:SplitToningShadowSaturation>`
+	owner := "parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container"
+	field := func(name string) string {
+		return "parse xmp (" + name + "): canonical grading attributes must be nonempty, unique and in the Camera Raw namespace"
+	}
+	for _, c := range []struct{ body, want string }{
+		{description("", good), ""},
+		{description("", strings.Replace(good, "200", "20<rdf:Description/>", 1)), owner},
+		{description("", strings.Replace(good, "200", "20<o:a><o:Description/></o:a>", 1)), owner},
+		{description("", strings.Replace(good, "200", "20<o:a/>", 1)), field("SplitToningHighlightHue")},
+		{description("", strings.Replace(good, "200", "<rdf:value>20</rdf:value>", 1)), field("SplitToningHighlightHue")},
+		{description(`crs:SplitToningHighlightHue="200"`, good), field("SplitToningHighlightHue")},
+		{description("", "<crs:SplitToningBalance/><crs:SplitToningHighlightHue/>"), field("SplitToningBalance")},
+		{description("", "<crs:SplitToningShadowHue/><crs:SplitToningHighlightHue/>"), field("SplitToningShadowHue")},
+		{description(`o:ColorGradeShadowSat="1" crs:SplitToningHighlightHue=""`, ""), field("ColorGradeShadowSat")},
+		{description(`crs:SplitToningHighlightHue=""`, "<o:Description/>"), owner},
+		{description(`crs:SplitToningHighlightHue=""`, "") + description("", ""), owner},
+		{"", owner},
+		{"<o:a>" + description("", good) + "</o:a>", owner},
+	} {
+		_, err := ParseWithOptions(document(c.body), ParseOptions{CanonicalColorGrading: true})
+		if got := fmt.Sprint(err); err == nil && c.want != "" || err != nil && got != c.want {
+			t.Errorf("%s:\ngot  %v\nwant %s", c.body, err, c.want)
+		}
 	}
 }

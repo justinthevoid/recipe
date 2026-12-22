@@ -95,7 +95,12 @@ func GenerateWithWarnings(recipe *models.UniversalRecipe) ([]byte, *models.Conve
 	// Truncate name to 19 bytes (NP3 name field limit); rune-boundary-safe
 	name := truncateToBytes(recipe.Name, 19)
 
-	data, err := encodeBinary(params, name)
+	var data []byte
+	if len(params.rawData) > 0 {
+		data, err = editSource(recipe, params)
+	} else {
+		data, err = encodeBinary(params, name)
+	}
 	if err != nil {
 		return nil, result, fmt.Errorf("generate NP3: %w", err)
 	}
@@ -436,15 +441,17 @@ func convertToNP3Parameters(recipe *models.UniversalRecipe) (*np3Parameters, err
 
 	// Map Color Grading if present
 	// Adobe grading imports retain hue/luminance even at zero chroma.
-	// Unmarked recipes keep the legacy non-zero-chroma/fallback policy.
+	// So do edits of a stored preset, whose wheels must read back as they are.
+	// Other recipes keep the legacy non-zero-chroma/fallback policy.
 	if recipe.ColorGrading != nil {
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Highlights.Chroma != 0 {
+		keepAll := recipe.XMPCanonicalColorGrading || len(recipe.FormatSpecificBinary["np3_raw"]) != 0
+		if keepAll || recipe.ColorGrading.Highlights.Chroma != 0 {
 			params.highlightsZone = recipe.ColorGrading.Highlights
 		}
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Midtone.Chroma != 0 {
+		if keepAll || recipe.ColorGrading.Midtone.Chroma != 0 {
 			params.midtoneZone = recipe.ColorGrading.Midtone
 		}
-		if recipe.XMPCanonicalColorGrading || recipe.ColorGrading.Shadows.Chroma != 0 {
+		if keepAll || recipe.ColorGrading.Shadows.Chroma != 0 {
 			params.shadowsZone = recipe.ColorGrading.Shadows
 		}
 		params.blending = recipe.ColorGrading.Blending
@@ -664,9 +671,6 @@ func writeChunks(data []byte, params *np3Parameters) {
 
 // encodeBinary writes the fixed controls followed by optional tagged records.
 func encodeBinary(params *np3Parameters, presetName string) ([]byte, error) {
-	if len(params.rawData) > 0 {
-		return editSource(params)
-	}
 	data := make([]byte, controlsEnd)
 
 	// Write magic bytes "NCP" at offset 0-2
@@ -1051,7 +1055,7 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 		wbVectors = append(wbVectors, colorVector{40, float64(temp) * 0.5})
 	} else if temp < 0 {
 		// Cool (Blue) - 220°
-		wbVectors = append(wbVectors, colorVector{220, float64(-temp) * 0.5})
+		wbVectors = append(wbVectors, colorVector{220, -float64(temp) * 0.5})
 	}
 
 	// Tint
@@ -1060,7 +1064,7 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 		wbVectors = append(wbVectors, colorVector{300, float64(tint) * 0.5})
 	} else if tint < 0 {
 		// Green - 120°
-		wbVectors = append(wbVectors, colorVector{120, float64(-tint) * 0.5})
+		wbVectors = append(wbVectors, colorVector{120, -float64(tint) * 0.5})
 	}
 
 	// Apply vectors to all 3 zones

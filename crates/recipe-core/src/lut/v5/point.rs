@@ -25,7 +25,7 @@ struct Sector {
 impl Sector {
     fn ring(z: f64) -> Self {
         let n = z.floor();
-        let i = (n as i32 & 31) as usize;
+        let i = (n as i64 & 31) as usize;
         Self {
             i,
             j: (i + 1) & 31,

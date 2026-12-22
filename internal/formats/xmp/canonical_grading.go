@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/justinthevoid/recipe/internal/models"
@@ -143,6 +144,14 @@ func validateCanonicalGradingAttributes(data []byte) error {
 			Cause: fmt.Errorf("canonical grading attributes must be nonempty, unique and in the Camera Raw namespace")}
 	}
 	seen := make(map[string]bool)
+	// Report the first bad setting, but only once the owner is known to be right.
+	var invalid error
+	check := func(name string, valid bool) {
+		if (seen[name] || !valid) && invalid == nil {
+			invalid = fieldError(name)
+		}
+		seen[name] = true
+	}
 	var path []xml.Name
 	descriptions := 0
 	decoder := xml.NewDecoder(bytes.NewReader(data))
@@ -152,7 +161,7 @@ func validateCanonicalGradingAttributes(data []byte) error {
 			if descriptions != 1 {
 				return ownerError()
 			}
-			return nil
+			return invalid
 		}
 		if err != nil {
 			return &ConversionError{Operation: "parse", Format: "xmp", Field: "xml unmarshal", Cause: err}
@@ -172,29 +181,30 @@ func validateCanonicalGradingAttributes(data []byte) error {
 					if !fields[attr.Name.Local] {
 						continue
 					}
-					if attr.Name.Space != nsCameraRaw || seen[attr.Name.Local] || attr.Value == "" {
-						return fieldError(attr.Name.Local)
-					}
-					seen[attr.Name.Local] = true
+					check(attr.Name.Local, attr.Name.Space == nsCameraRaw && attr.Value != "")
 				}
 			}
 			// The element form of a setting follows the same rules.
 			if len(path) == 3 && element.Name.Space == nsCameraRaw && fields[element.Name.Local] {
-				var value struct {
-					Text string `xml:",chardata"`
-				}
+				var value node
 				if err := decoder.DecodeElement(&value, &element); err != nil {
 					return &ConversionError{Operation: "parse", Format: "xmp", Field: "xml unmarshal", Cause: err}
 				}
-				if seen[element.Name.Local] || strings.TrimSpace(value.Text) == "" {
-					return fieldError(element.Name.Local)
+				if value.contains("Description") {
+					return ownerError()
 				}
-				seen[element.Name.Local] = true
+				check(element.Name.Local, len(value.Nodes) == 0 && strings.TrimSpace(value.Text) != "")
 				continue
 			}
 			path = append(path, element.Name)
 		}
 	}
+}
+
+func (n node) contains(name string) bool {
+	return slices.ContainsFunc(n.Nodes, func(child node) bool {
+		return child.XMLName.Local == name || child.contains(name)
+	})
 }
 
 // Nikon chroma is signed; Adobe saturation is not. This opt-in transfer rejects

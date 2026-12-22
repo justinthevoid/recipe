@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"reflect"
+
+	"github.com/justinthevoid/recipe/internal/models"
 )
 
 // controlFields gives each control record its value size and the position the
@@ -169,11 +172,14 @@ func writeControls(data []byte, params *np3Parameters) {
 // editSource saves params into a copy of the file they were read from. Only
 // bytes whose setting changed are written, so a save without edits returns the
 // same file. An edit that has no known place in the file is refused.
-func editSource(params *np3Parameters) ([]byte, error) {
+func editSource(recipe *models.UniversalRecipe, params *np3Parameters) ([]byte, error) {
 	source := params.rawData
 	baseline, err := parse(source)
 	if err != nil {
 		return nil, err
+	}
+	if !reflect.DeepEqual(withoutControls(recipe), withoutControls(baseline)) {
+		return nil, fmt.Errorf("%w: the tone curve or a setting that NP3 does not have", ErrUnsupportedNativeEdit)
 	}
 	old, err := convertToNP3Parameters(baseline)
 	if err != nil {
@@ -208,14 +214,43 @@ func editSource(params *np3Parameters) ([]byte, error) {
 			return nil, err
 		}
 	}
+	if recipe.Name != baseline.Name {
+		if tagged == nil || !tagged.storeName(data, recipe.Name) {
+			return nil, fmt.Errorf("%w: no place for the name", ErrUnsupportedNativeEdit)
+		}
+	}
 	if old.description == params.description {
 		return data, nil
 	}
 	return editDescription(data, tagged, params)
 }
 
+// withoutControls leaves what an NP3 without a stored curve has no place for.
+func withoutControls(recipe *models.UniversalRecipe) models.UniversalRecipe {
+	r := *recipe
+	r.Name, r.Description, r.ColorGrading, r.FormatSpecificBinary = "", "", nil, nil
+	r.Sharpness, r.Clarity, r.MidRangeSharpening = 0, 0, 0
+	r.Contrast, r.Highlights, r.Shadows, r.Whites, r.Blacks, r.Saturation = 0, 0, 0, 0, 0, 0
+	for _, color := range []*models.ColorAdjustment{&r.Red, &r.Orange, &r.Yellow, &r.Green, &r.Aqua, &r.Blue, &r.Purple, &r.Magenta} {
+		*color = models.ColorAdjustment{}
+	}
+	r.SkipCurveSimplification = false
+	return r
+}
+
+// storeName writes a name that fits the 20-byte slot of a name record.
+func (tagged *taggedControls) storeName(data []byte, name string) bool {
+	record, found := tagged.records[nativeNameTag]
+	if !found || record.end-record.start != 20 || nativeASCII(name, 19) != nil {
+		return false
+	}
+	clear(data[record.start:record.end])
+	copy(data[record.start:], name)
+	return true
+}
+
 func editDescription(data []byte, tagged *taggedControls, params *np3Parameters) ([]byte, error) {
-	if compact0310(data) {
+	if tagged != nil && tagged.standardComment(data) {
 		return appendRecords(data[:controlsEnd], params)
 	}
 	refuse := fmt.Errorf("%w: no place for the description", ErrUnsupportedNativeEdit)
@@ -229,7 +264,7 @@ func editDescription(data []byte, tagged *taggedControls, params *np3Parameters)
 	head, tail := data[:tagged.end], data[tagged.end:]
 	if record, found := tagged.records[nativeDescriptionTag]; found {
 		head, tail = data[:record.header], data[record.end:]
-	} else if text, found := fixedComment(data, tagged); found && allZero(data[OffsetDescriptionText+len(text):]) {
+	} else if text, found := fixedComment(data, tagged); found && allZero(data[tagged.end:OffsetDescriptionLength]) && allZero(data[OffsetDescriptionText+len(text):]) {
 		tail = nil
 	} else if !tagged.padded {
 		return nil, refuse
@@ -241,20 +276,40 @@ func editDescription(data []byte, tagged *taggedControls, params *np3Parameters)
 	if len(tail) < 4 && allZero(tail) {
 		out = append(out, make([]byte, 4-len(tail))...)
 	}
-	saved, err := parse(out)
+	want, err := parse(data)
+	if err != nil {
+		return nil, err
+	}
+	got, err := parse(out)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", refuse, err)
 	}
-	if reread, err := commentPayload(saved.Description); err != nil || !bytes.Equal(reread, payload) {
+	want.Description = nativeDescription(payload)
+	for _, r := range []*models.UniversalRecipe{want, got} {
+		// These copies of the file's own bytes are not settings.
+		r.FormatSpecificBinary, r.NP3ColorData, r.NP3RawParams, r.NP3ToneCurveRaw = nil, nil, nil, nil
+	}
+	if !reflect.DeepEqual(want, got) {
 		return nil, refuse
 	}
 	return out, nil
 }
 
+// standardComment reports whether the file is laid out as Recipe writes it: the
+// controls end at the standard position and only a comment and zeros follow. An
+// unknown record can hold the same bytes there, so its records decide.
+func (tagged *taggedControls) standardComment(data []byte) bool {
+	end := tagged.end
+	if record, found := tagged.records[nativeDescriptionTag]; found {
+		end = record.header
+	}
+	return end == controlsEnd && compact0310(data)
+}
+
 // fixedComment returns the comment that older Recipe files keep at a fixed
 // position, behind an empty record tag.
 func fixedComment(data []byte, tagged *taggedControls) ([]byte, bool) {
-	if !tagged.fixed || len(data) < OffsetDescriptionText || !allZero(data[controlsEnd:OffsetDescriptionLength]) {
+	if !tagged.fixed || (tagged.end > controlsEnd && !tagged.oldOrder) || len(data) < OffsetDescriptionText || !allZero(data[controlsEnd:OffsetDescriptionLength]) {
 		return nil, false
 	}
 	size := uint64(binary.BigEndian.Uint32(data[OffsetDescriptionLength:]))

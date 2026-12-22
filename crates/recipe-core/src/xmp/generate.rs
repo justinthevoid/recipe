@@ -25,7 +25,7 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
 #[derive(Default)]
 pub struct GenerateOptions<'a> {
     pub camera_profile_override: &'a str,
-    pub curve_refine_saturation: Option<i32>,
+    pub curve_refine_saturation: Option<i64>,
     pub auto_lateral_ca: Option<bool>,
     pub lens_profile_enable: Option<bool>,
     pub canonical_color_grading: bool,
@@ -279,9 +279,9 @@ pub fn simplify(points: &[Point]) -> Vec<Point> {
             let (lo, hi) = (pair[0], pair[1]);
             let (a, b) = (points[lo], points[hi]);
             let (dx, dy) = (b.input - a.input, b.output - a.output);
-            let length = f64::from(dx * dx + dy * dy).sqrt();
+            let length = ((dx * dx + dy * dy) as f64).sqrt();
             for (i, p) in points.iter().enumerate().take(hi).skip(lo + 1) {
-                let d = f64::from((dy * (p.input - a.input) - dx * (p.output - a.output)).abs())
+                let d = (((dy * (p.input - a.input) - dx * (p.output - a.output)).abs()) as f64)
                     / length;
                 if d > best {
                     best = d;

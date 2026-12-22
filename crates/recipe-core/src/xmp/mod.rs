@@ -8,7 +8,7 @@ const META: &str = "adobe:ns:meta/";
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
 
-fn check_range(field: &str, n: i32, min: i32, max: i32) -> Result<(), String> {
+fn check_range(field: &str, n: i64, min: i64, max: i64) -> Result<(), String> {
     if (min..=max).contains(&n) {
         return Ok(());
     }

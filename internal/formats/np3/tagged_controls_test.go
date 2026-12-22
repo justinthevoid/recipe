@@ -392,3 +392,106 @@ func TestSharpeningRecordsAreNotGrain(t *testing.T) {
 		t.Errorf("untagged: grain amount %d, size %d", r.GrainAmount, r.GrainSize)
 	}
 }
+
+// A wheel with no chroma still stores its hue and brightness.
+func TestGradingEditsReplaceWhatIsStored(t *testing.T) {
+	data := append(controlBytes(t, adjusted()), make([]byte, 92)...)
+	copy(data[OffsetShadowsHue:], []byte{0x80, 240, 0x80, 0x8a})
+	r := mustParse(t, data)
+	keepsBytes(t, r, data)
+	for _, c := range []struct {
+		zone models.ColorGradingZone
+		want []byte
+	}{
+		{models.ColorGradingZone{Hue: 0, Chroma: 25, Brightness: 10}, []byte{0x80, 0x00, 0x99, 0x8a}},
+		{models.ColorGradingZone{Hue: 300, Chroma: 0, Brightness: 10}, []byte{0x81, 0x2c, 0x80, 0x8a}},
+		{models.ColorGradingZone{Hue: 240, Chroma: 0, Brightness: -5}, []byte{0x80, 240, 0x80, 0x7b}},
+		{models.ColorGradingZone{}, []byte{0x80, 0x00, 0x80, 0x80}},
+	} {
+		r.ColorGrading.Shadows = c.zone
+		saved, err := Generate(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := saved[OffsetShadowsHue:][:4]; !bytes.Equal(got, c.want) {
+			t.Errorf("%+v is saved as % x, want % x", c.zone, got, c.want)
+		}
+	}
+}
+
+// The standard comment position means nothing when the records end elsewhere.
+func TestDescriptionEditsFollowTheRecords(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	short := slices.Concat(controls[:214], controls[224:]) // no record 0x1400
+	short = append(short, make([]byte, 392-len(short))...)
+	fake := recordBytes(nativeDescriptionTag, 'F', 'a', 'k', 'e', 0, 0)
+	unknown := recordBytes(0x480, append(make([]byte, 2), fake...)...)
+	mimic := slices.Concat(controls[:214], controls[224:], unknown, make([]byte, 4))
+	if !bytes.Equal(mimic[controlsEnd:controlsEnd+len(fake)], fake) {
+		t.Fatal("the fake comment is not at the standard position")
+	}
+	for name, data := range map[string][]byte{"missing record": short, "unknown record": mimic} {
+		r := mustParse(t, data)
+		if r.Description != "" {
+			t.Errorf("%s: description %q", name, r.Description)
+		}
+		keepsBytes(t, r, data)
+		r.Description = "New"
+		saved, err := Generate(r)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if got := mustParse(t, saved); got.Description != "New" || got.Contrast != 11 || got.ColorGrading.Balance != -41 {
+			t.Errorf("%s: %+v", name, got)
+		}
+		if name == "unknown record" && !bytes.Contains(saved, unknown) {
+			t.Error("the unknown record was lost")
+		}
+	}
+
+	// Bytes after the footer have no known meaning, so nothing may replace them.
+	junk := slices.Concat(controls[:362], []byte{0, 0, 0, 0, 9, 9}, make([]byte, 24), []byte("\x00\x00\x00\x06Note\x00\x00"), make([]byte, 40))
+	r := mustParse(t, junk)
+	r.Description = "New"
+	refuses(t, r)
+}
+
+func TestNameEditsAndSettingsWithoutAPlace(t *testing.T) {
+	controls := controlBytes(t, adjusted())
+	for name, tail := range map[string][]byte{
+		"compact": append(recordBytes(nativeDescriptionTag, 'N', 'o', 't', 'e', 0, 0), 0, 0, 0, 0),
+		"padded":  make([]byte, 92),
+	} {
+		t.Run(name, func(t *testing.T) {
+			data := slices.Concat(controls, tail)
+			for _, name := range []string{"", "New", "Nineteen characters"} {
+				r := mustParse(t, data)
+				r.Name = name
+				want := bytes.Clone(data)
+				clear(want[24:44])
+				copy(want[24:44], name)
+				keepsBytes(t, r, want)
+			}
+			for _, change := range []func(r *models.UniversalRecipe){
+				func(r *models.UniversalRecipe) { r.Name = "Twenty characters ok" },
+				func(r *models.UniversalRecipe) { r.Name = "Caf\u00e9" },
+				func(r *models.UniversalRecipe) { r.Name = "Two\nlines" },
+				func(r *models.UniversalRecipe) {
+					r.PointCurve = []models.ToneCurvePoint{{Input: 0, Output: 10}, {Input: 255, Output: 255}}
+				},
+				func(r *models.UniversalRecipe) { r.Exposure = 1 },
+				func(r *models.UniversalRecipe) { r.Vibrance = 20 },
+				func(r *models.UniversalRecipe) { r.GrainAmount = 30 },
+				func(r *models.UniversalRecipe) { r.IncrementalTemperature = 10 },
+			} {
+				r := mustParse(t, data)
+				change(r)
+				refuses(t, r)
+			}
+		})
+	}
+	missing := mustParse(t, slices.Concat(controls[:16], controls[44:], make([]byte, 92)))
+	missing.Name = "New"
+	refuses(t, missing)
+}

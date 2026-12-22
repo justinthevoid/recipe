@@ -165,8 +165,28 @@ impl TaggedControls {
     /// empty record tag.
     fn fixed_comment<'a>(&self, data: &'a [u8]) -> Option<&'a [u8]> {
         let (tag, comment) = data.get(CONTROLS_END..)?.split_first_chunk::<4>()?;
-        (self.fixed && *tag == [0; 4]).then_some(())?;
+        let free = self.end <= CONTROLS_END || self.old_order;
+        (self.fixed && free && *tag == [0; 4]).then_some(())?;
         super::parse::sized_comment(comment)
+    }
+
+    /// The file is laid out as Recipe writes it: the controls end at the
+    /// standard position and only a comment and zeros follow. An unknown record
+    /// can hold the same bytes there, so its records decide.
+    fn standard_comment(&self, data: &[u8]) -> bool {
+        let end = (self.records.get(&DESCRIPTION)).map_or(self.end, |record| record.start - 8);
+        end == CONTROLS_END && super::parse::compact(data)
+    }
+
+    /// Write a name that fits the 20-byte slot of a name record.
+    fn store_name(&self, data: &mut [u8], name: &str) -> Option<()> {
+        let slot = data.get_mut(self.records.get(&NAME)?.clone())?;
+        let fits =
+            slot.len() == 20 && name.len() <= 19 && name.bytes().all(|b| (32..=126).contains(&b));
+        fits.then(|| {
+            slot.fill(0);
+            slot[..name.len()].copy_from_slice(name.as_bytes());
+        })
     }
 
     /// Write edited standard positions back to the records they came from.
@@ -190,6 +210,31 @@ impl TaggedControls {
     }
 }
 
+/// What an NP3 without a stored curve has no place for.
+fn without_controls(r: &UniversalRecipe) -> UniversalRecipe {
+    let mut r = UniversalRecipe {
+        name: String::new(),
+        description: String::new(),
+        color_grading: None,
+        format_specific_binary: Default::default(),
+        sharpness: 0,
+        clarity: 0,
+        mid_range_sharpening: 0.,
+        contrast: 0,
+        highlights: 0,
+        shadows: 0,
+        whites: 0,
+        blacks: 0,
+        saturation: 0,
+        skip_curve_simplification: false,
+        ..r.clone()
+    };
+    for color in r.colors_mut() {
+        *color = Default::default();
+    }
+    r
+}
+
 fn refused(reason: &str) -> String {
     format!("generate NP3: unsupported native NP3 edit: {reason}")
 }
@@ -199,6 +244,11 @@ fn refused(reason: &str) -> String {
 /// that has no known place in the file is refused.
 pub(super) fn edit(source: &[u8], r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     let baseline = super::parse(source)?;
+    if without_controls(r) != without_controls(&baseline) {
+        return Err(refused(
+            "the tone curve or a setting that NP3 does not have",
+        ));
+    }
     let tagged = TaggedControls::read(source);
     let before = match &tagged {
         Some(tagged) => tagged.project(source)?,
@@ -225,6 +275,11 @@ pub(super) fn edit(source: &[u8], r: &UniversalRecipe) -> Result<Vec<u8>, String
             .ok_or_else(|| refused("no control records"))?;
         tagged.store(&mut data, &before, &after)?;
     }
+    if r.name != baseline.name {
+        (tagged.as_ref())
+            .and_then(|t| t.store_name(&mut data, &r.name))
+            .ok_or_else(|| refused("no place for the name"))?;
+    }
     if r.description == baseline.description {
         return Ok(data);
     }
@@ -236,7 +291,7 @@ fn edit_description(
     tagged: Option<&TaggedControls>,
     text: &str,
 ) -> Result<Vec<u8>, String> {
-    if super::parse::compact(&data) {
+    if tagged.is_some_and(|t| t.standard_comment(&data)) {
         data.truncate(CONTROLS_END);
         return super::generate::append_records(data, text, &[]);
     }
@@ -247,6 +302,7 @@ fn edit_description(
     let (head, tail) = if let Some(record) = tagged.records.get(&DESCRIPTION) {
         (&data[..record.start - 8], &data[record.end..])
     } else if let Some(comment) = tagged.fixed_comment(&data)
+        && zero(&data[tagged.end..DESCRIPTION_LENGTH])
         && zero(&data[DESCRIPTION_TEXT + comment.len()..])
     {
         (&data[..tagged.end], &[][..])
@@ -261,8 +317,12 @@ fn edit_description(
     if tail.len() < 4 && zero(tail) {
         out.resize(out.len() + 4 - tail.len(), 0);
     }
-    let saved = super::parse(&out).map_err(|e| format!("{}: {e}", refuse()))?;
-    if super::generate::comment_payload(&saved.description)? != payload {
+    let mut want = super::parse(&data)?;
+    let mut got = super::parse(&out).map_err(|e| format!("{}: {e}", refuse()))?;
+    want.description = super::parse::description(&payload);
+    want.format_specific_binary.clear();
+    got.format_specific_binary.clear();
+    if want != got {
         return Err(refuse());
     }
     Ok(out)

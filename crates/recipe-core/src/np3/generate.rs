@@ -5,13 +5,13 @@ use crate::models::{
 };
 use std::f64::consts::PI;
 
-pub(super) fn signed(n: i32) -> u8 {
+pub(super) fn signed(n: i64) -> u8 {
     (n.clamp(-128, 127) + 128) as u8
 }
 pub(super) fn scaled(n: f64) -> u8 {
-    signed((n * 4.).round() as i32)
+    signed((n * 4.).round() as i64)
 }
-fn percent(n: i32) -> i32 {
+fn percent(n: i64) -> i64 {
     n.clamp(-100, 100)
 }
 
@@ -38,8 +38,11 @@ fn apply_camera_calibration(r: &UniversalRecipe) -> [ColorAdjustment; 8] {
 
 fn color_grading(r: &UniversalRecipe) -> ColorGrading {
     let mut cg = r.color_grading.unwrap_or_default();
+    // An edit of a stored preset must read back as it is.
+    let keep_all = r.xmp_canonical_color_grading
+        || (r.format_specific_binary.get("np3_raw")).is_some_and(|raw| !raw.is_empty());
     for z in [&mut cg.shadows, &mut cg.midtone, &mut cg.highlights] {
-        if !r.xmp_canonical_color_grading && z.chroma == 0 {
+        if !keep_all && z.chroma == 0 {
             *z = ColorGradingZone::default()
         }
     }
@@ -57,7 +60,7 @@ fn color_grading(r: &UniversalRecipe) -> ColorGrading {
     ] {
         if !r.xmp_canonical_color_grading && zone.chroma == 0 && sat > 0 {
             zone.hue = hue;
-            zone.chroma = (f64::from(sat) * 0.32) as i32
+            zone.chroma = ((sat as f64) * 0.32) as i64
         }
     }
     if cg.balance == 0 {
@@ -73,21 +76,21 @@ fn color_grading(r: &UniversalRecipe) -> ColorGrading {
     cg
 }
 
-fn apply_white_balance(cg: &mut ColorGrading, temp: i32, tint: i32) {
+fn apply_white_balance(cg: &mut ColorGrading, temp: i64, tint: i64) {
     if temp == 0 && tint == 0 {
         return;
     }
-    let vector = |hue: i32, chroma: f64| {
-        let rad = f64::from(hue) * PI / 180.;
+    let vector = |hue: i64, chroma: f64| {
+        let rad = (hue as f64) * PI / 180.;
         (chroma * rad.cos(), chroma * rad.sin())
     };
     for z in [&mut cg.highlights, &mut cg.midtone, &mut cg.shadows] {
-        let (mut x, mut y) = vector(z.hue, f64::from(z.chroma));
+        let (mut x, mut y) = vector(z.hue, z.chroma as f64);
         for (value, warm, cool) in [(temp, 40, 220), (tint, 300, 120)] {
             if value != 0 {
                 let (dx, dy) = vector(
                     if value > 0 { warm } else { cool },
-                    f64::from(value).abs() * 0.5,
+                    (value as f64).abs() * 0.5,
                 );
                 x += dx;
                 y += dy;
@@ -97,8 +100,8 @@ fn apply_white_balance(cg: &mut ColorGrading, temp: i32, tint: i32) {
         if hue < 0. {
             hue += 360.
         }
-        z.hue = hue as i32;
-        z.chroma = ((x * x + y * y).sqrt() as i32).min(100);
+        z.hue = hue as i64;
+        z.chroma = ((x * x + y * y).sqrt() as i64).min(100);
     }
     cg.blending = cg.blending.max(50);
 }
@@ -194,8 +197,8 @@ pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
 
 /// Write every setting at its standard position.
 pub(super) fn write_controls(data: &mut [u8], r: &UniversalRecipe) {
-    data[SHARPENING] = scaled((f64::from(r.sharpness) / 12.5 - 3.).clamp(-3., 9.));
-    data[CLARITY] = scaled((f64::from(r.clarity) / 20.).clamp(-5., 5.));
+    data[SHARPENING] = scaled(((r.sharpness as f64) / 12.5 - 3.).clamp(-3., 9.));
+    data[CLARITY] = scaled(((r.clarity as f64) / 20.).clamp(-5., 5.));
     data[MID_RANGE_SHARPENING] = scaled(r.mid_range_sharpening.clamp(-5., 5.));
     let levels = [
         percent(r.contrast) + r.dehaze / 2,

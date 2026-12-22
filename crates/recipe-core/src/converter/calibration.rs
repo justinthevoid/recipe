@@ -1,13 +1,13 @@
 use super::UniversalRecipe;
 use crate::xmp;
-fn tone(r: &UniversalRecipe) -> i32 {
+fn tone(r: &UniversalRecipe) -> i64 {
     [r.contrast, r.highlights, r.shadows, r.whites, r.blacks]
         .into_iter()
-        .map(i32::abs)
+        .map(i64::abs)
         .sum()
 }
-fn scale(n: i32, k: f64) -> i32 {
-    (f64::from(n) * k).round().clamp(-100., 100.) as i32
+fn scale(n: i64, k: f64) -> i64 {
+    ((n as f64) * k).round().clamp(-100., 100.) as i64
 }
 fn basic(r: &mut UniversalRecipe, k: f64) {
     for n in [
@@ -38,7 +38,7 @@ fn points(r: &mut UniversalRecipe, k: f64, simplify: bool) {
         for p in curve {
             p.output = (p.input as f64 + (p.output - p.input) as f64 * k)
                 .round()
-                .clamp(0., 255.) as i32
+                .clamp(0., 255.) as i64
         }
     }
 }
@@ -46,8 +46,8 @@ fn points(r: &mut UniversalRecipe, k: f64, simplify: bool) {
 // Return whether the master curve needs explicit zero saturation refinement.
 pub(super) fn apply(r: &mut UniversalRecipe, requested: &str, notices: &mut Vec<String>) -> bool {
     let t = tone(r);
-    let lum: i32 = r.colors().iter().map(|c| c.luminance.abs()).sum();
-    let sat: i32 = r.colors().iter().map(|c| c.saturation.abs()).sum();
+    let lum: i64 = r.colors().iter().map(|c| c.luminance.abs()).sum();
+    let sat: i64 = r.colors().iter().map(|c| c.saturation.abs()).sum();
     let cg = r.color_grading.unwrap_or_default();
     let zones = [cg.highlights, cg.midtone, cg.shadows];
     let active = zones.iter().any(|z| *z != Default::default());

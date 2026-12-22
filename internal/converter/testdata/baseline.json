@@ -49,6 +49,11 @@
   "settings": "4df87347681966b2",
   "xmp": "a52b828d12e0cc2e"
  },
+ "cmd/goldengen/testdata/large-numbers.xmp": {
+  "np3": "596f8ceb8bad3e80",
+  "settings": "0a6f70b99f913082",
+  "xmp": "f6c881c65ef6186d"
+ },
  "cmd/goldengen/testdata/legacy-recipe.xmp": {
   "np3": "d2398cf23b3b9a28",
   "settings": "5bd9d45ea20ae97f",
@@ -84,10 +89,20 @@
   "settings": "d50cddc83e6575d7",
   "xmp": "70f99bdb9e7c892f"
  },
+ "cmd/goldengen/testdata/qualified-values.xmp": {
+  "np3": "c5f1b38040f81460",
+  "settings": "f4b14b4722806975",
+  "xmp": "dc2257112f507128"
+ },
  "cmd/goldengen/testdata/rdf-containers.xmp": {
   "np3": "1eae18f495b0afac",
   "settings": "84a4d4a61be3dd06",
   "xmp": "32816c019903682c"
+ },
+ "cmd/goldengen/testdata/referenced-look.xmp": {
+  "np3": "e693c64a500471df",
+  "settings": "82fe16a1883fef8d",
+  "xmp": "ab9bb13921fa9426"
  },
  "cmd/goldengen/testdata/split-toning-only.xmp": {
   "np3": "3c7fd2314618ccc8",

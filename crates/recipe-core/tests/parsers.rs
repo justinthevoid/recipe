@@ -2,7 +2,9 @@
 //! xmp/camera_raw_test.go.
 #![forbid(unsafe_code)]
 
-use recipe_core::{ConvertOptions, Format, UniversalRecipe, convert_with_options, np3, xmp};
+use recipe_core::{
+    ConvertOptions, Format, UniversalRecipe, convert_with_options, models::ToneCurvePoint, np3, xmp,
+};
 
 const DESCRIPTION_TAG: u32 = 0x10100;
 const CONTRAST: usize = 272;
@@ -601,4 +603,289 @@ fn canonical_grading_checks_ranges_first() {
     let error = convert_with_options(body.as_bytes(), Format::Xmp, Format::Np3, options);
     let want = "validate xmp (Contrast): value 101 out of range (expected -100 to +100)";
     assert!(error.unwrap_err().to_string().ends_with(want));
+}
+
+#[test]
+fn grading_edits_replace_what_is_stored() {
+    let mut data = controls(&adjusted());
+    data.resize(480, 0);
+    data[368..372].copy_from_slice(&[0x80, 240, 0x80, 0x8a]);
+    let mut r = np3::parse(&data).unwrap();
+    keeps_bytes(&r, &data);
+    for ((hue, chroma, brightness), want) in [
+        ((0, 25, 10), [0x80, 0, 0x99, 0x8a]),
+        ((300, 0, 10), [0x81, 0x2c, 0x80, 0x8a]),
+        ((240, 0, -5), [0x80, 240, 0x80, 0x7b]),
+        ((0, 0, 0), [0x80, 0, 0x80, 0x80]),
+    ] {
+        let zone = &mut r.color_grading.as_mut().unwrap().shadows;
+        (zone.hue, zone.chroma, zone.brightness) = (hue, chroma, brightness);
+        assert_eq!(np3::generate(&r).unwrap()[368..372], want);
+    }
+}
+
+#[test]
+fn description_edits_follow_the_records() {
+    let controls = controls(&adjusted());
+    let mut short = [&controls[..214], &controls[224..]].concat(); // no record 0x1400
+    let fake = record(DESCRIPTION_TAG, b"Fake\0\0");
+    let unknown = record(0x480, &[&[0; 2], &fake[..]].concat());
+    let mimic = [&short, &unknown, &[0; 4][..]].concat();
+    assert_eq!(mimic[388..388 + fake.len()], fake);
+    short.resize(392, 0);
+    for data in [&short, &mimic] {
+        let mut r = np3::parse(data).unwrap();
+        assert_eq!(r.description, "");
+        keeps_bytes(&r, data);
+        r.description = "New".into();
+        let saved = np3::generate(&r).unwrap();
+        let got = np3::parse(&saved).unwrap();
+        assert_eq!((&*got.description, got.contrast), ("New", 11));
+        assert_eq!(got.color_grading.unwrap().balance, -41);
+        let holds = |file: &[u8]| file.windows(unknown.len()).any(|w| w == unknown);
+        assert_eq!(holds(&saved), holds(data));
+    }
+
+    // Bytes after the footer have no known meaning, so nothing may replace them.
+    let junk = [
+        &controls[..362],
+        &[0, 0, 0, 0, 9, 9],
+        &[0; 24],
+        b"\0\0\0\x06Note\0\0",
+        &[0; 40],
+    ]
+    .concat();
+    let mut r = np3::parse(&junk).unwrap();
+    r.description = "New".into();
+    refuses(&r);
+}
+
+#[test]
+fn name_edits_and_settings_without_a_place() {
+    let controls = controls(&adjusted());
+    let comment = record(DESCRIPTION_TAG, b"Note\0\0");
+    for tail in [[&comment[..], &[0; 4]].concat(), vec![0; 92]] {
+        let data = [&controls[..], &tail].concat();
+        for name in ["", "New", "Nineteen characters"] {
+            let mut r = np3::parse(&data).unwrap();
+            r.name = name.into();
+            let mut want = data.clone();
+            want[24..44].fill(0);
+            want[24..24 + name.len()].copy_from_slice(name.as_bytes());
+            keeps_bytes(&r, &want);
+        }
+        let changes: [fn(&mut UniversalRecipe); 8] = [
+            |r| r.name = "Twenty characters ok".into(),
+            |r| r.name = "Caf\u{e9}".into(),
+            |r| r.name = "Two\nlines".into(),
+            |r| {
+                r.point_curve = [(0, 10), (255, 255)]
+                    .map(|(input, output)| ToneCurvePoint { input, output })
+                    .into()
+            },
+            |r| r.exposure = 1.,
+            |r| r.vibrance = 20,
+            |r| r.grain_amount = 30,
+            |r| r.incremental_temperature = 10,
+        ];
+        for change in changes {
+            let mut r = np3::parse(&data).unwrap();
+            change(&mut r);
+            refuses(&r);
+        }
+    }
+    let missing = [&controls[..16], &controls[44..], &[0; 92]].concat();
+    let mut r = np3::parse(&missing).unwrap();
+    r.name = "New".into();
+    refuses(&r);
+}
+
+/// Settings inside a look can be written as a block of their own.
+#[test]
+fn referenced_settings_belong_to_their_owner() {
+    let inner = |attrs: &str| {
+        description(
+            &format!(r#"{attrs} crs:Shadows2012="70""#),
+            "<crs:Contrast2012>80</crs:Contrast2012>",
+        )
+    };
+    let own = |look: &str| description(r#"rdf:about="" crs:Contrast2012="15""#, look);
+    let node = r#"<crs:Look rdf:nodeID="p"/>"#;
+    let nested = r#"<crs:Look><rdf:Description rdf:about="urn:p"/></crs:Look>"#;
+    for (body, want) in [
+        (own(node) + &inner(r#"rdf:nodeID="p""#), (15, 0)),
+        (inner(r#"rdf:nodeID="p""#) + &own(node), (15, 0)),
+        (
+            own(r#"<crs:Look rdf:resource="urn:p"/>"#) + &inner(r#"rdf:about="urn:p""#),
+            (15, 0),
+        ),
+        (
+            own(r##"<crs:Look rdf:resource="#p"/>"##) + &inner(r#"rdf:ID="p""#),
+            (15, 0),
+        ),
+        (own(nested) + &inner(r#"rdf:about="urn:p""#), (15, 0)),
+        (own("") + &inner(r#"rdf:about="urn:p""#), (80, 70)),
+        (own("") + &inner(r#"rdf:ID="p""#), (80, 70)),
+        (own("") + &inner(r#"rdf:about="""#), (80, 70)),
+    ] {
+        let r = parse(&body).unwrap();
+        assert_eq!((r.contrast, r.shadows), want, "{body}");
+    }
+}
+
+#[test]
+fn qualified_values_are_read() {
+    let contrast = |attrs: &str, children: &str| {
+        description(
+            "",
+            &format!("<crs:Contrast2012 {attrs}>{children}</crs:Contrast2012>"),
+        )
+    };
+    let resource = r#"rdf:parseType="Resource""#;
+    for (attrs, children, want) in [
+        (
+            "",
+            "<rdf:Description><rdf:value>25</rdf:value><o:note>x</o:note></rdf:Description>",
+            25,
+        ),
+        ("", r#"<rdf:Description rdf:value="25" o:note="x"/>"#, 25),
+        (
+            resource,
+            "<rdf:value> 25 </rdf:value><o:note>x</o:note>",
+            25,
+        ),
+        (r#"rdf:value="25" o:note="x""#, "", 25),
+        (
+            resource,
+            r#"<rdf:value rdf:parseType="Resource"><rdf:value>25</rdf:value></rdf:value>"#,
+            25,
+        ),
+        (
+            resource,
+            "<rdf:value>25</rdf:value><rdf:value>26</rdf:value>",
+            0,
+        ),
+        ("", "<rdf:value>25</rdf:value>", 0),
+        (
+            r#"rdf:parseType="Literal""#,
+            "<rdf:Description><rdf:value>25</rdf:value></rdf:Description>",
+            0,
+        ),
+    ] {
+        let r = parse(&contrast(attrs, children)).unwrap();
+        assert_eq!(r.contrast, want, "{attrs} {children}");
+    }
+    let r = parse(&description("", r#"<crs:Name rdf:parseType="Resource"><rdf:value><rdf:Alt><rdf:li xml:lang="x-default" rdf:parseType="Resource"><rdf:value>Mine</rdf:value></rdf:li></rdf:Alt></rdf:value></crs:Name>
+<crs:ToneCurvePV2012><rdf:Description><rdf:value><rdf:Seq><rdf:li>0, 9</rdf:li><rdf:li rdf:value="255, 255"/></rdf:Seq></rdf:value></rdf:Description></crs:ToneCurvePV2012>"#)).unwrap();
+    assert_eq!((&*r.name, r.point_curve[0].output), ("Mine", 9));
+}
+
+#[test]
+fn whole_number_limits() {
+    let element = |name: &str, value: &str| format!("<crs:{name}>{value}</crs:{name}>");
+    for value in [1 << 31, -(1 << 31) - 1, i64::MAX, i64::MIN] {
+        let number = value.to_string();
+        let (mut attrs, mut elements) = (String::new(), String::new());
+        for name in [
+            "Texture",
+            "Dehaze",
+            "PostCropVignetteAmount",
+            "SharpenDetail",
+            "IncrementalTemperature",
+            "RedHue",
+            "ParametricDarks",
+            "ColorGradeMidtoneLum",
+        ] {
+            attrs += &format!(r#" crs:{name}="{number}""#);
+            elements += &element(name, &number);
+        }
+        for body in [description(&attrs, ""), description("", &elements)] {
+            let r = parse(&body).unwrap();
+            let got = [
+                r.texture,
+                r.dehaze,
+                r.vignette_amount,
+                r.sharpness_detail,
+                r.incremental_temperature,
+                r.camera_profile.red_hue,
+                r.tone_curve_darks,
+                r.color_grading.unwrap().midtone.brightness,
+            ];
+            assert_eq!(got, [value; 8]);
+        }
+        let want =
+            format!("validate xmp (Contrast): value {number} out of range (expected -100 to +100)");
+        let body = description("", &element("Contrast2012", &number));
+        assert_eq!(parse(&body).unwrap_err(), want);
+    }
+    for (value, reason) in [
+        ("9223372036854775808", "value out of range"),
+        ("-9223372036854775809", "value out of range"),
+        ("1.5", "invalid syntax"),
+        ("1_0", "invalid syntax"),
+    ] {
+        let want = format!(
+            "parse xmp (Texture): invalid value {value:?}: strconv.Atoi: parsing {value:?}: {reason}"
+        );
+        let body = description("", &element("Texture", value));
+        assert_eq!(parse(&body).unwrap_err(), want);
+    }
+}
+
+#[test]
+fn canonical_grading_errors() {
+    let good = "<crs:SplitToningHighlightHue>200</crs:SplitToningHighlightHue><crs:SplitToningHighlightSaturation>4</crs:SplitToningHighlightSaturation><crs:SplitToningShadowHue>195</crs:SplitToningShadowHue><crs:SplitToningShadowSaturation>12</crs:SplitToningShadowSaturation>";
+    let owner = "parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container";
+    let field = |name: &str| {
+        format!(
+            "parse xmp ({name}): canonical grading attributes must be nonempty, unique and in the Camera Raw namespace"
+        )
+    };
+    let with = |hue: &str| description("", &good.replacen("200", hue, 1));
+    let empty = r#"crs:SplitToningHighlightHue="""#;
+    for (body, want) in [
+        (with("200"), String::new()),
+        (with("20<rdf:Description/>"), owner.into()),
+        (with("20<o:a><o:Description/></o:a>"), owner.into()),
+        (with("20<o:a/>"), field("SplitToningHighlightHue")),
+        (
+            with("<rdf:value>20</rdf:value>"),
+            field("SplitToningHighlightHue"),
+        ),
+        (
+            description(r#"crs:SplitToningHighlightHue="200""#, good),
+            field("SplitToningHighlightHue"),
+        ),
+        (
+            description(
+                "",
+                "<crs:SplitToningBalance/><crs:SplitToningHighlightHue/>",
+            ),
+            field("SplitToningBalance"),
+        ),
+        (
+            description(
+                "",
+                "<crs:SplitToningShadowHue/><crs:SplitToningHighlightHue/>",
+            ),
+            field("SplitToningShadowHue"),
+        ),
+        (
+            description(
+                r#"o:ColorGradeShadowSat="1" crs:SplitToningHighlightHue="""#,
+                "",
+            ),
+            field("ColorGradeShadowSat"),
+        ),
+        (description(empty, "<o:Description/>"), owner.into()),
+        (description(empty, "") + &description("", ""), owner.into()),
+        (String::new(), owner.into()),
+        (
+            format!("<o:a>{}</o:a>", description("", good)),
+            owner.into(),
+        ),
+    ] {
+        let result = xmp::parse_with_options(document(&body).as_bytes(), true);
+        assert_eq!(result.err().unwrap_or_default(), want, "{body}");
+    }
 }
