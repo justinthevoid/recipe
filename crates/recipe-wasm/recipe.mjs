@@ -19,7 +19,6 @@ export default async function load(options) {
         }
         return reverse(input, from, to, flatten === true, densify === true, model, engine);
       }
-      if (engine === "v3" || (engine === "v5" && to === "np3")) throw `reverse xmp: engine ${engine} requires a reverse model`;
       return core.convert(input, from, to, flatten === true, densify === true, typeof engine === "string" ? engine : "");
     },
       3, "convert requires 3 arguments: inputBytes, fromFormat, toFormat"),

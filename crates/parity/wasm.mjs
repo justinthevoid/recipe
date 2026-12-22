@@ -99,6 +99,12 @@ if (!process.argv.includes("--v5-only")) {
   const mini = readFileSync(join(dir, "mini.bin"));
   const full = readFileSync(join(root, "models/reverse-v3.bin"));
   const v5Model = syntheticV5();
+  // Invalid direction, options and auto-detection precede a missing model.
+  for (const engine of ["v3", "v5"]) {
+    for (const [src, from, flatten] of [[reverseSample, "np3", false], [reverseSample, "", true], [new Uint8Array(), "", false]]) {
+      assert.equal(await compare("card validation", "convert", src, from, "np3", flatten, false, engine), undefined);
+    }
+  }
   for (let i = 0; i < 3; i++) {
     const src = readFileSync(join(dir, "v5-" + i + ".xmp"));
     const result = await compare("reverse v5 " + i, "convert", src, "", "np3", false, false, "v5", v5Model);
