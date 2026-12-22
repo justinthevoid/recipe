@@ -42,6 +42,8 @@ jobs:
           cargo +stable clippy --locked -p recipe-wasm --target wasm32-unknown-unknown -- -D warnings
       - name: Compare Rust with Go
         run: cargo +stable test --locked --manifest-path crates/Cargo.toml -- --nocapture
+      - name: Check synthetic recipe cards against Go goldens
+        run: cargo +stable test --locked --release --manifest-path crates/Cargo.toml -p recipe-core --test reverse -- --include-ignored
       - name: Compare the Go and Rust WASM APIs
         run: node crates/parity/wasm.mjs
       - name: Compare the Go and Rust CLIs

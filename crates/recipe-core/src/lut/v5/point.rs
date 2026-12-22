@@ -1,6 +1,12 @@
-use super::super::go_math::{atan2, cos, pow, sin};
+use super::super::{
+    go_math::{atan2, cos, pow, sin},
+    power::Power,
+};
 use super::{Local, Model, Rgb, Settings, at, clip, dot, from_fn, lerp, luma, mix, sq};
-use std::f64::consts::PI;
+use std::{f64::consts::PI, sync::LazyLock};
+
+static GRADE: LazyLock<Power> = LazyLock::new(|| Power::new(super::REFERENCE.grade[7]));
+static INVERSE: LazyLock<Power> = LazyLock::new(|| Power::new(1. / super::REFERENCE.grade[7]));
 
 #[derive(Clone, Copy)]
 struct Profile {
@@ -42,6 +48,7 @@ impl Sector {
 }
 
 struct Response {
+    sector: usize,
     y: f64,
     cb: f64,
     cr: f64,
@@ -71,17 +78,38 @@ impl Model {
     // Transform into the fit's grading primaries, apply the per-channel
     // response and invert the quadratic lookup coordinate.
     fn grade(&self, x: Rgb, s: &Settings, b: Profile) -> (Rgb, Rgb) {
+        self.apply_grade::<false>(x, s, b, &self.grade_input(x, b))
+    }
+    fn grade_input(&self, x: Rgb, b: Profile) -> GradeInput {
         let p = self.fit;
         let [_, _, _, _, _, _, scale, power, quad, offset] = p.grade;
         let input = x.map(|v| pow(v + 0.055, power));
         let mut u = self.primaries.map(|row| dot(row, input));
         let shift = b.sample(&p.ordinate);
-        let mut delta = [0.; 3];
-        let mut gradient = [0.; 3];
+        let mut mask = 0;
+        let mut coords = [0.; 3];
         for (k, y) in u.iter_mut().enumerate() {
             let v = pow(y.max(1e-8), 1. / power) - 0.055;
             *y = v;
             let z = clip(scale * v + quad * v * (1. - v) + offset + shift[k]) * 64.;
+            coords[k] = z;
+            mask |= 1u64 << (z as usize).min(63);
+        }
+        GradeInput { u, coords, mask }
+    }
+    fn apply_grade<const INVERSE_FIT: bool>(
+        &self,
+        x: Rgb,
+        s: &Settings,
+        b: Profile,
+        input: &GradeInput,
+    ) -> (Rgb, Rgb) {
+        let p = self.fit;
+        let [_, _, _, _, _, _, scale, power, quad, _] = p.grade;
+        let mut u = input.u;
+        let mut delta = [0.; 3];
+        let mut gradient = [0.; 3];
+        for (k, &z) in input.coords.iter().enumerate() {
             let i = (z as usize).min(63);
             let t = z - i as f64;
             delta[k] = lerp(s.grade[i][k], s.grade[i + 1][k], t);
@@ -96,11 +124,22 @@ impl Model {
             let slope = scale + quad * (1. - 2. * *v);
             let corrected =
                 *v + 2. * d / (slope + (slope * slope - 4. * quad * d).max(0.01).sqrt());
-            *v = pow((corrected + 0.055).max(0.), power);
+            let y = (corrected + 0.055).max(0.);
+            *v = if INVERSE_FIT {
+                GRADE.at(y)
+            } else {
+                pow(y, power)
+            };
         }
-        let mut g = self
-            .inverse
-            .map(|row| clip(pow(dot(row, u).max(1e-8), 1. / power) - 0.055));
+        let mut g = self.inverse.map(|row| {
+            let y = dot(row, u).max(1e-8);
+            let z = if INVERSE_FIT {
+                INVERSE.at(y)
+            } else {
+                pow(y, 1. / power)
+            };
+            clip(z - 0.055)
+        });
         let e = p.extra;
         let diff = sub(g, x);
         let l = luma(diff);
@@ -215,6 +254,7 @@ impl Model {
         let lum =
             y + dy + c * (dl * (1. + (1. + q[4]) * dc) + q[5] * dg * dc + q[6] * dh + q[7] * dg);
         Response {
+            sector: a.i,
             y,
             cb,
             cr,
@@ -232,17 +272,23 @@ impl Model {
     }
 
     pub(super) fn point(&self, x: Rgb, s: &Settings) -> Rgb {
-        let p = self.fit;
         let b = Profile::new(luma(x));
         let (g, grad) = self.grade(x, s, b);
-        let r = self.blend(x, g, s, b);
+        self.finish(x, s, g, grad, &self.blend(x, g, s, b))
+    }
+    fn finish(&self, x: Rgb, s: &Settings, g: Rgb, grad: Rgb, r: &Response) -> Rgb {
+        let p = self.fit;
         let c = r.chroma;
         let t = p.tone;
         let color = mix(r.blended, r.blended.map(clip), t[3]);
         let l = luma(color);
-        let per_channel = color.map(|v| at(s.contrast_shape, l + t[0] * (v - l)));
-        let peak = at(s.contrast_shape, color[0].max(color[1]).max(color[2]));
-        let lc = l + s.contrast * (t[2] * lerp(luma(per_channel), peak, t[1]) + t[5] * c);
+        let lc = if s.contrast == 0. {
+            l
+        } else {
+            let per_channel = color.map(|v| at(s.contrast_shape, l + t[0] * (v - l)));
+            let peak = at(s.contrast_shape, color[0].max(color[1]).max(color[2]));
+            l + s.contrast * (t[2] * lerp(luma(per_channel), peak, t[1]) + t[5] * c)
+        };
         let m = lc + at(&s.master, lc);
         let mut change = at(&s.natural, m) + t[4] * at(&s.alt, m);
         let sh = p.shoulder;
@@ -267,11 +313,8 @@ impl Model {
             1. - 0.5 * ((1. - y) + (sq(1. - y) + width * width + 1e-14).sqrt())
         });
         if let Some(local) = p.local {
-            let delta = local.residual(
-                [x, g, grad, out],
-                &r,
-                [change, m - l, bend, at(&s.slope, m)],
-            );
+            let delta =
+                local.residual([x, g, grad, out], r, [change, m - l, bend, at(&s.slope, m)]);
             for k in 0..3 {
                 out[k] += delta[k];
             }
@@ -350,4 +393,79 @@ fn hidden<const L: usize>(
         }
     }
     from_fn(|k| (out[k] + bias[k]).tanh())
+}
+
+// For each central trial retain the grade coordinates, graded color and
+// blend. The older fit has no local residual or gradient dependency.
+struct GradeInput {
+    u: Rgb,
+    coords: Rgb,
+    mask: u64,
+}
+pub(crate) struct ReferencePatch {
+    input: GradeInput,
+    g: Rgb,
+    blend: Response,
+}
+pub(crate) struct Variation<'a> {
+    trial: &'a super::Reference,
+    grade: u64,
+    sectors: u32,
+    tone: bool,
+}
+
+impl super::Reference {
+    pub(crate) fn center(&self, x: Rgb) -> (ReferencePatch, Rgb) {
+        let p = &self.model;
+        let s = &self.settings;
+        let b = Profile::new(luma(x));
+        let input = p.grade_input(x, b);
+        let (g, _) = p.apply_grade::<true>(x, s, b, &input);
+        let blend = p.blend(x, g, s, b);
+        let y = p.finish(x, s, g, [0.; 3], &blend);
+        (ReferencePatch { input, g, blend }, y)
+    }
+    pub(crate) fn relative_to(&self, base: &Self, tone: bool) -> Variation<'_> {
+        let s = &self.settings;
+        let t = &base.settings;
+        let (mut grade, mut sectors) = (0, 0);
+        for i in 0..64 {
+            if s.sat != t.sat || s.grade[i] != t.grade[i] || s.grade[i + 1] != t.grade[i + 1] {
+                grade |= 1u64 << i
+            }
+        }
+        for i in 0..32 {
+            if s.bank[i] != t.bank[i] || s.blur[i] != t.blur[i] || s.blur2[i] != t.blur2[i] {
+                sectors |= 1 << i | 1 << ((i + 31) % 32)
+            }
+        }
+        Variation {
+            trial: self,
+            grade,
+            sectors,
+            tone,
+        }
+    }
+}
+impl Variation<'_> {
+    pub(crate) fn changed(&self, x: Rgb, patch: &ReferencePatch) -> Option<Rgb> {
+        let p = &self.trial.model;
+        let s = &self.trial.settings;
+        if patch.input.mask & self.grade != 0 {
+            let b = Profile::new(luma(x));
+            let (g, _) = p.apply_grade::<true>(x, s, b, &patch.input);
+            return Some(p.finish(x, s, g, [0.; 3], &p.blend(x, g, s, b)));
+        }
+        if self.sectors & (1 << patch.blend.sector) != 0 {
+            return Some(p.finish(
+                x,
+                s,
+                patch.g,
+                [0.; 3],
+                &p.blend(x, patch.g, s, Profile::new(luma(x))),
+            ));
+        }
+        self.tone
+            .then(|| p.finish(x, s, patch.g, [0.; 3], &patch.blend))
+    }
 }

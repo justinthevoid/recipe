@@ -3,6 +3,7 @@ package converter_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 
@@ -66,6 +67,23 @@ func TestV5Recipe(t *testing.T) {
 	}
 	if !bytes.Contains(got, []byte("Dawn&#39;s &lt;sky&gt; &amp;")) {
 		t.Fatal("only table bytes may bypass XML escaping")
+	}
+}
+
+func TestV5GradingBeforeEncoding(t *testing.T) {
+	for _, n := range []int{101, 516222, 2147483647} {
+		r := &models.UniversalRecipe{ColorGrading: &models.ColorGrading{Shadows: models.ColorGradingZone{Brightness: n}}}
+		if data, err := converter.GenerateV5(r); data != nil || err == nil {
+			t.Errorf("encoded shadow brightness %d", n)
+		}
+		if data, err := converter.GenerateV5(&models.UniversalRecipe{SplitHighlightSaturation: n}); data != nil || err == nil {
+			t.Errorf("scaled invalid split saturation %d", n)
+		}
+		packet := fmt.Sprintf(`<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:SplitToningHighlightHue="0" crs:SplitToningHighlightSaturation="0" crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="0" crs:ColorGradeShadowLum="%d"/></rdf:RDF></x:xmpmeta>`, n)
+		want := fmt.Sprintf("parse xmp: parse xmp (ColorGradeShadowLum): canonical grading value %d out of range [-100, 100]", n)
+		if data, err := converter.GenerateV5FromCanonicalXMP([]byte(packet)); data != nil || err == nil || err.Error() != want {
+			t.Errorf("got %v, want %s", err, want)
+		}
 	}
 }
 

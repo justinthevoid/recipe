@@ -43,6 +43,49 @@ pub struct ColorGrading {
     pub balance: i64,
 }
 
+impl ColorGrading {
+    // The predictors use unsigned saturation. Legacy Nikon chroma is signed.
+    pub(crate) fn validate_for_lut(&self) -> Result<(), String> {
+        for (name, z) in [
+            ("highlights", self.highlights),
+            ("midtone", self.midtone),
+            ("shadows", self.shadows),
+        ] {
+            if !(0..=360).contains(&z.hue) {
+                return Err(format!(
+                    "{name}: color grading hue must be 0-360, got {}",
+                    z.hue
+                ));
+            }
+            if !(0..=100).contains(&z.chroma) {
+                return Err(format!(
+                    "{name}: color grading saturation must be 0-100, got {}",
+                    z.chroma
+                ));
+            }
+            if !(-100..=100).contains(&z.brightness) {
+                return Err(format!(
+                    "{name}: color grading brightness must be -100 to 100, got {}",
+                    z.brightness
+                ));
+            }
+        }
+        if !(0..=100).contains(&self.blending) {
+            return Err(format!(
+                "color grading blending must be 0-100, got {}",
+                self.blending
+            ));
+        }
+        if !(-100..=100).contains(&self.balance) {
+            return Err(format!(
+                "color grading balance must be -100 to 100, got {}",
+                self.balance
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct CameraProfile {
@@ -191,6 +234,29 @@ pub(crate) const COLORS: [&str; 8] = [
 ];
 
 impl UniversalRecipe {
+    // Split Toning can supply the grading wheels during NP3 transfer.
+    // Reject invalid values before the writer scales or merges them.
+    pub(crate) fn validate_grading_for_lut(&self) -> Result<(), String> {
+        if let Some(g) = self.color_grading {
+            g.validate_for_lut()?;
+        }
+        ColorGrading {
+            highlights: ColorGradingZone {
+                hue: self.split_highlight_hue,
+                chroma: self.split_highlight_saturation,
+                ..Default::default()
+            },
+            shadows: ColorGradingZone {
+                hue: self.split_shadow_hue,
+                chroma: self.split_shadow_saturation,
+                ..Default::default()
+            },
+            balance: self.split_balance,
+            ..Default::default()
+        }
+        .validate_for_lut()
+    }
+
     pub(crate) fn colors(&self) -> [ColorAdjustment; 8] {
         [
             self.red,

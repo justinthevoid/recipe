@@ -269,6 +269,14 @@ type ParseOptions struct {
 // ParseWithOptions parses XMP with an explicit, experimental grading choice.
 // Modern luminance fields or zero values alone never select that choice.
 func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecipe, error) {
+	settings, err := parseSettings(data, options)
+	if err != nil {
+		return nil, err
+	}
+	return recipeFromDescription(&settings.Description, options, false)
+}
+
+func parseSettings(data []byte, options ParseOptions) (*settings, error) {
 	// Validate XML structure and namespaces (fail-fast per Pattern 6)
 	if err := validateXMLStructure(data); err != nil {
 		return nil, &ConversionError{
@@ -300,11 +308,14 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		}
 	}
 
-	// Extract and convert parameters from strings to appropriate types
 	if !doc.RDF.Settings.found {
 		return nil, &ConversionError{Operation: "parse", Format: "xmp", Cause: errors.New("missing rdf:Description")}
 	}
-	params, err := extractParameters(&doc.RDF.Settings.Description)
+	return &doc.RDF.Settings, nil
+}
+
+func recipeFromDescription(desc *Description, options ParseOptions, predictor bool) (*models.UniversalRecipe, error) {
+	params, err := extractParameters(desc)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
 	}
@@ -314,7 +325,18 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 		return nil, err // Already wrapped by validateParameters
 	}
 
-	if err := importCanonicalColorGrading(&doc.RDF.Settings.Description, params, options.CanonicalColorGrading); err != nil {
+	// Check the raw wheels before SplitToning attributes can override aliases.
+	if predictor {
+		if err := params.colorGrading.ValidateForLUT(); err != nil {
+			return nil, fmt.Errorf("build recipe: validation errors: [%w]", err)
+		}
+	}
+	if options.CanonicalColorGrading {
+		if err := globalGrading(desc, &models.ColorGradingZone{}); err != nil {
+			return nil, err
+		}
+	}
+	if err := importCanonicalColorGrading(desc, params, options.CanonicalColorGrading); err != nil {
 		return nil, err
 	}
 

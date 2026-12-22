@@ -22,9 +22,10 @@ type packet struct {
 // namespace, and spread over several blocks. The last value of a setting wins.
 type settings struct {
 	Description
-	found     bool
-	source    []byte          // the whole file, to look up references in
-	resources map[string]bool // see described
+	lensVignette string // VignetteAmount is used only by the reverse predictor.
+	found        bool
+	source       []byte          // the whole file, to look up references in
+	resources    map[string]bool // see described
 }
 
 // settingFields maps a Camera Raw setting to its field in Description.
@@ -44,6 +45,8 @@ var settingFields = func() map[string]int {
 func (s *settings) set(name, value string) {
 	if name == "Name" || name == "Description" {
 		s.setText(name, attributeName(value))
+	} else if name == "VignetteAmount" {
+		s.lensVignette = value
 	} else if i, known := settingFields[name]; known {
 		reflect.ValueOf(&s.Description).Elem().Field(i).SetString(value)
 	}
@@ -183,7 +186,7 @@ func (s *settings) child(d *xml.Decoder, start xml.StartElement) error {
 		curve = &s.ToneCurvePV2012Green
 	case "ToneCurvePV2012Blue":
 		curve = &s.ToneCurvePV2012Blue
-	case "Name", "Description":
+	case "Name", "Description", "VignetteAmount":
 	default:
 		if _, known := settingFields[start.Name.Local]; !known {
 			return d.Skip()

@@ -267,6 +267,19 @@ pub fn parse(input: &[u8]) -> Result<UniversalRecipe, String> {
     parse_with_options(input, false)
 }
 pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalRecipe, String> {
+    packet(input, canonical, None)
+}
+
+// Additional global settings needed before ordinary WB and blend defaults.
+pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, [i64; 7]), String> {
+    let mut extra = [0; 7];
+    Ok((packet(input, false, Some(&mut extra))?, extra))
+}
+fn packet(
+    input: &[u8],
+    canonical: bool,
+    extra: Option<&mut [i64; 7]>,
+) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
     if !xml.contains('<') || !xml.contains('>') {
         return Err("parse xmp: invalid XML: no XML tags found".into());
@@ -300,6 +313,16 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         .flat_map(|rdf| children(rdf, "Description"))
         .peekable();
     blocks.peek().ok_or("parse xmp: missing rdf:Description")?;
+    if extra.is_some()
+        && (!root.has_tag_name((META, "xmpmeta"))
+            || children(root, "RDF").count() != 1
+            || children(root, "RDF")
+                .flat_map(|rdf| children(rdf, "Description"))
+                .count()
+                != 1)
+    {
+        return Err("reverse model requires one global RDF Description".into());
+    }
     let described = described(children(root, "RDF"));
     let mut settings = Settings::default();
     for block in blocks.filter(|block| !is_shared(*block, &described)) {
@@ -445,7 +468,29 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         r.xmp_point_curve_refine_saturation = Some(value)
     }
     super::validate_settings(&r)?;
+    let bounded = |key: &str, lo, hi| {
+        let n = int(key)?;
+        if !(lo..=hi).contains(&n) {
+            return Err(format!("invalid {key}"));
+        }
+        Ok(n)
+    };
+    let global = || -> Result<_, String> {
+        Ok([
+            bounded("ColorGradeGlobalHue", 0, 360)?,
+            bounded("ColorGradeGlobalSat", 0, 100)?,
+            bounded("ColorGradeGlobalLum", -100, 100)?,
+        ])
+    };
+    // Check raw wheels before SplitToning can override an alias.
+    if extra.is_some()
+        && let Some(g) = r.color_grading
+    {
+        g.validate_for_lut()
+            .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
+    }
     if canonical {
+        global()?;
         // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [
             ("SplitToningHighlightHue", "ColorGradeHighlightHue"),
@@ -518,10 +563,19 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         }
         cg.balance = std::mem::take(&mut r.split_balance);
         if canonical {
-            super::check_grading(*cg)?;
+            super::check_grading(*cg, "parse")?;
         }
         r.xmp_canonical_color_grading = true;
     }
     super::validate_white_balance(&r)?;
+    if let Some(extra) = extra {
+        // Keep the original absolute WB and blending, even if defaults replaced them.
+        let kelvin = bounded("Temperature", 0, 50000)?;
+        let tint = bounded("Tint", -150, 150)?;
+        let lens = bounded("VignetteAmount", -100, 100)?;
+        let blend = int("ColorGradeBlending")?;
+        let [h, s, l] = global()?;
+        *extra = [kelvin, tint, lens, blend, h, s, l];
+    }
     Ok(r)
 }

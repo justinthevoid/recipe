@@ -80,7 +80,7 @@ pub(super) fn record(points: &[ToneCurvePoint]) -> Result<[u8; 578], String> {
 
 // Keep evaluation order aligned with GammaBankFromPoints, including the
 // correction over the authored span and rounding only after output scaling.
-fn gamma_bank(g: &[u8]) -> Result<[u16; 257], String> {
+pub(crate) fn gamma_bank(g: &[u8]) -> Result<[u16; 257], String> {
     if g.len() != 578 || !g.starts_with(b"I0") || !(2..=20).contains(&g[8]) {
         return Err("invalid NP3 gamma record".into());
     }

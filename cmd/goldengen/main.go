@@ -282,7 +282,9 @@ func main() {
 	filenames := write("filenames.json", pretty(namesToCheck))
 	var fixtures []fixture
 	for _, name := range paths {
-		if strings.HasPrefix(name, v5Dir) {
+		// The reverse solver has its own NP3 and camera-setting goldens in
+		// internal/reverse/testdata. Like v5, it runs separately in parity CI.
+		if strings.HasPrefix(name, v5Dir) || strings.HasPrefix(name, "internal/reverse/testdata/") {
 			continue
 		}
 		if !strings.Contains(name, "/testdata/") && name != "web/public/demo-preset.np3" {

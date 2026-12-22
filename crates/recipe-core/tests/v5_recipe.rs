@@ -61,6 +61,32 @@ fn compact_recipe_quantizes_detail_and_escapes_names() {
 }
 
 #[test]
+fn reject_grading_before_encoding() {
+    for n in [101, 516222, i32::MAX as i64, i64::MAX, i64::MIN] {
+        let mut r = UniversalRecipe::default();
+        r.color_grading.get_or_insert_default().shadows.brightness = n;
+        assert_eq!(
+            generate_v5(&r).unwrap_err(),
+            format!("generate np3: shadows: color grading brightness must be -100 to 100, got {n}")
+        );
+        let split = UniversalRecipe {
+            split_highlight_saturation: n,
+            ..Default::default()
+        };
+        assert!(generate_v5(&split).is_err());
+        let packet = format!(
+            r#"<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description crs:SplitToningHighlightHue="0" crs:SplitToningHighlightSaturation="0" crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="0" crs:ColorGradeShadowLum="{n}"/></rdf:RDF></x:xmpmeta>"#
+        );
+        assert_eq!(
+            generate_v5_from_canonical_xmp(packet.as_bytes()).unwrap_err(),
+            format!(
+                "parse xmp: parse xmp (ColorGradeShadowLum): canonical grading value {n} out of range [-100, 100]"
+            )
+        );
+    }
+}
+
+#[test]
 fn recipe_reports_parse_and_writer_failures() {
     let bad = std::str::from_utf8(CANONICAL)
         .unwrap()

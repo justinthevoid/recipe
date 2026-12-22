@@ -21,6 +21,10 @@ pub struct ConvertOptions<'a> {
 /// Export a recipe through the existing Flexible Color writer. The Look
 /// reflects NP3 precision, field omissions and master-curve priority.
 pub fn generate_v5(recipe: &UniversalRecipe) -> Result<Vec<u8>, String> {
+    // Check before the writer can clamp or discard a wheel.
+    recipe
+        .validate_grading_for_lut()
+        .map_err(|e| format!("generate np3: {e}"))?;
     let data = np3::generate(recipe).map_err(|e| format!("generate np3: {e}"))?;
     convert_with_options(
         &data,

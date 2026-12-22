@@ -82,7 +82,7 @@ func project(samples *[257]uint16) ([]models.ToneCurvePoint, error) {
 // uses their difference, the local PCHIP slope and the blurred residual.
 func (s *settings) storedCurve(pts []models.ToneCurvePoint) {
 	n := len(pts)
-	var x, y, h, d, second, slope [8]float64
+	var x, y, h, d, second, slope [10]float64
 	for i, p := range pts {
 		x[i], y[i] = float64(p.Input)/255, float64(p.Output)/255
 		if i > 0 {
@@ -91,7 +91,7 @@ func (s *settings) storedCurve(pts []models.ToneCurvePoint) {
 		}
 	}
 	// Natural cubic, solved by tridiagonal elimination.
-	var diag [8]float64
+	var diag [10]float64
 	for i := 1; i < n-1; i++ {
 		diag[i] = 2 * (h[i-1] + h[i])
 		second[i] = 6 * (d[i] - d[i-1])

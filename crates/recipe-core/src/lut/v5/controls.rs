@@ -44,6 +44,9 @@ fn interpolate(row: &[f64; 257], i: usize) -> f64 {
 
 impl Settings {
     pub fn prepare(r: &UniversalRecipe, samples: Option<&[u16; 257]>) -> Result<Self, String> {
+        if let Some(g) = r.color_grading {
+            g.validate_for_lut()?;
+        }
         static CONTRAST: LazyLock<Curve> = LazyLock::new(|| {
             from_fn(|i| {
                 let x = i as f64 / N as f64;
@@ -83,7 +86,7 @@ impl Settings {
         }
         s.blender(r.colors());
         if let Some(g) = r.color_grading {
-            s.grading(g)?;
+            s.grading(g);
         }
         Ok(s)
     }
@@ -124,12 +127,9 @@ impl Settings {
         }
     }
 
-    fn grading(&mut self, g: ColorGrading) -> Result<(), String> {
+    fn grading(&mut self, g: ColorGrading) {
         let mut seed = [[0; 4]; 3];
         for (row, z) in seed.iter_mut().zip([g.shadows, g.midtone, g.highlights]) {
-            if !(0..=360).contains(&z.hue) || !(0..=100).contains(&z.chroma) {
-                return Err("v5 requires grading hue 0..360 and saturation 0..100".into());
-            }
             row[0] = rounded(z.brightness * 4160, 100);
             for (v, steps) in row[1..].iter_mut().zip(&CONTROLS.grade_steps) {
                 let response: i64 = steps[..=z.hue.min(359) as usize].iter().sum();
@@ -165,14 +165,13 @@ impl Settings {
         // Only a neutral bank has an exact white endpoint.
         if neutral {
             self.grade = [[0.; 3]; 65];
-            return Ok(());
+            return;
         }
         self.active = true;
         for (i, row) in self.gradient.iter_mut().enumerate() {
             let (lo, hi) = (i.saturating_sub(1), (i + 1).min(64));
             *row = from_fn(|k| (self.grade[hi][k] - self.grade[lo][k]) * 64. / (hi - lo) as f64);
         }
-        Ok(())
     }
 
     fn master_curve(&mut self, r: &UniversalRecipe) {

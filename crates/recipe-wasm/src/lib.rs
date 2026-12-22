@@ -52,6 +52,65 @@ pub fn convert(
     Ok(out)
 }
 
+#[wasm_bindgen(js_name=compiledModule)]
+pub fn compiled_module() -> JsValue {
+    wasm_bindgen::module()
+}
+
+#[wasm_bindgen(js_name=runBatch)]
+pub fn run_batch(input: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String> {
+    recipe_core::reverse::evaluate(input, id, width)
+}
+
+#[wasm_bindgen]
+pub struct ReverseFit(recipe_core::reverse::Conversion);
+
+#[wasm_bindgen]
+impl ReverseFit {
+    pub fn advance(&mut self, reply: Vec<f64>) -> Result<Option<String>, String> {
+        use recipe_core::reverse;
+        Ok(self
+            .0
+            .advance(reply)
+            .map_err(|e| format!("reverse xmp: {e}"))?
+            .map(|(bytes, card)| {
+                json!({"bytes":bytes,"card":card,"warnings":[reverse::WARNING]}).to_string()
+            }))
+    }
+    pub fn request(&self) -> Vec<f64> {
+        self.0.take_request()
+    }
+}
+
+#[wasm_bindgen(js_name=convertCard)]
+pub fn convert_card(
+    data: &[u8],
+    from: &str,
+    to: &str,
+    flatten: bool,
+    densify: bool,
+    model: &[u8],
+    workers: usize,
+) -> Result<ReverseFit, String> {
+    use recipe_core::reverse;
+    let m = reverse::Model::load(model)?;
+    let source = if from.is_empty() {
+        Format::detect(data).map_err(|e| format!("detect unknown: {e}"))?
+    } else {
+        from.parse()?
+    };
+    if source != Format::Xmp || to != "np3" || flatten || densify {
+        return Err(format!(
+            "validate {to}: engine v3 requires XMP→NP3 without other conversion options"
+        ));
+    }
+    Ok(ReverseFit(reverse::Conversion::new(
+        m,
+        data.to_vec(),
+        workers,
+    )))
+}
+
 #[wasm_bindgen(js_name=extractFullRecipe)]
 pub fn extract_full(data: &[u8], fmt: &str) -> Result<String, String> {
     let f = fmt

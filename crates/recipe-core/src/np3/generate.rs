@@ -168,6 +168,29 @@ pub(super) fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
     data.extend(payload);
 }
 
+pub(crate) fn slider_transfer(r: &UniversalRecipe) -> Result<UniversalRecipe, String> {
+    r.validate_grading_for_lut()
+        .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
+    let mut out = UniversalRecipe {
+        contrast: percent(percent(r.contrast) + r.dehaze / 2),
+        highlights: percent(r.highlights),
+        shadows: percent(r.shadows),
+        whites: percent(r.whites),
+        blacks: percent(percent(r.blacks) - r.dehaze / 4),
+        saturation: percent(percent(r.saturation) + r.vibrance / 2),
+        color_grading: Some(color_grading(r)),
+        ..Default::default()
+    };
+    for (dst, v) in out
+        .colors_mut()
+        .into_iter()
+        .zip(apply_camera_calibration(r))
+    {
+        *dst = v
+    }
+    Ok(out)
+}
+
 /// Encode a new 0310 preset or update fields in a copy of the original NP3.
 pub fn generate(r: &UniversalRecipe) -> Result<Vec<u8>, String> {
     if r.xmp_canonical_color_grading {

@@ -4,6 +4,7 @@ use crate::UniversalRecipe;
 pub use generate::{GenerateOptions, generate, generate_with_options, simplify};
 pub use parse::parse;
 pub use parse::parse_with_options;
+pub(crate) use parse::predictor;
 const META: &str = "adobe:ns:meta/";
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const CRS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
@@ -127,16 +128,35 @@ pub(crate) fn check_split(r: &UniversalRecipe) -> Result<(), String> {
     }
     Ok(())
 }
-fn check_grading(cg: crate::models::ColorGrading) -> Result<(), String> {
-    if !(-100..=100).contains(&cg.balance)
-        || !(0..=100).contains(&cg.blending)
-        || [cg.highlights, cg.shadows, cg.midtone].iter().any(|z| {
-            !(0..=360).contains(&z.hue)
-                || !(0..=100).contains(&z.chroma)
-                || !(-100..=100).contains(&z.brightness)
-        })
-    {
-        return Err("canonical grading out of range".into());
+fn check_grading(cg: crate::models::ColorGrading, operation: &str) -> Result<(), String> {
+    for (field, n, lo, hi) in [
+        ("SplitToningHighlightHue", cg.highlights.hue, 0, 360),
+        (
+            "SplitToningHighlightSaturation",
+            cg.highlights.chroma,
+            0,
+            100,
+        ),
+        (
+            "ColorGradeHighlightLum",
+            cg.highlights.brightness,
+            -100,
+            100,
+        ),
+        ("ColorGradeMidtoneHue", cg.midtone.hue, 0, 360),
+        ("ColorGradeMidtoneSat", cg.midtone.chroma, 0, 100),
+        ("ColorGradeMidtoneLum", cg.midtone.brightness, -100, 100),
+        ("SplitToningShadowHue", cg.shadows.hue, 0, 360),
+        ("SplitToningShadowSaturation", cg.shadows.chroma, 0, 100),
+        ("ColorGradeShadowLum", cg.shadows.brightness, -100, 100),
+        ("ColorGradeBlending", cg.blending, 0, 100),
+        ("SplitToningBalance", cg.balance, -100, 100),
+    ] {
+        if !(lo..=hi).contains(&n) {
+            return Err(format!(
+                "{operation} xmp ({field}): canonical grading value {n} out of range [{lo}, {hi}]"
+            ));
+        }
     }
     Ok(())
 }

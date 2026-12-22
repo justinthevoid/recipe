@@ -6,20 +6,22 @@ import (
 	"os"
 	"time"
 
+	"github.com/justinthevoid/recipe/internal/reverse"
 	"github.com/spf13/cobra"
 )
 
 // ConversionResult represents the result of a single file conversion
 type ConversionResult struct {
-	Input         string   `json:"input"`
-	Output        string   `json:"output"`
-	SourceFormat  string   `json:"source_format"`
-	TargetFormat  string   `json:"target_format"`
-	Success       bool     `json:"success"`
-	DurationMs    int64    `json:"duration_ms"`
-	FileSizeBytes int64    `json:"file_size_bytes,omitempty"`
-	Warnings      []string `json:"warnings,omitempty"`
-	Error         string   `json:"error,omitempty"`
+	Input         string        `json:"input"`
+	Output        string        `json:"output"`
+	SourceFormat  string        `json:"source_format"`
+	TargetFormat  string        `json:"target_format"`
+	Success       bool          `json:"success"`
+	DurationMs    int64         `json:"duration_ms"`
+	FileSizeBytes int64         `json:"file_size_bytes,omitempty"`
+	Warnings      []string      `json:"warnings,omitempty"`
+	Card          *reverse.Card `json:"card,omitempty"`
+	Error         string        `json:"error,omitempty"`
 }
 
 // BatchResult aggregates results from all file conversions
@@ -57,6 +59,23 @@ func outputConversionResult(result ConversionResult, jsonMode bool) {
 			duration := formatMilliseconds(result.DurationMs)
 			fmt.Fprintf(os.Stdout, "✓ Converted %s → %s (%s, %s)\n",
 				result.Input, result.Output, fileSize, duration)
+			if c := result.Card; c != nil {
+				wb := c.WhiteBalance
+				if c.Kelvin != 0 {
+					wb = fmt.Sprintf("%d K", c.Kelvin)
+					if c.FineTune != "" {
+						wb += " " + c.FineTune
+					}
+				}
+				ev := "0"
+				if c.EVThirds != 0 {
+					ev = fmt.Sprintf("%+d/3", c.EVThirds)
+					if c.EVThirds%3 == 0 {
+						ev = fmt.Sprintf("%+d", c.EVThirds/3)
+					}
+				}
+				fmt.Fprintf(os.Stdout, "Zf recipe card — %s\n  White balance  %s\n  Exposure compensation  %s EV\n  Active D-Lighting  %s\n", c.Name, wb, ev, c.ActiveDLighting)
+			}
 
 			// Warnings go to stderr
 			if len(result.Warnings) > 0 {

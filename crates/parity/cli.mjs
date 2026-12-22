@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { join, extname } from "node:path";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
-import { fixtures, input, buildCli, temp, v5 } from "./common.mjs";
+import { fixtures, input, buildCli, temp, v5, root } from "./common.mjs";
 
 const bins = buildCli();
 const dirs = ["go", "rust"].map(d => join(temp, d));
@@ -20,7 +20,7 @@ function stable(bytes, command) {
     /("parsed_at": )"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"/, '$1"<UTC>"'));
   if (command !== "convert" && command !== "batch") return bytes;
   return Buffer.from(bytes.toString().replace(/("duration_ms": )\d+/g,"$1<ms>")
-    .replace(/(\d+ms|\d+\.\d{2}s)(?=( total)?\)\n$)/,"<duration>"));
+    .replace(/(\d+ms|\d+\.\d{2}s)(?=( total)?\)\n(?:Zf recipe card|$))/,"<duration>"));
 }
 
 function equal(a,b,where) {
@@ -75,6 +75,29 @@ function check(label, args, {status = 0, outputDir, files = [], stdout = status 
   } catch(e) {
     if (!group.failures++) console.error(args.join(" "),e.message.slice(0,500),b.stderr.toString().slice(0,180));
     process.exitCode=1;
+  }
+}
+
+if (!process.argv.includes("--v5-only")) {
+  const reverseDir = join(root, "internal/reverse/testdata");
+  for (const dir of dirs) {
+    writeFileSync(join(dir, "sample.xmp"), readFileSync(join(reverseDir, "sample-03.xmp")));
+    writeFileSync(join(dir, "mini.bin"), readFileSync(join(reverseDir, "mini.bin")));
+  }
+  const card = ["convert", "sample.xmp", "--to", "np3", "--engine", "v3"];
+  for (const [id, model, flags] of [
+    ["mini", "mini.bin", []], ["full", join(root, "models/reverse-v3.bin"), ["--json"]],
+  ]) {
+    const outputDir = "reverse-" + id;
+    check("reverse", [...card, "--model", model, "-o", outputDir + "/card.np3", ...flags],
+      { outputDir, stdout: true, files: ["card.np3"] });
+  }
+  for (const flags of [[], ["--model", "mini.bin", "--flatten-curves"]]) {
+    check("reverse refusal", [...card, "--json", ...flags], {status: 1, stdout: true});
+  }
+  if (process.argv.includes("--reverse-only")) {
+    console.log(Object.fromEntries(totals));
+    process.exit(process.exitCode || 0);
   }
 }
 

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"syscall/js"
@@ -14,6 +15,7 @@ import (
 	"github.com/justinthevoid/recipe/internal/lut"
 	"github.com/justinthevoid/recipe/internal/models"
 	"github.com/justinthevoid/recipe/internal/presetinspect"
+	"github.com/justinthevoid/recipe/internal/reverse"
 )
 
 // newPromise creates a Promise and releases its executor, which would otherwise
@@ -29,7 +31,8 @@ func newPromise(executor js.Func) js.Value {
 // JavaScript signature:
 //
 //	convert(inputBytes: Uint8Array, fromFormat: string, toFormat: string,
-//	        flattenCurves?: boolean, densifyCurves?: boolean, engine?: string) -> Promise<Uint8Array>
+//	        flattenCurves?: boolean, densifyCurves?: boolean, engine?: string,
+//	        model?: Uint8Array) -> Promise<Uint8Array | {bytes, card, warnings}>
 //
 // Parameters:
 //   - inputBytes: Uint8Array containing the source file data
@@ -37,7 +40,8 @@ func newPromise(executor js.Func) js.Value {
 //   - toFormat: Target format ("np3" or "xmp")
 //   - flattenCurves: optional; NP3→XMP curve → basic params
 //   - densifyCurves: optional; NP3→XMP 16-point monotonic cubic densification
-//   - engine: optional, "v5" selects the fixed-strength Flexible Color Look
+//   - engine: "v5" selects the forward Look, "v3" returns the structured result
+//   - model: local reverse parameter bytes, required only for "v3"
 func convertWrapper(this js.Value, args []js.Value) interface{} {
 	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
 		resolve := promiseArgs[0]
@@ -69,12 +73,29 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 				opts.Engine = args[5].String()
 			}
 
-			outputBytes, skipReason, err := converter.ConvertWithOptionsReport(inputBytes, fromFormat, toFormat, opts)
+			var model reverse.Predictor
+			if len(args) >= 7 && !args[6].IsUndefined() {
+				value := args[6]
+				if opts.Engine != converter.EngineV3 || value.Type() != js.TypeObject ||
+					!value.InstanceOf(js.Global().Get("Uint8Array")) || value.Get("byteLength").Float() > reverse.MaxModelBytes {
+					reject.Invoke("model must be a bounded Uint8Array for engine v3")
+					return
+				}
+				data := make([]byte, value.Get("byteLength").Int())
+				js.CopyBytesToGo(data, value)
+				loaded, err := reverse.Load(bytes.NewReader(data))
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				model = loaded
+			}
+			outputBytes, card, skipReason, err := converter.ConvertWithCard(inputBytes, fromFormat, toFormat, opts, model)
 			if err != nil {
 				reject.Invoke(err.Error())
 				return
 			}
-			if skipReason != "" {
+			if skipReason != "" && card == nil {
 				if console := js.Global().Get("console"); console.Truthy() {
 					console.Call("warn", skipReason)
 				}
@@ -82,6 +103,18 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 
 			outputJS := js.Global().Get("Uint8Array").New(len(outputBytes))
 			js.CopyBytesToJS(outputJS, outputBytes)
+			if card != nil {
+				data, err := json.Marshal(card)
+				if err != nil {
+					reject.Invoke(err.Error())
+					return
+				}
+				resolve.Invoke(map[string]any{
+					"bytes": outputJS, "card": js.Global().Get("JSON").Call("parse", string(data)),
+					"warnings": []any{skipReason},
+				})
+				return
+			}
 			resolve.Invoke(outputJS)
 		}()
 

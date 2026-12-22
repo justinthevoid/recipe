@@ -19,7 +19,12 @@ func (b profile) pair(v *[9][2]float64) (float64, float64) {
 	return lerp(a[0], c[0], b.t), lerp(a[1], c[1], b.t)
 }
 
-func (p *fit) grade(x vec, s *settings, b profile) (vec, vec) {
+type gradeInput struct {
+	u, z vec
+	mask uint64
+}
+
+func (p *fit) gradeInput(x vec, b profile) gradeInput {
 	// Work in fitted grading primaries and invert the quadratic lookup
 	// coordinate after applying the three independent grading curves.
 	a := p.Grade
@@ -30,11 +35,26 @@ func (p *fit) grade(x vec, s *settings, b profile) (vec, vec) {
 	}
 	u := p.primaries.apply(input)
 	shift := b.three(&p.Ordinate)
-	var delta, gradient vec
+	var in gradeInput
 	for k, y := range u {
 		v := math.Pow(max(1e-8, y), 1/power) - .055
-		u[k] = v
+		in.u[k] = v
 		z := clip(scale*v+quad*v*(1-v)+offset+shift[k]) * 64
+		in.z[k] = z
+		in.mask |= 1 << min(int(z), 63)
+	}
+	return in
+}
+
+func (p *fit) grade(x vec, s *settings, b profile) (vec, vec) {
+	return p.applyGrade(x, s, b, p.gradeInput(x, b))
+}
+
+func (p *fit) applyGrade(x vec, s *settings, b profile, in gradeInput) (vec, vec) {
+	scale, power, quad := p.Grade[6], p.Grade[7], p.Grade[8]
+	u := in.u
+	var delta, gradient vec
+	for k, z := range in.z {
 		i := min(int(z), 63)
 		t := z - float64(i)
 		delta[k] = lerp(s.grade[i][k], s.grade[i+1][k], t)
@@ -86,6 +106,7 @@ func (a sector) sample(row *[32]vec) vec { return mix(row[a.i], row[a.j], a.t) }
 func (a sector) half(row *[16]vec) vec { return mix(row[a.i/2], row[a.j/2], a.t) }
 
 type response struct {
+	sector                 int
 	y, cb, cr, chroma, low float64
 	dc, dh, dg, dl, dy     float64
 	blur, blur2, blended   vec
@@ -173,13 +194,16 @@ func (p *fit) blend(x, g vec, s *settings, b profile) response {
 	rad := c * max(0, (1+dc)*(1+dg)+q[2]*dg*dc+q[3]*sq(dh))
 	lum := y + dy + c*(dl*(1+(1+q[4])*dc)+q[5]*dg*dc+q[6]*dh+q[7]*dg)
 	sin, cos := math.Sincos(theta)
-	return response{y, cb, cr, c, low, dc, dh, dg, dl, dy, near, far, rgb(lum, rad*cos, rad*sin)}
+	return response{a.i, y, cb, cr, c, low, dc, dh, dg, dl, dy, near, far, rgb(lum, rad*cos, rad*sin)}
 }
 
 func (p *fit) point(x vec, s *settings) vec {
 	b := atBrightness(x.luma())
 	g, grad := p.grade(x, s, b)
-	r := p.blend(x, g, s, b)
+	return p.finish(x, g, grad, s, p.blend(x, g, s, b))
+}
+
+func (p *fit) finish(x, g, grad vec, s *settings, r response) vec {
 	c := r.chroma
 	t := p.Tone
 	color := mix(r.blended, r.blended.clipped(), t[3])

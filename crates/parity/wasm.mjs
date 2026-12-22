@@ -41,7 +41,11 @@ async function call(api, key, args) {
   assert.equal(result instanceof Promise, key !== "getVersion", key);
   try {
     const value = await result;
-    if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
+    if (key === "convert" && args[5] === "v3") {
+      assert(value.bytes instanceof Uint8Array);
+      assert(value.card.name);
+      assert.match(value.warnings[0], /Experimental recipe card/);
+    } else if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
     else assert.equal(typeof value, "string");
     return { value, warnings: [...warnings] };
   } catch (error) {
@@ -82,6 +86,64 @@ async function compare(path, key, ...args) {
     process.exitCode = 1;
   }
   return a.value;
+}
+
+const gradingPacket = attrs => new TextEncoder().encode(
+  `<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description ${attrs}/></rdf:RDF></x:xmpmeta>`
+);
+const badLuminance = [101, 516222, 2147483647];
+if (!process.argv.includes("--v5-only")) {
+  const dir = join(root, "internal/reverse/testdata");
+  const reverseSample = readFileSync(join(dir, "sample-03.xmp"));
+  const mini = readFileSync(join(dir, "mini.bin"));
+  const full = readFileSync(join(root, "models/reverse-v3.bin"));
+  const args = [reverseSample, "", "np3", false, false, "v3"];
+  for (const params of [undefined, {}, mini.subarray(0, -1)]) {
+    await compare("v3 refusal", "convert", ...args, params);
+  }
+  for (const n of badLuminance) {
+    const bad = gradingPacket(`crs:ColorGradeShadowHue="10" crs:ColorGradeShadowSat="10" crs:ColorGradeShadowLum="${n}"`);
+    assert.equal(await compare("v3 grading " + n, "convert", bad, "xmp", "np3", false, false, "v3", mini), undefined);
+  }
+  // Exercise the full chart so the solver actually requests batches.
+  const { BrowserWorker } = await import("./reverse-workers.mjs");
+  const prior = globalThis.Worker;
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    globalThis.Worker = undefined;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { hardwareConcurrency: 4 } });
+    let serial;
+    for (const [params, file] of [[mini, "mini.json"], [full, "exported.json"]]) {
+      const expected = JSON.parse(readFileSync(join(dir, file)))[3];
+      const out = await compare("v3 inline", "convert", ...args, params);
+      assert.deepEqual(out.card, expected.card);
+      assert.equal(createHash("sha256").update(out.bytes).digest("hex"), expected.sha256);
+      if (params === full) serial = out;
+    }
+    let attempts = 0, terminated = 0;
+    globalThis.Worker = class {
+      constructor() {
+        if (++attempts === 2) throw new Error("Worker blocked");
+      }
+      postMessage() {}
+      terminate() { terminated++; }
+    };
+    assert.deepEqual(await candidate.convert(...args, full), serial);
+    assert.equal(attempts, 2);
+    assert.equal(terminated, 1);
+    globalThis.Worker = BrowserWorker;
+    assert.deepEqual(await candidate.convert(...args, full), serial);
+    assert(BrowserWorker.count > 1);
+  } finally {
+    if (navigator) Object.defineProperty(globalThis, "navigator", navigator);
+    else delete globalThis.navigator;
+    if (prior === undefined) delete globalThis.Worker;
+    else globalThis.Worker = prior;
+  }
+  if (process.argv.includes("--reverse-only")) {
+    log(Object.fromEntries(stats));
+    process.exit(process.exitCode || 0);
+  }
 }
 
 // The Go runtime must let go of inputs once a call has settled. Each input is
@@ -131,6 +193,17 @@ for (const recipe of [parsed, JSON.stringify({
 }
 for (const bad of ["{", "[]", '{"xmpCanonicalColorGrading":true}', '{"description":"bad\\u0000value"}']) {
   assert.equal(await compare("bad recipe", "generateV5", bad), undefined);
+}
+for (const brightness of badLuminance) {
+  const recipe = JSON.stringify({ colorGrading: { shadows: { brightness } } });
+  assert.equal(await compare("v5 grading " + brightness, "generateV5", recipe), undefined);
+  const split = JSON.stringify({ splitHighlightSaturation: brightness });
+  assert.equal(await compare("v5 split " + brightness, "generateV5", split), undefined);
+  const wheels = 'crs:SplitToningHighlightHue="0" crs:SplitToningHighlightSaturation="0" crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="0"';
+  for (const zone of ["Shadow", "Global"]) {
+    const bad = gradingPacket(`${wheels} crs:ColorGrade${zone}Lum="${brightness}"`);
+    assert.equal(await compare("canonical " + zone, "generateV5FromCanonicalXMP", bad), undefined);
+  }
 }
 const incomplete = new TextEncoder().encode(new TextDecoder().decode(canonical).replace('crs:SplitToningShadowSaturation="0"', ""));
 for (const bad of [incomplete, new Uint8Array(), "bad type"]) {
@@ -230,7 +303,7 @@ for (const size of [1,66]) await compare("invalid", "generateLUT", "{}", size);
 log(Object.fromEntries(stats));
 const gzip = file => gzipSync(readFileSync(file), {level:9}).length;
 const size = (wasm, ...js) => ({ wasm: gzip(wasm), total: gzip(wasm) + js.reduce((n,f)=>n+gzip(f),0) });
-log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs")) });
+log("gzip bytes", { go: size(go, runtime), rust: size(rustFile, join(pkg,"recipe_wasm.js"), join(pkg,"recipe.mjs"), join(pkg,"reverse-worker.mjs")) });
 if (!process.exitCode) {
   const warm = [];
   for (const args of forward) {

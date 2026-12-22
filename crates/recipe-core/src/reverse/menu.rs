@@ -1,0 +1,242 @@
+use super::{KNOTS, Menu, Model, Rgb, fit::*, metric::*};
+const ALLOW_TINT: bool = false;
+impl Menu {
+    fn weights(self) -> [f64; 15] {
+        let mut w = [0.; 15];
+        if self.kelvin != 0 {
+            let nodes = [4200., 5000., 5600., 6200., 7000.];
+            let k = self.kelvin as f64;
+            let j = nodes.partition_point(|&v| v < k).clamp(1, 4);
+            let t = (1. / k - 1. / nodes[j - 1]) / (1. / nodes[j] - 1. / nodes[j - 1]);
+            w[j] = 1. - t;
+            w[j + 1] = t;
+            if self.tint != 0 {
+                let i = if self.tint < 0 { 7 } else { 6 };
+                w[i] = self.tint.abs() as f64 / 3.;
+                w[3] -= w[i]
+            }
+        }
+        w[if self.thirds < 0 { 8 } else { 9 }] = self.thirds.abs() as f64 / 2.;
+        if self.adl > 0 {
+            w[9 + self.adl.min(5)] = 1.
+        }
+        w
+    }
+}
+#[derive(Clone, Copy)]
+struct Proposal {
+    menu: Menu,
+    seed: Vector,
+    score: f64,
+}
+fn best(p: &[Proposal]) -> Proposal {
+    p[1..]
+        .iter()
+        .copied()
+        .fold(p[0], |a, b| if b.score < a.score { b } else { a })
+}
+
+impl Model {
+    fn adjust(&self, x: &[Rgb], menu: Menu, ix: impl Iterator<Item = usize>) -> Vec<Rgb> {
+        let weights = menu.weights();
+        ix.map(|k| {
+            let mut shift = [0.; 3];
+            for (j, &v) in weights.iter().enumerate() {
+                if v != 0. {
+                    for (c, d) in self.stops[k][j].iter().enumerate() {
+                        shift[c] += v * d
+                    }
+                }
+            }
+            std::array::from_fn(|c| ((x[k][c] + 0.05) * shift[c].exp() - 0.05).clamp(0., 1.))
+        })
+        .collect()
+    }
+
+    // Share the 360-patch Jacobian and factorization among menu candidates.
+    fn proposals(
+        &self,
+        f: &mut Fit,
+        x: &[Rgb],
+        seed: Vector,
+        eligible: bool,
+    ) -> Result<[Proposal; 5], String> {
+        let n = x.len().min(360);
+        let ix: Vec<_> = (0..n).map(|i| i * (x.len() - 1) / (n - 1).max(1)).collect();
+        let q = cartesian(seed);
+        let (axes, inv) = axes(STORED, q, 4., true);
+        let mut res = Vec::with_capacity(axes.len());
+        for v in axes {
+            let tr = f.transform(&v, false, false)?;
+            res.push(
+                ix.iter()
+                    .map(|&k| residual(lab(tr.point(x[k])), f.target[k]))
+                    .collect::<Vec<_>>(),
+            );
+        }
+        let mut gram = [[0.; 51]; 51];
+        let mut jac = vec![[[0.; 3]; 51]; n];
+        for (k, &r) in res[0].iter().enumerate() {
+            let weight = (norm(r) + 1.).powf(-0.4);
+            for i in STORED {
+                for c in 0..3 {
+                    jac[k][i][c] = (res[i - 4][k][c] - res[i + 42][k][c]) * inv[i]
+                }
+                for j in 5..=i {
+                    gram[i][j] += weight * dot(jac[k][i], jac[k][j])
+                }
+            }
+            for i in STORED {
+                for c in &mut jac[k][i] {
+                    *c *= weight
+                }
+            }
+        }
+        for i in STORED {
+            gram[i][i] = 1.17 * gram[i][i] + 12. / sq(SCALE[i])
+        }
+        factor(STORED, &mut gram)?;
+        let base = f.transform(&seed, false, false)?;
+        let mut rank = |menu: Menu| -> Result<Proposal, String> {
+            let shifted = self.adjust(x, menu, ix.iter().copied());
+            let mut b = [0.; 51];
+            for (k, &p) in shifted.iter().enumerate() {
+                let r = residual(lab(base.point(p)), f.target[ix[k]]);
+                for i in STORED {
+                    b[i] += dot(jac[k][i], r)
+                }
+            }
+            let step = solve(STORED, &gram, b);
+            let mut v = q;
+            let mut reg = 0.;
+            for i in STORED {
+                v[i] += step[i];
+                reg += sq(step[i] / SCALE[i])
+            }
+            let seed = discrete(v, true);
+            let trial = f.transform(&seed, false, false)?;
+            let (mut sum, mut squares) = (0., 0.);
+            for (k, &p) in shifted.iter().enumerate() {
+                let d = norm(residual(lab(trial.point(p)), f.target[ix[k]]));
+                sum += (d + 0.09).sqrt();
+                squares += d
+            }
+            let mut score = raw_loss(sum, squares, n)
+                + 0.006 * reg
+                + 0.004 * menu.tint.abs() as f64
+                + 0.008 * menu.thirds.abs() as f64;
+            if menu.kelvin != 0 {
+                score += 0.012
+            }
+            if menu.adl != 0 {
+                score += 0.010
+            }
+            Ok(Proposal { menu, seed, score })
+        };
+        let default = Menu::default();
+        let base = rank(default)?;
+        let mut wb = vec![base];
+        let mut ev = vec![base];
+        let mut adl = vec![base];
+        for kelvin in [4200, 4600, 5000, 5300, 5600, 5900, 6200, 6600, 7000] {
+            for tint in -3..=3 {
+                // Preserve the vetoed comparison set, but never return a hidden tint.
+                if eligible && !ALLOW_TINT && tint != 0 {
+                    continue;
+                }
+                wb.push(rank(Menu {
+                    kelvin,
+                    tint,
+                    ..default
+                })?)
+            }
+        }
+        let stops = [0, -1, 1, -2, 2];
+        let levels = [0, 1, 2, 3, 4, 6];
+        for &thirds in &stops[1..] {
+            ev.push(rank(Menu { thirds, ..default })?)
+        }
+        for &a in &levels[1..] {
+            adl.push(rank(Menu { adl: a, ..default })?)
+        }
+        let mut joint = Vec::new();
+        for setting in [default, best(&wb[1..]).menu] {
+            for thirds in stops {
+                for adl in levels {
+                    joint.push(rank(Menu {
+                        thirds,
+                        adl,
+                        ..setting
+                    })?)
+                }
+            }
+        }
+        Ok([base, best(&ev), best(&adl), best(&joint), best(&wb)])
+    }
+
+    pub(super) async fn inverse(
+        &self,
+        x: &[Rgb],
+        y: &[Rgb],
+        initial: Vector,
+        absolute: bool,
+        pool: &super::pool::Pool,
+    ) -> Result<(Vector, Menu), String> {
+        let prior = cartesian(initial);
+        let mut f = Fit::new(prior, y);
+        let mut v = f
+            .optimize(x, SLIDERS, discrete(prior, false), 18, pool)
+            .await?;
+        let mut neutral = [0.; 51];
+        neutral[..5].copy_from_slice(&v[..5]);
+        let ramp = f.transform(&neutral, true, false)?;
+        for (i, k) in KNOTS.iter().enumerate() {
+            let p = ramp.point([*k as f64 / 255.; 3]);
+            v[41 + i] = (p[0] + p[1] + p[2]) * 85.
+        }
+        let seed = f
+            .optimize(x, STORED, discrete(cartesian(v), true), 15, pool)
+            .await?;
+        let eligible = self.policy & (if absolute { 1 } else { 2 }) != 0;
+        let mut seen = Vec::new();
+        let mut result = None;
+        let mut lowest = f64::INFINITY;
+        for Proposal { menu, seed, .. } in self.proposals(&mut f, x, seed, eligible)? {
+            if seen.contains(&menu) || (menu.kelvin != 0 && !eligible) {
+                continue;
+            }
+            seen.push(menu);
+            let adjusted;
+            let shifted = if menu == Menu::default() {
+                x
+            } else {
+                adjusted = self.adjust(x, menu, 0..x.len());
+                &adjusted
+            };
+            let v = f.optimize(shifted, STORED, seed, 8, pool).await?;
+            let tr = f.transform(&v, false, true)?;
+            let mut ds: Vec<_> = shifted
+                .iter()
+                .zip(&f.target)
+                .map(|(&p, &t)| norm(residual(lab(tr.point(p)), t)).sqrt())
+                .collect();
+            let sum: f64 = ds.iter().sum();
+            ds.sort_unstable_by(f64::total_cmp);
+            let pos = 0.95 * (ds.len() - 1) as f64;
+            let i = pos as usize;
+            let p95 = ds[i] + (pos - i as f64) * (ds[(i + 1).min(ds.len() - 1)] - ds[i]);
+            let mut score = sum / x.len() as f64 + 0.18 * p95 + 0.01 * menu.thirds.abs() as f64;
+            if menu.kelvin != 0 {
+                score += 0.015
+            }
+            if menu.adl != 0 {
+                score += 0.01
+            }
+            if score < lowest {
+                lowest = score;
+                result = Some((v, menu))
+            }
+        }
+        result.ok_or_else(|| "no finite camera fit".into())
+    }
+}

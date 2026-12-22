@@ -68,7 +68,7 @@ fn project(samples: &[u16; 257]) -> Result<Vec<(usize, usize)>, String> {
     Ok(points)
 }
 
-fn endpoint(h0: f64, h1: f64, d0: f64, d1: f64) -> f64 {
+pub(crate) fn endpoint(h0: f64, h1: f64, d0: f64, d1: f64) -> f64 {
     let v = ((2. * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
     if v * d0 <= 0. {
         0.
@@ -82,8 +82,12 @@ fn endpoint(h0: f64, h1: f64, d0: f64, d1: f64) -> f64 {
 impl Settings {
     pub(super) fn stored_curve(&mut self, samples: &[u16; 257]) -> Result<(), String> {
         let pts = project(samples)?;
+        self.authored(&pts);
+        Ok(())
+    }
+    pub(super) fn authored(&mut self, pts: &[(usize, usize)]) {
         let n = pts.len();
-        let [mut x, mut y, mut h, mut d, mut second, mut slope, mut diag] = [[0.; 8]; 7];
+        let [mut x, mut y, mut h, mut d, mut second, mut slope, mut diag] = [[0.; 10]; 7];
         for (i, &(u, v)) in pts.iter().enumerate() {
             x[i] = u as f64 / 255.;
             y[i] = v as f64 / 255.;
@@ -147,6 +151,55 @@ impl Settings {
             .map(|i| (-0.5 * sq((i as f64 - radius as f64) / sigma)).exp())
             .collect();
         let sum: f64 = kernel.iter().sum();
+        if n == 10
+            && pts
+                .iter()
+                .zip(crate::reverse::KNOTS)
+                .all(|(p, k)| p.0 == k as usize)
+        {
+            // For fixed abscissae the PCHIP residual is linear in ten
+            // offsets and ten (limited) slopes. Filter their basis once.
+            static BASIS: std::sync::OnceLock<Vec<[f64; 20]>> = std::sync::OnceLock::new();
+            let basis = BASIS.get_or_init(|| {
+                let mut weights = vec![[0.; 20]; N + 1];
+                let mut j = 0;
+                for (i, w) in weights.iter_mut().enumerate() {
+                    let z = i as f64 / N as f64;
+                    while j < 8 && z > x[j + 1] {
+                        j += 1
+                    }
+                    let b = (z - x[j]) / h[j];
+                    let a = 1. - b;
+                    w[j] = a * a * (1. + 2. * b);
+                    w[j + 1] = b * b * (1. + 2. * a);
+                    w[j + 10] = a * a * b * h[j];
+                    w[j + 11] = -a * b * b * h[j];
+                }
+                let mut filtered = vec![[0.; 20]; N + 1];
+                for (i, row) in filtered.iter_mut().enumerate() {
+                    for (k, &v) in kernel.iter().enumerate() {
+                        let w = &weights[(i + k).saturating_sub(radius).min(N)];
+                        for j in 0..20 {
+                            row[j] += v * w[j]
+                        }
+                    }
+                    for q in row {
+                        *q /= sum
+                    }
+                }
+                filtered
+            });
+            for (i, row) in basis.iter().enumerate() {
+                let mut value = 0.;
+                for j in 0..10 {
+                    value += row[j] * (y[j] - x[j]) + row[j + 10] * (slope[j] - 1.)
+                }
+                self.bend[i] = value - residual[i];
+            }
+            // Only the current forward fit uses slope. It always receives
+            // the projected bank (at most eight knots).
+            return;
+        }
         for (i, &v) in residual.iter().enumerate() {
             let (lo, hi) = (i.saturating_sub(1), (i + 1).min(N));
             self.slope[i] = (residual[hi] - residual[lo]) * N as f64 / (hi - lo) as f64;
@@ -156,6 +209,5 @@ impl Settings {
             }
             self.bend[i] = filtered / sum - v;
         }
-        Ok(())
     }
 }

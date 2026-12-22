@@ -143,6 +143,71 @@ func resample(grid *[17 * 17 * 17]vec, r, g, b int) vec {
 	return sum.clipped()
 }
 
+// ReferenceTransform prepares the older point fit alone for the reverse
+// predictor's slider-transfer features. Inputs are already encoded Nikon
+// chart colors, so neither the forward base table nor a Look is applied.
+func ReferenceTransform(r *models.UniversalRecipe) (func([3]float64) [3]float64, error) {
+	return ReferenceWithCurve(r, nil)
+}
+
+// ReferenceCurve caches the tone response shared by color-only trials.
+type ReferenceCurve struct {
+	natural, alt, bend curve
+}
+
+// PrepareReferenceCurve uses authored knots for the smooth search, or
+// projects an actual saved bank when re-ranking quantized candidates.
+func PrepareReferenceCurve(pts []models.ToneCurvePoint, bank *[257]uint16) (*ReferenceCurve, error) {
+	if bank != nil {
+		var err error
+		pts, err = project(bank)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(pts) < 2 || len(pts) > 10 {
+		return nil, fmt.Errorf("invalid reference curve length")
+	}
+	for i, p := range pts {
+		if p.Input < 0 || p.Input > 255 || p.Output < 0 || p.Output > 255 || (i > 0 && p.Input <= pts[i-1].Input) {
+			return nil, fmt.Errorf("invalid reference curve point")
+		}
+	}
+	var s settings
+	s.storedCurve(pts)
+	return &ReferenceCurve{s.natural, s.alt, s.bend}, nil
+}
+
+func ReferenceWithCurve(r *models.UniversalRecipe, tone *ReferenceCurve) (func([3]float64) [3]float64, error) {
+	ref, err := PrepareReference(r, tone)
+	if err != nil {
+		return nil, err
+	}
+	return ref.Point, nil
+}
+
+// Reference is the prepared older point model used by the inverse.
+type Reference struct {
+	p    *fit
+	s    *settings
+	tone *ReferenceCurve
+}
+
+func PrepareReference(r *models.UniversalRecipe, tone *ReferenceCurve) (*Reference, error) {
+	c, err := load()
+	if err != nil {
+		return nil, err
+	}
+	s, err := c.prepare(r, nil)
+	if err != nil {
+		return nil, err
+	}
+	if tone != nil {
+		s.natural, s.alt, s.bend = tone.natural, tone.alt, tone.bend
+	}
+	return &Reference{&c.reference, s, tone}, nil
+}
+
 // Table returns a 32³ RGBTable in R-outer, B-inner order. The caller
 // supplies samples only when a stored tone curve was positively identified.
 func Table(r *models.UniversalRecipe, samples *[257]uint16) ([][3]uint16, error) {
