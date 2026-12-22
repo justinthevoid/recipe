@@ -36,6 +36,17 @@ make cli
 ./recipe batch *.xmp --to np3
 ```
 
+### Experimental camera recipes
+
+The Go and Rust CLIs can fit a Flexible Color NP3 and a Zf settings card
+from a Lightroom preset. Supply the matching [local model](docs/reverse-model.md)
+for the selected engine. Use the camera settings in the JSON output alongside
+the NP3. The default conversion stays the same.
+
+```sh
+./recipe convert input.xmp --to np3 --engine v5 --model models/reverse-v5.bin -o look.np3 --json
+```
+
 ### Experimental forward color engine
 
 ```bash
