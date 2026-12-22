@@ -1007,7 +1007,8 @@ func formatColorGradingZoneHue(cg *models.ColorGrading, zone string) string {
 	case "highlights":
 		return formatInt(cg.Highlights.Hue)
 	case "midtone":
-		return formatInt(cg.Midtone.Hue)
+		// The parser takes any midtone hue. Lightroom does not.
+		return formatInt(min(max(cg.Midtone.Hue, 0), 360))
 	case "shadows":
 		return formatInt(cg.Shadows.Hue)
 	default:

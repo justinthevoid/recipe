@@ -437,24 +437,39 @@ fn default_language_name_comes_first() {
     }
 }
 
+/// XML 1.0 cannot hold these characters, not even escaped.
 #[test]
-fn texture_vignette_and_midtone_hue_ranges() {
-    for (field, min, max, limits) in [
-        ("Texture", -100, 100, "-100 to +100"),
-        ("PostCropVignetteAmount", -100, 100, "-100 to +100"),
-        ("PostCropVignetteMidpoint", 0, 100, "0 to 100"),
-        ("PostCropVignetteFeather", 0, 100, "0 to 100"),
-        ("PostCropVignetteRoundness", -100, 100, "-100 to +100"),
-        ("ColorGradeMidtoneHue", 0, 360, "0 to 360"),
-    ] {
-        let set = |n: i32| parse(&description(&format!(r#"crs:{field}="{n}""#), ""));
-        assert!(set(min).is_ok() && set(max).is_ok());
-        for n in [min - 1, max + 1] {
-            assert_eq!(
-                set(n).unwrap_err(),
-                format!("validate xmp ({field}): value {n} out of range (expected {limits})")
-            );
-        }
+fn control_characters_never_reach_xml() {
+    let r = UniversalRecipe {
+        name: "A\u{1}B\u{b}\u{fffe}\u{1f600}".into(),
+        camera_profile_name: "C\u{2}".into(),
+        ..Default::default()
+    };
+    let out = String::from_utf8(xmp::generate(&r).unwrap()).unwrap();
+    assert!(out.contains("A\u{fffd}B\u{fffd}\u{fffd}\u{1f600}"));
+    assert!(!out.contains(|c: char| c < ' ' && c != '\n'));
+    xmp::parse(out.as_bytes()).unwrap();
+}
+
+/// One odd value of a setting NP3 cannot hold must not cost the whole preset.
+#[test]
+fn unused_settings_are_not_limited() {
+    let r = parse(&description(r#"crs:Contrast2012="7" crs:Texture="105" crs:PostCropVignetteAmount="-101" crs:PostCropVignetteMidpoint="-5" crs:PostCropVignetteFeather="105" crs:PostCropVignetteRoundness="101""#, "")).unwrap();
+    assert_eq!((r.contrast, r.texture), (7, 105));
+    assert_eq!((r.vignette_amount, r.vignette_midpoint), (-101, -5));
+    assert_eq!((r.vignette_feather, r.vignette_roundness), (105, 101));
+}
+
+#[test]
+fn midtone_hue_is_limited_when_written() {
+    for (value, want) in [(-1, 0), (0, 0), (54, 54), (360, 360), (361, 360)] {
+        let body = description(
+            &format!(r#"crs:ColorGradeMidtoneSat="10" crs:ColorGradeMidtoneHue="{value}""#),
+            "",
+        );
+        let out = xmp::generate(&parse(&body).unwrap()).unwrap();
+        let r = xmp::parse(&out).unwrap();
+        assert_eq!(r.color_grading.unwrap().midtone.hue, want, "{value}");
     }
 }
 
@@ -509,10 +524,10 @@ fn only_rdf_containers_count() {
     assert_eq!((r.point_curve.len(), r.point_curve[0].output), (2, 9));
     assert!(r.point_curve_red.is_empty());
     for body in ["", r#"<o:Description crs:Contrast2012="12"/>"#] {
-        assert_eq!(
-            parse(body).unwrap_err(),
-            "parse xmp: missing rdf:Description"
-        );
+        // A preset without any settings is neutral.
+        assert_eq!(parse(body).unwrap().contrast, 0);
+        let canonical = xmp::parse_with_options(document(body).as_bytes(), true);
+        assert!(canonical.is_err());
     }
 }
 
@@ -578,12 +593,12 @@ fn only_decimal_numbers_count() {
 
 #[test]
 fn canonical_grading_checks_ranges_first() {
-    let body = document(&description(r#"crs:Texture="101""#, ""));
+    let body = document(&description(r#"crs:Contrast2012="101""#, ""));
     let options = ConvertOptions {
         xmp_canonical_grading_import: true,
         ..Default::default()
     };
     let error = convert_with_options(body.as_bytes(), Format::Xmp, Format::Np3, options);
-    let want = "validate xmp (Texture): value 101 out of range (expected -100 to +100)";
+    let want = "validate xmp (Contrast): value 101 out of range (expected -100 to +100)";
     assert!(error.unwrap_err().to_string().ends_with(want));
 }

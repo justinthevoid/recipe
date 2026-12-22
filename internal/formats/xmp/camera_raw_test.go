@@ -94,25 +94,36 @@ func TestDefaultLanguageNameComesFirst(t *testing.T) {
 	}
 }
 
-func TestTextureVignetteAndMidtoneHueRanges(t *testing.T) {
-	for _, c := range []struct {
-		field, low, high, below, above, limits string
-	}{
-		{"Texture", "-100", "100", "-101", "101", "-100 to +100"},
-		{"PostCropVignetteAmount", "-100", "100", "-101", "101", "-100 to +100"},
-		{"PostCropVignetteMidpoint", "0", "100", "-1", "101", "0 to 100"},
-		{"PostCropVignetteFeather", "0", "100", "-1", "101", "0 to 100"},
-		{"PostCropVignetteRoundness", "-100", "100", "-101", "101", "-100 to +100"},
-		{"ColorGradeMidtoneHue", "0", "360", "-1", "361", "0 to 360"},
-	} {
-		for _, value := range []string{c.low, c.high} {
-			mustParse(t, description("crs:"+c.field+`="`+value+`"`, ""))
+// XML 1.0 cannot hold these characters, not even escaped.
+func TestControlCharactersNeverReachXML(t *testing.T) {
+	out, err := Generate(&models.UniversalRecipe{Name: "A\x01B\x0b\ufffe\U0001f600", CameraProfileName: "C\x02"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), "A\ufffdB\ufffd\ufffd\U0001f600") || strings.ContainsFunc(string(out), func(c rune) bool { return c < ' ' && c != '\n' }) {
+		t.Errorf("%q", out)
+	}
+	if _, err := Parse(out); err != nil {
+		t.Error(err)
+	}
+}
+
+// One odd value of a setting NP3 cannot hold must not cost the whole preset.
+func TestUnusedSettingsAreNotLimited(t *testing.T) {
+	r := mustParse(t, description(`crs:Contrast2012="7" crs:Texture="105" crs:PostCropVignetteAmount="-101" crs:PostCropVignetteMidpoint="-5" crs:PostCropVignetteFeather="105" crs:PostCropVignetteRoundness="101"`, ""))
+	if r.Contrast != 7 || r.Texture != 105 || r.VignetteAmount != -101 || r.VignetteMidpoint != -5 || r.VignetteFeather != 105 || r.VignetteRoundness != 101 {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestMidtoneHueIsLimitedWhenWritten(t *testing.T) {
+	for value, want := range map[string]int{"-1": 0, "0": 0, "54": 54, "360": 360, "361": 360} {
+		out, err := Generate(mustParse(t, description(`crs:ColorGradeMidtoneSat="10" crs:ColorGradeMidtoneHue="`+value+`"`, "")))
+		if err != nil {
+			t.Fatal(err)
 		}
-		for _, value := range []string{c.below, c.above} {
-			want := "validate xmp (" + c.field + "): value " + value + " out of range (expected " + c.limits + ")"
-			if _, err := Parse(document(description("crs:"+c.field+`="`+value+`"`, ""))); err == nil || err.Error() != want {
-				t.Errorf("%s=%s: %v, want %s", c.field, value, err, want)
-			}
+		if r, err := Parse(out); err != nil || r.ColorGrading.Midtone.Hue != want {
+			t.Errorf("%s is written as %+v, %v", value, r, err)
 		}
 	}
 }
@@ -145,9 +156,13 @@ func TestOnlyRDFContainersCount(t *testing.T) {
 	if r.Contrast != 12 || r.Shadows != 0 || r.Name != "Mine" || len(r.PointCurve) != 2 || r.PointCurve[0].Output != 9 || len(r.PointCurveRed) != 0 {
 		t.Fatalf("%+v", r)
 	}
+	// A preset without any settings is neutral.
 	for _, body := range []string{"", `<o:Description crs:Contrast2012="12"/>`} {
-		if _, err := Parse(document(body)); err == nil || err.Error() != "parse xmp: missing rdf:Description" {
-			t.Errorf("%q: %v", body, err)
+		if r := mustParse(t, body); r.Contrast != 0 {
+			t.Errorf("%q: %+v", body, r)
+		}
+		if _, err := ParseWithOptions(document(body), ParseOptions{CanonicalColorGrading: true}); err == nil {
+			t.Errorf("%q accepted for canonical grading", body)
 		}
 	}
 }
@@ -194,8 +209,8 @@ func TestOnlyDecimalNumbersCount(t *testing.T) {
 }
 
 func TestCanonicalGradingChecksRangesFirst(t *testing.T) {
-	body := document(description(`crs:Texture="101"`, ""))
-	want := "validate xmp (Texture): value 101 out of range (expected -100 to +100)"
+	body := document(description(`crs:Contrast2012="101"`, ""))
+	want := "validate xmp (Contrast): value 101 out of range (expected -100 to +100)"
 	if _, err := ParseWithOptions(body, ParseOptions{CanonicalColorGrading: true}); err == nil || err.Error() != want {
 		t.Errorf("%v, want %s", err, want)
 	}

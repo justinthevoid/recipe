@@ -23,7 +23,6 @@ package xmp
 
 import (
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -296,9 +295,6 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	}
 
 	// Extract and convert parameters from strings to appropriate types
-	if !doc.RDF.Settings.found {
-		return nil, &ConversionError{Operation: "parse", Format: "xmp", Cause: errors.New("missing rdf:Description")}
-	}
 	params, err := extractParameters(&doc.RDF.Settings.Description)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
@@ -1214,33 +1210,6 @@ func validateParameters(params *xmpParameters) error {
 			Format:    "xmp",
 			Field:     "SplitBalance",
 			Cause:     fmt.Errorf("value %d out of range (expected -100 to +100)", params.splitBalance),
-		}
-	}
-
-	// Validate Texture, Post-Crop Vignette and the midtone grading hue
-	midtoneHue := 0
-	if params.colorGrading != nil {
-		midtoneHue = params.colorGrading.Midtone.Hue
-	}
-	for _, field := range []struct {
-		name            string
-		value, min, max int
-		expected        string
-	}{
-		{"Texture", params.texture, -100, 100, "-100 to +100"},
-		{"PostCropVignetteAmount", params.vignetteAmount, -100, 100, "-100 to +100"},
-		{"PostCropVignetteMidpoint", params.vignetteMidpoint, 0, 100, "0 to 100"},
-		{"PostCropVignetteFeather", params.vignetteFeather, 0, 100, "0 to 100"},
-		{"PostCropVignetteRoundness", params.vignetteRoundness, -100, 100, "-100 to +100"},
-		{"ColorGradeMidtoneHue", midtoneHue, 0, 360, "0 to 360"},
-	} {
-		if field.value < field.min || field.value > field.max {
-			return &ConversionError{
-				Operation: "validate",
-				Format:    "xmp",
-				Field:     field.name,
-				Cause:     fmt.Errorf("value %d out of range (expected %s)", field.value, field.expected),
-			}
 		}
 	}
 

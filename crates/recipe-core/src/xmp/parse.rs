@@ -1,4 +1,4 @@
-use super::{CRS, META, RDF, check_range, validate};
+use super::{CRS, META, RDF, validate};
 use crate::models::{
     COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
     UniversalRecipe,
@@ -167,7 +167,6 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         settings.add(block);
         desc = Some(block);
     }
-    let desc = desc.ok_or("parse xmp: missing rdf:Description")?;
     let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| {
         match value {
@@ -189,17 +188,13 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         },
     };
     if canonical {
-        if !root.has_tag_name((META, "xmpmeta"))
-            || !desc.has_tag_name((RDF, "Description"))
-            || !desc.parent().is_some_and(|n| n.has_tag_name((RDF, "RDF")))
-            || doc
-                .descendants()
-                .filter(|n| n.has_tag_name("Description"))
-                .count()
-                != 1
-        {
-            return Err("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container".into());
-        }
+        let descriptions = doc
+            .descendants()
+            .filter(|n| n.has_tag_name("Description"))
+            .count();
+        let desc = desc
+            .filter(|_| root.has_tag_name((META, "xmpmeta")) && descriptions == 1)
+            .ok_or("parse xmp (rdf:Description): explicit canonical grading requires one RDF Description inside the XMP metadata/RDF container")?;
         for field in [
             "SplitToningHighlightHue",
             "ColorGradeHighlightHue",
@@ -336,17 +331,6 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
         r.xmp_point_curve_refine_saturation = Some(value)
     }
     validate(&r)?;
-    let midtone_hue = r.color_grading.map_or(0, |cg| cg.midtone.hue);
-    for (field, n, min, max) in [
-        ("Texture", r.texture, -100, 100),
-        ("PostCropVignetteAmount", r.vignette_amount, -100, 100),
-        ("PostCropVignetteMidpoint", r.vignette_midpoint, 0, 100),
-        ("PostCropVignetteFeather", r.vignette_feather, 0, 100),
-        ("PostCropVignetteRoundness", r.vignette_roundness, -100, 100),
-        ("ColorGradeMidtoneHue", midtone_hue, 0, 360),
-    ] {
-        check_range(field, n, min, max)?;
-    }
     if canonical {
         // Match Go's first conflict when both wheels disagree.
         for (field, alias) in [

@@ -1,5 +1,5 @@
 use super::{CRS, META, RDF, validate};
-use crate::models::{COLORS, ToneCurvePoint as Point, UniversalRecipe};
+use crate::models::{COLORS, ColorGradingZone, ToneCurvePoint as Point, UniversalRecipe};
 
 pub(super) fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -10,6 +10,11 @@ pub(super) fn escape(s: &str) -> String {
         .replace('\n', "&#xA;")
         .replace('\r', "&#xD;")
         .replace('\t', "&#x9;")
+        // XML has no way to write these. Go puts U+FFFD there too.
+        .replace(
+            |c: char| c < ' ' || matches!(c, '\u{fffe}' | '\u{ffff}'),
+            "\u{fffd}",
+        )
 }
 
 /// Serialize in the same attribute order, precision and indentation as Go.
@@ -169,7 +174,14 @@ pub(super) fn render(
     {
         for (name, z) in [
             ("Highlight", cg.highlights),
-            ("Midtone", cg.midtone),
+            (
+                "Midtone",
+                ColorGradingZone {
+                    // The parser takes any midtone hue. Lightroom does not.
+                    hue: cg.midtone.hue.clamp(0, 360),
+                    ..cg.midtone
+                },
+            ),
             ("Shadow", cg.shadows),
         ] {
             for (kind, n) in [("Hue", z.hue), ("Sat", z.chroma), ("Lum", z.brightness)] {
