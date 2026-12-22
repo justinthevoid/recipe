@@ -85,10 +85,13 @@ func (v vector) prediction() Prediction {
 }
 
 type fit struct {
-	prior  vector
-	target []rgb
-	mu     sync.Mutex
-	curves map[[11]byte]func() (*v5.ReferenceCurve, error)
+	prior     vector
+	target    []rgb
+	mu        sync.Mutex
+	patches   []v5.ReferencePatch
+	distances []float64
+	labs      []rgb
+	curves    map[[11]byte]func() (*v5.ReferenceCurve, error)
 }
 
 // Cache only within a conversion. Most trials change color while using
@@ -126,16 +129,24 @@ func (f *fit) tone(pts []models.ToneCurvePoint, exact bool) (*v5.ReferenceCurve,
 }
 
 func (f *fit) transform(v vector, s span, exact bool) (func(rgb) rgb, error) {
+	ref, err := f.prepare(v, s, exact)
+	if err != nil {
+		return nil, err
+	}
+	return ref.Point, nil
+}
+
+func (f *fit) prepare(v vector, s span, exact bool) (*v5.Reference, error) {
 	r := v.prediction().renderRecipe(&models.UniversalRecipe{}, "")
 	if s == sliders {
 		r.Highlights, r.Shadows, r.Contrast, r.Whites, r.Blacks = int(v[0]), int(v[1]), int(v[2]), int(v[3]), int(v[4])
-		return v5.ReferenceTransform(r)
+		return v5.PrepareReference(r, nil)
 	}
 	tone, err := f.tone(r.PointCurve, exact)
 	if err != nil {
 		return nil, err
 	}
-	return v5.ReferenceWithCurve(r, tone)
+	return v5.PrepareReference(r, tone)
 }
 
 func parallel(n int, job func(int) error) error {
@@ -172,24 +183,58 @@ func rawLoss(sum, squares float64, n int) float64 {
 
 func (f *fit) evaluate(x []rgb, s span, candidates []vector, exact, keepLab bool) ([]trial, error) {
 	results := make([]trial, len(candidates))
+	var center *v5.Reference
+	if keepLab {
+		// The normal equations need all axis labs until the line search.
+		// Reuse this buffer on subsequent rounds, never across conversions.
+		n := len(x) * len(candidates)
+		if cap(f.labs) < n {
+			f.labs = make([]rgb, n)
+		}
+		if len(f.patches) != len(x) {
+			f.patches = make([]v5.ReferencePatch, len(x))
+			f.distances = make([]float64, len(x))
+		}
+		var err error
+		center, err = f.prepare(candidates[0], s, exact)
+		if err != nil {
+			return nil, err
+		}
+		for k, p := range x {
+			f.labs[k] = lab(center.Center(p, &f.patches[k]))
+			f.distances[k] = norm2(residual(f.labs[k], f.target[k]))
+		}
+	}
 	err := parallel(len(candidates), func(j int) error {
 		v := candidates[j]
-		fn, err := f.transform(v, s, exact)
+		ref, err := f.prepare(v, s, exact)
 		if err != nil {
 			return err
 		}
 		var sum, squares float64
 		if keepLab {
-			results[j].lab = make([]rgb, len(x))
-		}
-		for i, p := range x {
-			color := lab(fn(p))
-			if keepLab {
-				results[j].lab[i] = color
+			dst := f.labs[j*len(x) : (j+1)*len(x)]
+			results[j].lab = dst
+			change := ref.RelativeTo(center)
+			for i, p := range x {
+				d := f.distances[i]
+				if j != 0 {
+					if y, changed := change.Changed(p, &f.patches[i]); changed {
+						dst[i] = lab(y)
+						d = norm2(residual(dst[i], f.target[i]))
+					} else {
+						dst[i] = f.labs[i]
+					}
+				}
+				sum += math.Sqrt(d + .09)
+				squares += d
 			}
-			d := norm2(residual(color, f.target[i]))
-			sum += math.Sqrt(d + .09)
-			squares += d
+		} else {
+			for i, p := range x {
+				d := norm2(residual(lab(ref.Point(p)), f.target[i]))
+				sum += math.Sqrt(d + .09)
+				squares += d
+			}
 		}
 		q := v.cartesian()
 		loss := rawLoss(sum, squares, len(x))
@@ -383,6 +428,11 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 	best, damp := first[0].loss, .12
 	history := []vector{current}
 	refine := rounds == 8
+	var previous vector
+	var lastStep float64
+	var z []trial
+	var vv []vector
+	var inv vector
 	for it := range rounds {
 		step := 1.
 		if refine {
@@ -401,10 +451,14 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 			}
 		}
 		q := current.cartesian()
-		vv, inv := s.axes(q, step, false)
-		z, err := f.evaluate(x, s, vv, false, true)
-		if err != nil {
-			return vector{}, err
+		// A rejected line changes the damping, but not the axis samples.
+		if current != previous || step != lastStep {
+			previous, lastStep = current, step
+			vv, inv = s.axes(q, step, false)
+			z, err = f.evaluate(x, s, vv, false, true)
+			if err != nil {
+				return vector{}, err
+			}
 		}
 		direction, err := f.direction(s, q, z, inv, damp)
 		if err != nil {

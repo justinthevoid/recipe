@@ -179,6 +179,21 @@ func PrepareReferenceCurve(pts []models.ToneCurvePoint, bank *[257]uint16) (*Ref
 }
 
 func ReferenceWithCurve(r *models.UniversalRecipe, tone *ReferenceCurve) (func([3]float64) [3]float64, error) {
+	ref, err := PrepareReference(r, tone)
+	if err != nil {
+		return nil, err
+	}
+	return ref.Point, nil
+}
+
+// Reference is the prepared older point model used by the inverse.
+type Reference struct {
+	p    *fit
+	s    *settings
+	tone *ReferenceCurve
+}
+
+func PrepareReference(r *models.UniversalRecipe, tone *ReferenceCurve) (*Reference, error) {
 	c, err := load()
 	if err != nil {
 		return nil, err
@@ -190,7 +205,7 @@ func ReferenceWithCurve(r *models.UniversalRecipe, tone *ReferenceCurve) (func([
 	if tone != nil {
 		s.natural, s.alt, s.bend = tone.natural, tone.alt, tone.bend
 	}
-	return func(x [3]float64) [3]float64 { return c.reference.point(x, s) }, nil
+	return &Reference{&c.reference, s, tone}, nil
 }
 
 // Table returns a 32³ RGBTable in R-outer, B-inner order. The caller
