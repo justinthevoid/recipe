@@ -2,8 +2,10 @@ use crate::{Format, UniversalRecipe, np3, xmp};
 mod calibration;
 mod curves;
 
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 pub struct ConvertOptions<'a> {
+    /// Empty or "default" keeps standard conversion. "v5" is NP3 → XMP only.
+    pub engine: &'a str,
     pub flatten_curves: bool,
     pub densify_curves: bool,
     pub preserve_native_curve_points: bool,
@@ -33,6 +35,21 @@ pub fn convert_with_options_report(
 ) -> Result<(Vec<u8>, String), String> {
     let mut notices = Vec::<String>::new();
     let export = from == Format::Np3 && to == Format::Xmp;
+    match o.engine {
+        "" | "default" => {}
+        "v5" if export
+            && o == (ConvertOptions {
+                engine: "v5",
+                ..Default::default()
+            }) => {}
+        "v5" => {
+            return Err(format!(
+                "validate {}: engine v5 requires NP3→XMP without other conversion options",
+                to.name()
+            ));
+        }
+        other => return Err(format!("validate {}: unknown engine {other:?}", to.name())),
+    }
     if !export
         && (o.xmp_auto_lateral_ca.is_some()
             || o.xmp_lens_profile_enable.is_some()
@@ -61,6 +78,13 @@ pub fn convert_with_options_report(
         Format::Xmp => xmp::parse_with_options(input, o.xmp_canonical_grading_import),
     }
     .map_err(|e| format!("parse {}: {e}", from.name()))?;
+    if o.engine == "v5" {
+        let src = np3::inspect_flexible_color(input).map_err(|e| format!("validate np3: {e}"))?;
+        let bytes = crate::lut::v5::table(&r, src.samples.as_ref())
+            .and_then(|nodes| xmp::generate_v5(&r, src.sharpening, &nodes))
+            .map_err(|e| format!("generate xmp: {e}"))?;
+        return Ok((bytes, String::new()));
+    }
     if o.preserve_native_curve_points {
         let native = np3::inspect_native_curve(input)?;
         if !native.as_ref().is_some_and(|c| {

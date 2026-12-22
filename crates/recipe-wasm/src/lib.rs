@@ -24,6 +24,7 @@ pub fn convert(
     to: &str,
     flatten: bool,
     densify: bool,
+    engine: Option<String>,
 ) -> Result<Vec<u8>, String> {
     let format = |s: &str| {
         s.parse::<Format>()
@@ -39,6 +40,7 @@ pub fn convert(
         source,
         format(to)?,
         ConvertOptions {
+            engine: engine.as_deref().unwrap_or_default(),
             flatten_curves: flatten,
             densify_curves: densify,
             ..Default::default()

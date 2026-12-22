@@ -42,6 +42,27 @@ The manifest hashes every input and output. Models use sorted keys and 17 signif
 
 CI pins Go because changes to its DEFLATE encoder can change compressed XML. The bounded encoder in `lut/deflate` follows Go for Recipe's 32³ tables. `lut/go_math.rs` follows Go's amd64 evaluation order at hue boundaries. See `GO-LICENSE` and the source notices for the Go-derived code.
 
+### Opt-in v5 parity
+
+Go and Rust use the same weights in `internal/lut/v5`. The Rust build
+compiles the JSON into typed arrays. The 17³ base is resampled on first use.
+The existing CI generator also writes `testdata/golden/v5.json` with hashes
+of all 30 synthetic inputs and both complete XMP outputs per input.
+The CLI and WASM suites compare actual Go and Rust output bytes. The
+independent Python packets beside the NP3s are numerical references for
+Go tests and are excluded from ordinary preset imports.
+
+To run just this synthetic suite from the root, use the following commands.
+
+```sh
+go run ./cmd/goldengen -v5-only
+git diff --exit-code -- testdata/golden/v5.json
+node crates/parity/check-goldens.mjs
+cargo test --locked --release --manifest-path crates/Cargo.toml -p recipe-core --test golden forward_v5
+node crates/parity/cli.mjs --v5-only
+node crates/parity/wasm.mjs --v5-only
+```
+
 ## Entry points
 
 - `cmd/wasm` maps to `recipe-wasm` plus `recipe.mjs`. The Node test builds and loads both WASM modules, snapshots their globals, and checks readiness, sync vs Promise behavior, JS types, bytes, JSON strings, rejection strings and conversion warnings. It passed 738/738 calls including all 65 inputs, both preview sizes (9³ and 32³), every missing argument count, non-boolean curve options and new NP3 descriptions. Go uses a portable exponential on WASM, so the Rust WASM target matches that version separately.

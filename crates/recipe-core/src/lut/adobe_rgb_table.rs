@@ -6,6 +6,34 @@ pub fn compress_and_encode(samples: &[u8]) -> Result<(String, String), String> {
     if samples.len() != 32 * 32 * 32 * 12 {
         return Err("expected a 32 cubed RGB table".into());
     }
+    encode(0., 2., |r, g, b| {
+        let pos = ((b * 32 + g) * 32 + r) * 12;
+        let mut node = [0; 3];
+        for (channel, code) in node.iter_mut().enumerate() {
+            let i = pos + channel * 4;
+            let v = f32::from_le_bytes(samples[i..i + 4].try_into().map_err(|_| "invalid sample")?)
+                as f64;
+            if !(0.0..=1.0).contains(&v) {
+                return Err("invalid SDR sample".into());
+            }
+            *code = (v * 65535. + 0.5).floor() as u16;
+        }
+        Ok(node)
+    })
+}
+
+pub(crate) fn fixed_look(nodes: &[[u16; 3]]) -> Result<(String, String), String> {
+    if nodes.len() != 32 * 32 * 32 {
+        return Err("fixed Look requires a complete 32 cube".into());
+    }
+    encode(1., 1., |r, g, b| Ok(nodes[(r * 32 + g) * 32 + b]))
+}
+
+fn encode(
+    min: f64,
+    max: f64,
+    node: impl Fn(usize, usize, usize) -> Result<[u16; 3], String>,
+) -> Result<(String, String), String> {
     let mut stream = Vec::with_capacity(196652);
     for v in [1u32, 1, 3, 32] {
         stream.extend(v.to_le_bytes())
@@ -13,16 +41,7 @@ pub fn compress_and_encode(samples: &[u8]) -> Result<(String, String), String> {
     for r in 0..32 {
         for g in 0..32 {
             for b in 0..32 {
-                let pos = ((b * 32 + g) * 32 + r) * 12;
-                for (channel, coord) in [r, g, b].into_iter().enumerate() {
-                    let i = pos + channel * 4;
-                    let v = f32::from_le_bytes(
-                        samples[i..i + 4].try_into().map_err(|_| "invalid sample")?,
-                    ) as f64;
-                    if !(0.0..=1.0).contains(&v) {
-                        return Err("invalid SDR sample".into());
-                    }
-                    let q = (v * 65535. + 0.5).floor() as u16;
+                for (q, coord) in node(r, g, b)?.into_iter().zip([r, g, b]) {
                     let identity = ((coord * 65535 + 16) / 31) as u16;
                     stream.extend(q.wrapping_sub(identity).to_le_bytes());
                 }
@@ -32,8 +51,8 @@ pub fn compress_and_encode(samples: &[u8]) -> Result<(String, String), String> {
     for v in [0u32, 1, 0] {
         stream.extend(v.to_le_bytes())
     }
-    stream.extend(0f64.to_le_bytes());
-    stream.extend(2f64.to_le_bytes());
+    stream.extend(min.to_le_bytes());
+    stream.extend(max.to_le_bytes());
     // Adobe's RGBTable identifier is the MD5 of the uncompressed representation.
     let id = format!("{:X}", Md5::digest(&stream));
     let mut data = (stream.len() as u32).to_le_bytes().to_vec();

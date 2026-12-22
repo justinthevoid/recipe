@@ -12,8 +12,8 @@ function promised(fn, count, message) {
 export default async function load(options) {
   await init(options);
   const api = {
-    convert: promised((input, from, to, flatten, densify) =>
-      core.convert(input, from, to, flatten === true, densify === true),
+    convert: promised((input, from, to, flatten, densify, engine) =>
+      core.convert(input, from, to, flatten === true, densify === true, typeof engine === "string" ? engine : ""),
       3, "convert requires 3 arguments: inputBytes, fromFormat, toFormat"),
     detectFormat: promised(core.detectFormat, 1, "detectFormat requires 1 argument: inputBytes"),
     extractParameters: promised(core.extractParameters, 2, "extractParameters requires 2 arguments: inputBytes, format"),
