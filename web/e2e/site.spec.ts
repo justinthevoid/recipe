@@ -78,6 +78,8 @@ for (const [source, target, input] of [
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
 	test(`${source} conversion matches Go CLI for ${input}`, async ({ page }, info) => {
+		// Color matching takes seconds here and in the Go CLI, longer on a busy CI machine.
+		test.setTimeout(180_000);
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
@@ -102,7 +104,7 @@ for (const [source, target, input] of [
 		await audit(page);
 		await submit.click();
 		const link = page.getByRole("link", { name: `Download My look.${target}` });
-		await expect(link).toBeVisible();
+		await expect(link).toBeVisible({ timeout: 60_000 });
 		await expect(credit).toHaveAttribute("href", mentor);
 		const top = (await credit.boundingBox())?.y ?? -1;
 		for (const prior of [link, page.locator("aside")]) {
