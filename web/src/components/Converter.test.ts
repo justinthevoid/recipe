@@ -58,17 +58,16 @@ function mount() {
 }
 
 it("detects the destination, validates the filename, reports losses and releases downloads", async () => {
+	engine.match.mockRejectedValueOnce(Error("unsupported"));
 	await fireEvent.click(mount());
 	const field = await screen.findByRole("textbox");
 	const button = screen.getByRole("button", { name: "Convert to NP3" }) as HTMLButtonElement;
 	await fireEvent.input(field, { target: { value: "?" } });
 	expect(button.disabled).toBe(true);
-	await fireEvent.click(screen.getByRole("radio", { name: /Setting by setting/ }));
 	await fireEvent.input(field, { target: { value: "My file" } });
 	await fireEvent.click(button);
 	const link = await screen.findByRole("link", { name: "Download My file.np3" });
 	expect(link.getAttribute("download")).toBe("My file.np3");
-	expect(engine.match).not.toHaveBeenCalled();
 	expect(screen.getByText("Texture")).toBeTruthy();
 	expect(screen.getByText(/Apply this edit/)).toBeTruthy();
 	await fireEvent.click(screen.getByRole("button", { name: "Convert another" }));

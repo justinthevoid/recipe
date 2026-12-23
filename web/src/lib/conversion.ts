@@ -186,10 +186,10 @@ async function matchColors(bytes: Uint8Array, engine: Engine) {
 	}
 }
 
-export async function convert(preset: Preset, name: string, engine: Engine, matching = true) {
+export async function convert(preset: Preset, name: string, engine: Engine) {
 	const { bytes, source, target, settings, masks, file } = preset;
 	const match: { bytes?: Uint8Array; card?: Card; notice?: string } =
-		matching && target === "np3" ? await matchColors(bytes, engine) : {};
+		target === "np3" ? await matchColors(bytes, engine) : {};
 	const data = match.bytes ?? (await engine.convert(bytes, source, target));
 	const output: Settings = JSON.parse(await engine.extractFullRecipe(data, target));
 	const changes = report(settings, output, masks);

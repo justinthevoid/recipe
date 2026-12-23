@@ -9,7 +9,6 @@
   import Filename from "./Filename.svelte";
   import Install from "./Install.svelte";
   import MakerCredit from "./MakerCredit.svelte";
-  import MethodPicker from "./MethodPicker.svelte";
   import Notice from "./Notice.svelte";
   import RecipeCard from "./RecipeCard.svelte";
   import SettingList from "./SettingList.svelte";
@@ -18,7 +17,6 @@
   let flow=$state.raw<State>({step:"pick"});
   let name=$state("");
   let url=$state("");
-  let matching=$state(true);
   let engine:Engine;
   let title=$state<HTMLHeadingElement>();
 
@@ -62,7 +60,7 @@
     const {preset}=flow;
     flow={step:"converting",preset};
     try {
-      const result=await convert(preset,name,engine,matching);
+      const result=await convert(preset,name,engine);
       url=URL.createObjectURL(result.blob);
       flow={step:"done",result};
       await tick();
@@ -119,8 +117,7 @@
             <button type="button" aria-label="Remove file" disabled={busy} onclick={()=>reset()}><X size={18}/></button>
           </div>
           <Filename bind:name target={preset.target}/>
-          {#if preset.target==="np3"}<MethodPicker bind:matching disabled={busy}/>{/if}
-          <Button type="submit" disabled={busy||!validName(name)}>{busy?(matching && preset.target==="np3"?"Matching colors…":"Converting…"):"Convert to "+preset.target.toUpperCase()}<ArrowRight size={18}/></Button>
+          <Button type="submit" disabled={busy||!validName(name)}>{busy?(preset.target==="np3"?"Matching colors…":"Converting…"):"Convert to "+preset.target.toUpperCase()}<ArrowRight size={18}/></Button>
           {#if !validName(name)}<Notice message="Enter a short file name without special characters or a trailing space or period."/>{/if}
         </form>
       {/if}

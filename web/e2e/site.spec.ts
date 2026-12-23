@@ -133,7 +133,7 @@ for (const [source, target, input] of [
 	});
 }
 
-test("Unsupported and setting-by-setting conversions skip the card", async ({ page }) => {
+test("A preset color matching can’t handle converts setting by setting", async ({ page }) => {
 	const buffer = Buffer.from(
 		readFileSync("../internal/reverse/testdata/v5-0.xmp", "utf8").replace(
 			"crs:ColorGradeBlending=",
@@ -142,27 +142,15 @@ test("Unsupported and setting-by-setting conversions skip the card", async ({ pa
 	);
 	const notice = page.getByText("we converted it setting by setting");
 	const card = page.getByRole("heading", { name: "Set these on your camera" });
-	const start = async (file: string | { name: string; mimeType: string; buffer: Buffer }) => {
-		await page.goto("/");
-		await page.waitForSelector("astro-island:not([ssr])");
-		await page.locator("input[type=file]").setInputFiles(file);
-	};
-	await start({ name: "global.xmp", mimeType: "text/xml", buffer });
+	await page.goto("/");
+	await page.waitForSelector("astro-island:not([ssr])");
+	await page
+		.locator("input[type=file]")
+		.setInputFiles({ name: "global.xmp", mimeType: "text/xml", buffer });
 	await page.getByRole("button", { name: "Convert to NP3" }).click();
 	await expect(notice).toBeVisible();
 	await expect(card).toHaveCount(0);
 	await audit(page);
-
-	const models: string[] = [];
-	page.on("request", (request) => {
-		if (request.url().includes("reverse-v5")) models.push(request.url());
-	});
-	await start("src/lib/harvest.xmp");
-	await page.getByRole("radio", { name: "Setting by setting" }).check();
-	await page.getByRole("button", { name: "Convert to NP3" }).click();
-	await expect(page.getByRole("heading", { name: "Carried over", exact: true })).toBeVisible();
-	await expect(card).toHaveCount(0);
-	expect(models).toEqual([]);
 });
 
 // Include spaced and compact Nikon model names, even when the brand is omitted.
