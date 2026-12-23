@@ -78,6 +78,8 @@ for (const [source, target, input] of [
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
 	test(`${source} conversion matches Go CLI for ${input}`, async ({ page }, info) => {
+		// Color matching takes seconds here and in the Go CLI, longer on a busy CI machine.
+		test.setTimeout(180_000);
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
@@ -102,15 +104,18 @@ for (const [source, target, input] of [
 		await audit(page);
 		await submit.click();
 		const link = page.getByRole("link", { name: `Download My look.${target}` });
-		await expect(link).toBeVisible();
+		await expect(link).toBeVisible({ timeout: 60_000 });
 		await expect(credit).toHaveAttribute("href", mentor);
 		const top = (await credit.boundingBox())?.y ?? -1;
 		for (const prior of [link, page.locator("aside")]) {
 			const box = await prior.boundingBox();
 			expect(top).toBeGreaterThan(box ? box.y + box.height : Infinity);
 		}
-		await expect(page.getByRole("heading", { name: "Carried over" })).toBeVisible();
-		await expect(page.getByRole("heading", { name: "Didn’t carry over" })).toBeVisible();
+		await expect(
+			page.getByRole("heading", {
+				name: target === "np3" ? "Set these on your camera" : "Carried over",
+			}),
+		).toBeVisible();
 		await audit(page);
 		const pending = page.waitForEvent("download");
 		await link.click();
@@ -127,6 +132,38 @@ for (const [source, target, input] of [
 		expect(unexpected).toEqual([]);
 	});
 }
+
+test("Unsupported and setting-by-setting conversions skip the card", async ({ page }) => {
+	const buffer = Buffer.from(
+		readFileSync("../internal/reverse/testdata/v5-0.xmp", "utf8").replace(
+			"crs:ColorGradeBlending=",
+			'crs:ColorGradeGlobalSat="10" crs:ColorGradeBlending=',
+		),
+	);
+	const notice = page.getByText("we converted it setting by setting");
+	const card = page.getByRole("heading", { name: "Set these on your camera" });
+	const start = async (file: string | { name: string; mimeType: string; buffer: Buffer }) => {
+		await page.goto("/");
+		await page.waitForSelector("astro-island:not([ssr])");
+		await page.locator("input[type=file]").setInputFiles(file);
+	};
+	await start({ name: "global.xmp", mimeType: "text/xml", buffer });
+	await page.getByRole("button", { name: "Convert to NP3" }).click();
+	await expect(notice).toBeVisible();
+	await expect(card).toHaveCount(0);
+	await audit(page);
+
+	const models: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().includes("reverse-v5")) models.push(request.url());
+	});
+	await start("src/lib/harvest.xmp");
+	await page.getByRole("radio", { name: "Setting by setting" }).check();
+	await page.getByRole("button", { name: "Convert to NP3" }).click();
+	await expect(page.getByRole("heading", { name: "Carried over", exact: true })).toBeVisible();
+	await expect(card).toHaveCount(0);
+	expect(models).toEqual([]);
+});
 
 // Include spaced and compact Nikon model names, even when the brand is omitted.
 const cameraModel = /\b(?:Z[\s-]*(?:fc?|r|\d{1,2}(?:[\s-]*i{1,3}c?)?)|D\d{1,4}s?)\b/i;

@@ -1,6 +1,6 @@
 # Recipe website
 
-The public site at [recipe.shuttercoach.app](https://recipe.shuttercoach.app) uses Astro 7, Svelte 5 and Tailwind 4. Cloudflare Workers serves static files from `web/dist`. The browser fetches the Rust converter only after a preset or sample is selected. No preset data goes to a server.
+The public site at [recipe.shuttercoach.app](https://recipe.shuttercoach.app) uses Astro 7, Svelte 5 and Tailwind 4. Cloudflare Workers serves static files from `web/dist`. The browser fetches the Rust converter only after a preset or sample is selected, and the 5.6 MB color model with the first Lightroom to NP3 conversion. No preset data goes to a server.
 
 ## Build
 

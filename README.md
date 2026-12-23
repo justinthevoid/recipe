@@ -15,7 +15,7 @@ All processing happens locally on your device. Files are never uploaded to any s
 ## Features
 
 - **Privacy-first** -- all conversions run client-side (WebAssembly in browser, or local CLI)
-- **Fast** -- sub-millisecond conversions (0.003-0.079ms per file)
+- **Fast** -- NP3 to XMP takes under a millisecond. Lightroom to NP3 color matching takes a few seconds per preset.
 - **Accurate** -- 98%+ conversion fidelity via exact offset mapping for 48 NP3 parameters
 - **Web + CLI** -- browser-based converter and command-line tool for scripting/batch workflows
 
@@ -36,15 +36,22 @@ make cli
 ./recipe batch *.xmp --to np3
 ```
 
-### Experimental camera recipes
+### Lightroom to Nikon recipe cards
 
-The Go and Rust CLIs can fit a Flexible Color NP3 and a Zf settings card
-from a Lightroom preset. Supply the matching [local model](docs/reverse-model.md)
-for the selected engine. Use the camera settings in the JSON output alongside
-the NP3. The default conversion stays the same.
+Converting a Lightroom preset to NP3 fits every Picture Control setting to the
+whole look. It also prints a recipe card with white balance, exposure
+compensation and Active D-Lighting. Set those on the camera too, because an NP3
+can't store them. The match is close, not exact. It was tuned and tested with
+Nikon Zf photos.
+
+Presets the [model](docs/reverse-model.md) can't handle, such as those with
+global color grading, are converted setting by setting and the CLI says so.
+`--engine classic` always converts that way. It has no card and is much
+faster for large batches.
 
 ```sh
-./recipe convert input.xmp --to np3 --engine v5 --model models/reverse-v5.bin -o look.np3 --json
+./recipe convert input.xmp --to np3 -o look.np3 --json
+./recipe batch *.xmp --to np3 --engine classic
 ```
 
 ### Experimental forward color engine
@@ -62,9 +69,8 @@ The preset selects Camera Flexible Color, As Shot white balance, lens
 profile correction, lateral chromatic aberration correction and noise
 reduction (30 luminance, 25 color). It maps Clarity, sharpening and
 texture separately. Adobe preset import and rendering still need native
-verification. Use this option alone. Omitting it preserves the default
-conversion. Both CLIs support `--engine v5`. The website continues to
-use the default engine.
+verification. Use this option alone. Without it, NP3 to XMP converts setting
+by setting, as the website does. Both CLIs support `--engine v5`.
 
 #### Export from an editable recipe
 

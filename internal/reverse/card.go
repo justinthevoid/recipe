@@ -1,9 +1,6 @@
 package reverse
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/base32"
 	"fmt"
 	"math"
 	"strings"
@@ -59,20 +56,17 @@ func (s Settings) card(name string) (*Card, error) {
 	return c, nil
 }
 
-// A 40-bit suffix distinguishes long common prefixes and different edits
-// with the same name. Line-ending changes in a checkout do not rename a look.
-func shortName(name string, data []byte) string {
+// cardName fits the preset's own name into the 19 bytes an NP3 can store.
+func cardName(name string) string {
 	name = strings.Join(strings.Fields(name), " ")
-	for len(name) > 10 {
+	for len(name) > 19 {
 		_, n := utf8.DecodeLastRuneInString(name)
 		name = name[:len(name)-n]
 	}
-	name = strings.TrimSpace(name)
-	if name == "" {
-		name = "Recipe"
+	if name = strings.TrimSpace(name); name == "" {
+		return "Recipe"
 	}
-	sum := sha256.Sum256(bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n")))
-	return name + "-" + base32.StdEncoding.EncodeToString(sum[:5])
+	return name
 }
 
 var knots = [10]int{0, 18, 38, 63, 92, 125, 161, 196, 228, 255}
@@ -136,7 +130,7 @@ func Convert(data []byte, model Predictor) ([]byte, *Card, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	name := shortName(f.input.Name, data)
+	name := cardName(f.input.Name)
 	card, err := p.Settings.card(name)
 	if err != nil {
 		return nil, nil, err

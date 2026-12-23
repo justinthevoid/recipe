@@ -21,7 +21,7 @@ function stable(bytes, command) {
     /("parsed_at": )"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"/, '$1"<UTC>"'));
   if (command !== "convert" && command !== "batch") return bytes;
   return Buffer.from(bytes.toString().replace(/("duration_ms": )\d+/g,"$1<ms>")
-    .replace(/(\d+ms|\d+\.\d{2}s)(?=( total)?\)\n(?:Zf recipe card|$))/,"<duration>"));
+    .replace(/(\d+ms|\d+\.\d{2}s)(?=( total)?\)\n(?:Recipe card|$))/,"<duration>"));
 }
 
 function equal(a,b,where) {
@@ -94,7 +94,21 @@ if (!process.argv.includes("--v5-only")) {
     check("reverse v5", ["convert", src, "--to", "np3", "--engine", "v5", "--model", "v5.bin",
       "--json", "-o", outputDir + "/card.np3"], {outputDir, stdout:true, files:["card.np3"]});
   }
-  for (const flags of [[], ["--model", "mini.bin"], ["--model", "v5.bin", "--flatten-curves"]]) {
+  // The built-in model and the default choice of engine.
+  const look = join(reverseDir, "v5-0.xmp");
+  const global = readFileSync(look, "utf8").replace("crs:Name=", 'crs:ColorGradeGlobalSat="10" crs:Name=');
+  for (const dir of dirs) writeFileSync(join(dir, "global.xmp"), global);
+  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["fallback", "global.xmp", ["--json"]],
+    ["classic", look, ["--engine", "classic", "--json"]]]) {
+    check("default engine", ["convert", input, "--to", "np3", "-o", "default-" + name + "/look.np3", ...flags],
+      {outputDir: "default-" + name, stdout: true, files: ["look.np3"]});
+  }
+  check("default batch", ["batch", "global.xmp", "--to", "np3", "--json", "--output-dir", "default-batch"],
+    {outputDir: "default-batch", stdout: true, files: ["global.np3"]});
+  check("default batch", ["batch", look, "--to", "np3", "--output-dir", "default-batch-text"],
+    {outputDir: "default-batch-text", stdout: true, files: ["v5-0.np3"]});
+  check("explicit v5 has no fallback", ["convert", "global.xmp", "--to", "np3", "--engine", "v5", "--json"], {status: 1, stdout: true});
+  for (const flags of [["--model", "mini.bin"], ["--flatten-curves"], ["--model", "v5.bin", "--flatten-curves"]]) {
     check("reverse v5 refusal", ["convert", "sample.xmp", "--to", "np3", "--engine", "v5", "--json", ...flags],
       {status: 1, stdout:true});
   }
@@ -154,7 +168,8 @@ for (const [i,file] of names.entries()) {
   const other=names.find(n=>n.endsWith("."+to) && !fixtures[names.indexOf(n)].error);
   const status = fixtures[i].error ? 1 : 0;
   const output = (outputDir, name) => ({status, outputDir, files: status ? [] : [name]});
-  check("convert",["convert",file,"--to",to,"--json","--output","out"+i+"/preset."+to],
+  // The bulk comparison covers the setting by setting engine. The default is checked above.
+  check("convert",["convert",file,"--to",to,"--engine","classic","--json","--output","out"+i+"/preset."+to],
     output("out"+i, "preset."+to));
   check("roundtrip",["convert",file,"-t",from,"-o","round"+i+"/preset."+from],
     output("round"+i, "preset."+from));
@@ -170,10 +185,10 @@ for (const [from,to] of [["np3","xmp"],["xmp","np3"]]) {
   const inputs = names.filter(n => n.endsWith("." + from));
   const files = inputs.filter(n => !fixtures[names.indexOf(n)].error).map(n => n.slice(0,-3) + to);
   const status = files.length === inputs.length ? 0 : 1;
-  check("batch",["batch","input-*."+from,"-p","1","--to",to,"--json","--output-dir",from],
+  check("batch",["batch","input-*."+from,"-p","1","--to",to,"--engine","classic","--json","--output-dir",from],
     {status, outputDir: from, files});
   const parallel = from + "-parallel";
-  check("batch",["batch","input-*."+from,"--parallel=2","-t",to,"--overwrite","--output-dir",parallel],
+  check("batch",["batch","input-*."+from,"--parallel=2","-t",to,"--engine=classic","--overwrite","--output-dir",parallel],
     {status, outputDir: parallel, files});
 }
 const np3=names[fixtures.findIndex(f=>f.variants?.gamma)];

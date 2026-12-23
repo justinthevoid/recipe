@@ -60,21 +60,8 @@ func outputConversionResult(result ConversionResult, jsonMode bool) {
 			fmt.Fprintf(os.Stdout, "✓ Converted %s → %s (%s, %s)\n",
 				result.Input, result.Output, fileSize, duration)
 			if c := result.Card; c != nil {
-				wb := c.WhiteBalance
-				if c.Kelvin != 0 {
-					wb = fmt.Sprintf("%d K", c.Kelvin)
-					if c.FineTune != "" {
-						wb += " " + c.FineTune
-					}
-				}
-				ev := "0"
-				if c.EVThirds != 0 {
-					ev = fmt.Sprintf("%+d/3", c.EVThirds)
-					if c.EVThirds%3 == 0 {
-						ev = fmt.Sprintf("%+d", c.EVThirds/3)
-					}
-				}
-				fmt.Fprintf(os.Stdout, "Zf recipe card — %s\n  White balance  %s\n  Exposure compensation  %s EV\n  Active D-Lighting  %s\n", c.Name, wb, ev, c.ActiveDLighting)
+				wb, ev := cardSettings(c)
+				fmt.Fprintf(os.Stdout, "Recipe card — %s\n  White balance  %s\n  Exposure compensation  %s EV\n  Active D-Lighting  %s\n", c.Name, wb, ev, c.ActiveDLighting)
 			}
 
 			// Warnings go to stderr
@@ -89,6 +76,23 @@ func outputConversionResult(result ConversionResult, jsonMode bool) {
 			fmt.Fprintf(os.Stderr, "✗ Error converting %s: %s\n", result.Input, result.Error)
 		}
 	}
+}
+
+func cardSettings(c *reverse.Card) (wb, ev string) {
+	wb, ev = c.WhiteBalance, "0"
+	if c.Kelvin != 0 {
+		wb = fmt.Sprintf("%d K", c.Kelvin)
+		if c.FineTune != "" {
+			wb += " " + c.FineTune
+		}
+	}
+	if c.EVThirds != 0 {
+		ev = fmt.Sprintf("%+d/3", c.EVThirds)
+		if c.EVThirds%3 == 0 {
+			ev = fmt.Sprintf("%+d", c.EVThirds/3)
+		}
+	}
+	return wb, ev
 }
 
 // outputBatchResult outputs batch conversion results
@@ -116,6 +120,15 @@ func outputBatchResult(result BatchResult, jsonMode bool) {
 		fmt.Fprintf(os.Stdout, "✓ Converted %d files: %d success, %d errors (%s total)\n",
 			result.Total, result.SuccessCount, result.ErrorCount,
 			formatMilliseconds(result.DurationMs))
+		heading := "Recipe cards. Set these on the camera too:\n"
+		for _, r := range result.Results {
+			if c := r.Card; c != nil {
+				fmt.Fprint(os.Stdout, heading)
+				heading = ""
+				wb, ev := cardSettings(c)
+				fmt.Fprintf(os.Stdout, "  %s: white balance %s, exposure compensation %s EV, Active D-Lighting %s\n", r.Output, wb, ev, c.ActiveDLighting)
+			}
+		}
 
 		// Error details to stderr
 		if result.ErrorCount > 0 {

@@ -9,11 +9,24 @@ const engine = {
 	detectFormat: vi.fn(),
 	convert: vi.fn(),
 	extractFullRecipe: vi.fn(),
+	loadModel: vi.fn(),
+	match: vi.fn(),
 };
 beforeEach(() => {
 	vi.mocked(start).mockResolvedValue(engine);
 	engine.detectFormat.mockResolvedValue("xmp");
 	engine.convert.mockResolvedValue(new Uint8Array([1, 2]));
+	engine.loadModel.mockResolvedValue(new Uint8Array([3]));
+	engine.match.mockResolvedValue({
+		bytes: new Uint8Array([4]),
+		card: {
+			name: "Harvest",
+			white_balance: "x",
+			kelvin: 5300,
+			ev_thirds: -4,
+			active_d_lighting: "Off",
+		},
+	});
 	engine.extractFullRecipe.mockImplementation(async (_, format) =>
 		JSON.stringify(
 			format === "xmp" ? { contrast: 12, texture: 15 } : { name: "Harvest", contrast: 12 },
@@ -50,15 +63,39 @@ it("detects the destination, validates the filename, reports losses and releases
 	const button = screen.getByRole("button", { name: "Convert to NP3" }) as HTMLButtonElement;
 	await fireEvent.input(field, { target: { value: "?" } });
 	expect(button.disabled).toBe(true);
+	await fireEvent.click(screen.getByRole("radio", { name: /Setting by setting/ }));
 	await fireEvent.input(field, { target: { value: "My file" } });
 	await fireEvent.click(button);
 	const link = await screen.findByRole("link", { name: "Download My file.np3" });
 	expect(link.getAttribute("download")).toBe("My file.np3");
+	expect(engine.match).not.toHaveBeenCalled();
 	expect(screen.getByText("Texture")).toBeTruthy();
 	expect(screen.getByText(/Apply this edit/)).toBeTruthy();
 	await fireEvent.click(screen.getByRole("button", { name: "Convert another" }));
 	expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:sample");
 	expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("matches colors by default and lists the camera settings", async () => {
+	await fireEvent.click(mount());
+	await fireEvent.click(await screen.findByRole("button", { name: "Convert to NP3" }));
+	await screen.findByRole("heading", { name: "Set these on your camera" });
+	for (const value of ["5300 K", "−1 1/3 EV", "Off", "Texture"])
+		expect(screen.getByText(value)).toBeTruthy();
+	expect(screen.queryByRole("heading", { name: "Carried over" })).toBeNull();
+	expect(engine.convert).not.toHaveBeenCalled();
+});
+
+it.each([
+	["loadModel", "couldn’t load"],
+	["match", "doesn’t support every setting"],
+] as const)("explains the simpler conversion when %s fails", async (step, text) => {
+	engine[step].mockRejectedValueOnce(Error());
+	await fireEvent.click(mount());
+	await fireEvent.click(await screen.findByRole("button", { name: "Convert to NP3" }));
+	expect((await screen.findByRole("alert")).textContent).toContain(text);
+	expect(screen.getByRole("heading", { name: "Carried over" })).toBeTruthy();
+	expect(engine.convert).toHaveBeenCalledOnce();
 });
 
 it("disables repeat picks while reading and recovers after an engine error", async () => {
@@ -82,6 +119,7 @@ it("disables repeat picks while reading and recovers after an engine error", asy
 });
 
 it("returns to the picker if conversion fails", async () => {
+	engine.match.mockRejectedValueOnce("unsupported");
 	engine.convert.mockRejectedValueOnce("unsupported");
 	await fireEvent.click(mount());
 	await fireEvent.click(await screen.findByRole("button", { name: "Convert to NP3" }));

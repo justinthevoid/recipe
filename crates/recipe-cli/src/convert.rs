@@ -5,7 +5,10 @@ use serde::Serialize;
 use std::io::Read;
 use std::{
     path::Path,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        LazyLock,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Instant,
 };
 
@@ -51,6 +54,103 @@ fn size(n: usize) -> String {
         1024..1048576 => format!("{:.1} KB", n as f64 / 1024.),
         _ => format!("{:.1} MB", n as f64 / 1048576.),
     }
+}
+
+const CLASSIC_NOTICE: &str =
+    "Color matching doesn't support this preset, so it was converted setting by setting. ";
+
+// The batch workers share one parsed copy of the embedded parameters.
+static BUILTIN: LazyLock<Result<reverse::Model, String>> =
+    LazyLock::new(|| reverse::Model::load(include_bytes!("../../../models/reverse-v5.bin")));
+
+type Converted = (Vec<u8>, Option<reverse::Card>, String);
+
+/// Pick the engine for one file. The default matches colors when it can.
+/// Presets it cannot fit, and conversions with other options, use the
+/// classic engine.
+fn engine(
+    data: &[u8],
+    from: Format,
+    target: Format,
+    mut opts: ConvertOptions<'_>,
+    path: &str,
+) -> Result<Converted, String> {
+    let options = ConvertOptions {
+        engine: opts.engine,
+        ..Default::default()
+    };
+    let reverse = from == Format::Xmp && target == Format::Np3 && opts == options;
+    let matched = |model: &reverse::Model| {
+        model
+            .convert(data)
+            .map(|(bytes, card)| (bytes, Some(card), reverse::WARNING.to_owned()))
+            .map_err(|e| format!("reverse xmp: {e}"))
+    };
+    if opts.engine == "v3" || (opts.engine == "v5" && (!path.is_empty() || target == Format::Np3)) {
+        let loaded;
+        let model = if path.is_empty() {
+            if opts.engine == "v3" {
+                return Err("--engine v3 requires --model FILE".into());
+            }
+            BUILTIN.as_ref()?
+        } else {
+            let mut blob = Vec::new();
+            std::fs::File::open(path)
+                .and_then(|file| {
+                    file.take(reverse::MAX_BYTES as u64 + 1)
+                        .read_to_end(&mut blob)
+                })
+                .map_err(|e| format!("open {path}: {e}"))?;
+            loaded = reverse::Model::load(&blob)?;
+            &loaded
+        };
+        if !reverse {
+            return Err(format!(
+                "conversion failed: validate {}: engine {} requires XMP→NP3 without other conversion options",
+                target.name(),
+                opts.engine
+            ));
+        }
+        if model.engine() != opts.engine {
+            return Err(format!(
+                "conversion failed: reverse model does not match engine {}",
+                opts.engine
+            ));
+        }
+        return matched(model).map_err(|e| format!("conversion failed: {e}"));
+    }
+    if !path.is_empty() {
+        return Err("--model requires --engine v3 or v5".into());
+    }
+    let mut reason = String::new();
+    if reverse && opts.engine == "default" {
+        match matched(BUILTIN.as_ref()?) {
+            Ok(result) => return Ok(result),
+            Err(e) => reason = format!("{CLASSIC_NOTICE}({e})\n"),
+        }
+    }
+    if opts.engine == "classic" {
+        opts.engine = "default"
+    }
+    let (bytes, report) = convert_with_options_report(data, from, target, opts)
+        .map_err(|e| format!("conversion failed: {e}"))?;
+    Ok((
+        bytes,
+        None,
+        (reason + &report).trim_end_matches('\n').into(),
+    ))
+}
+
+fn settings(c: &reverse::Card) -> (String, String) {
+    let wb = c
+        .kelvin
+        .map_or_else(|| c.white_balance.to_string(), |v| format!("{v} K"));
+    let ev = match c.ev_thirds {
+        0 => "0".into(),
+        n if n % 3 == 0 => format!("{:+}", n / 3),
+        n => format!("{n:+}/3"),
+    };
+    (wb, ev)
 }
 
 enum Output<'a> {
@@ -117,59 +217,14 @@ fn convert(
             Output::File(_, model) => model,
             Output::Dir(_) => "",
         };
-        let (bytes, card) = if opts.engine == "v3"
-            || (opts.engine == "v5" && (!path.is_empty() || target == Format::Np3))
-        {
-            if path.is_empty() {
-                return Err(format!("--engine {} requires --model FILE", opts.engine));
-            }
-            let mut blob = Vec::new();
-            std::fs::File::open(path)
-                .and_then(|file| {
-                    file.take(reverse::MAX_BYTES as u64 + 1)
-                        .read_to_end(&mut blob)
-                })
-                .map_err(|e| format!("open {path}: {e}"))?;
-            let model = reverse::Model::load(&blob)?;
-            if from != Format::Xmp
-                || target != Format::Np3
-                || opts
-                    != (ConvertOptions {
-                        engine: opts.engine,
-                        ..Default::default()
-                    })
-            {
-                return Err(format!(
-                    "conversion failed: validate {}: engine {} requires XMP→NP3 without other conversion options",
-                    target.name(),
-                    opts.engine
-                ));
-            }
-            if model.engine() != opts.engine {
-                return Err(format!(
-                    "conversion failed: reverse model does not match engine {}",
-                    opts.engine
-                ));
-            }
-            let (bytes, card) = model
-                .convert(&data)
-                .map_err(|e| format!("conversion failed: reverse xmp: {e}"))?;
-            r.warnings.push(reverse::WARNING.into());
-            (bytes, Some(card))
-        } else {
-            if !path.is_empty() {
-                return Err("--model requires --engine v3 or v5".into());
-            }
-            let (bytes, report) = convert_with_options_report(&data, from, target, opts)
-                .map_err(|e| format!("conversion failed: {e}"))?;
-            if batch {
-                r.warnings = report.lines().map(String::from).collect()
-            } else if !report.is_empty() {
-                eprintln!("{report}")
-            }
-
-            (bytes, None)
-        };
+        let (bytes, card, note) = engine(&data, from, target, opts, path)?;
+        // The batch summary lists the camera settings of every card.
+        if batch && card.is_some() {
+        } else if card.is_some() || batch || note.starts_with(CLASSIC_NOTICE) {
+            r.warnings = note.lines().map(String::from).collect()
+        } else if !note.is_empty() {
+            eprintln!("{note}")
+        }
         debug(verbose, &format!("writing output file={}", r.output));
         write(&r.output, &bytes)?;
         r.file_size_bytes = bytes.len();
@@ -210,19 +265,17 @@ pub fn single(
             duration(r.duration_ms)
         );
         if let Some(c) = &r.card {
-            let wb = c
-                .kelvin
-                .map_or_else(|| c.white_balance.to_string(), |v| format!("{v} K"));
-            let ev = match c.ev_thirds {
-                0 => "0".into(),
-                n if n % 3 == 0 => format!("{:+}", n / 3),
-                n => format!("{n:+}/3"),
-            };
+            let (wb, ev) = settings(c);
             println!(
-                "Zf recipe card — {}\n  White balance  {wb}\n  Exposure compensation  {ev} EV\n  Active D-Lighting  {}",
+                "Recipe card — {}\n  White balance  {wb}\n  Exposure compensation  {ev} EV\n  Active D-Lighting  {}",
                 c.name, c.active_d_lighting
             );
-            eprintln!("⚠ 1 warning(s):\n  - {}", reverse::WARNING)
+        }
+        if !r.warnings.is_empty() {
+            eprintln!("⚠ {} warning(s):", r.warnings.len());
+            for warning in &r.warnings {
+                eprintln!("  - {warning}")
+            }
         }
     } else {
         eprintln!("✗ Error converting {}: {}", r.input, r.error)
@@ -236,6 +289,7 @@ pub fn batch(
     fail_fast: bool,
     json: bool,
     verbose: bool,
+    engine: &str,
 ) -> Result<(), String> {
     let target = c.to.parse()?;
     // filepath.Glob treats repeated stars as a single wildcard within a
@@ -280,6 +334,7 @@ pub fn batch(
                         target,
                         Output::Dir(dir.as_deref()),
                         ConvertOptions {
+                            engine,
                             disable_xmp_visual_calibration: c.xmp_raw_stat_transfer,
                             ..Default::default()
                         },
@@ -332,6 +387,18 @@ pub fn batch(
             "✓ Converted {total} files: {success_count} success, {error_count} errors ({} total)",
             duration(duration_ms)
         );
+        let mut heading = "Recipe cards. Set these on the camera too:\n";
+        for r in &results {
+            if let Some(c) = &r.card {
+                print!("{heading}");
+                heading = "";
+                let (wb, ev) = settings(c);
+                println!(
+                    "  {}: white balance {wb}, exposure compensation {ev} EV, Active D-Lighting {}",
+                    r.output, c.active_d_lighting
+                )
+            }
+        }
         if error_count > 0 {
             eprintln!("\nErrors:");
             for r in results.iter().filter(|r| !r.success) {

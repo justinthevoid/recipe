@@ -33,7 +33,7 @@ func TestConvertJSONOutput(t *testing.T) {
 	})
 	outputFile := filepath.Join(tmpDir, "converted.np3")
 	cmd := exec.Command(executable, "convert", inputFile,
-		"--to", "np3", "--json", "--output", outputFile)
+		"--to", "np3", "--engine", "classic", "--json", "--output", outputFile)
 	var stdout, stderr strings.Builder
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -98,7 +98,7 @@ func TestConvertJSONOutput_FailedConversion(t *testing.T) {
 	}
 
 	cmd := exec.Command("./recipe-test.exe", "convert", corruptedFile,
-		"--to", "np3", "--json")
+		"--to", "np3", "--engine", "classic", "--json")
 
 	// Capture stdout only (JSON goes there)
 	var stdout strings.Builder
@@ -140,7 +140,7 @@ func TestBatchJSONOutput(t *testing.T) {
 	createTestFiles(t, tmpDir, 3)
 
 	cmd := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--json")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--json")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("batch with --json failed: %v\nOutput: %s", err, output)
@@ -205,7 +205,7 @@ func TestJSONWithVerbose(t *testing.T) {
 	inputFile := filepath.Join("testdata", "xmp", "preset-1.xmp")
 
 	cmd := exec.Command("./recipe-test.exe", "convert", inputFile,
-		"--to", "np3", "--json", "--verbose", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
+		"--to", "np3", "--engine", "classic", "--json", "--verbose", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
 	cmd.Dir = "."
 
 	// Capture stdout and stderr separately
@@ -269,7 +269,7 @@ func TestJSONFieldNamingConvention(t *testing.T) {
 	inputFile := filepath.Join("testdata", "xmp", "preset-1.xmp")
 
 	cmd := exec.Command("./recipe-test.exe", "convert", inputFile,
-		"--to", "np3", "--json", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
+		"--to", "np3", "--engine", "classic", "--json", "--overwrite", "--output", filepath.Join(t.TempDir(), "out.np3"))
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("convert with --json failed: %v", err)

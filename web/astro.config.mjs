@@ -9,5 +9,5 @@ export default defineConfig({
 	// public/ also holds a golden test fixture and legacy Go build output.
 	publicDir: "./static",
 	integrations: [svelte(), sitemap()],
-	vite: { plugins: [tailwindcss()] },
+	vite: { plugins: [tailwindcss()], worker: { format: "es" } },
 });

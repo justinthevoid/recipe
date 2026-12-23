@@ -1,4 +1,4 @@
-import type { Engine } from "./engine";
+import type { Card, Engine } from "./engine";
 import sample from "./harvest.xmp?raw";
 import { byName, lookFile } from "./looks";
 
@@ -163,12 +163,42 @@ export function report(before: Settings, after: Settings, masks: boolean) {
 	return { same, adjusted, missing };
 }
 
-export async function convert(preset: Preset, name: string, engine: Engine) {
+// Effects that depend on nearby pixels, so a color match can't include them.
+const local = ["Texture", "Grain", "Vignette", "Local masks"];
+
+async function matchColors(bytes: Uint8Array, engine: Engine) {
+	let model: Uint8Array;
+	try {
+		model = await engine.loadModel();
+	} catch {
+		return {
+			notice:
+				"Color matching couldn’t load, so we converted this preset setting by setting. Check your connection and try again for a closer match.",
+		};
+	}
+	try {
+		return await engine.match(bytes, model);
+	} catch {
+		return {
+			notice:
+				"Color matching doesn’t support every setting in this preset, so we converted it setting by setting.",
+		};
+	}
+}
+
+export async function convert(preset: Preset, name: string, engine: Engine, matching = true) {
 	const { bytes, source, target, settings, masks, file } = preset;
-	const data = await engine.convert(bytes, source, target);
+	const match: { bytes?: Uint8Array; card?: Card; notice?: string } =
+		matching && target === "np3" ? await matchColors(bytes, engine) : {};
+	const data = match.bytes ?? (await engine.convert(bytes, source, target));
 	const output: Settings = JSON.parse(await engine.extractFullRecipe(data, target));
+	const changes = report(settings, output, masks);
+	// A match refits every control, so comparing sliders would mislead.
+	if (match.card) changes.missing = changes.missing.filter((label) => local.includes(label));
 	return {
-		...report(settings, output, masks),
+		...changes,
+		card: match.card,
+		notice: match.notice,
 		file,
 		target,
 		name: String(output.name || settings.name || "").trim() || name,

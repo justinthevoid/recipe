@@ -36,6 +36,9 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - `inspect(data, format)` in Go, Rust and the browser build reports which fields a preset sets, which it leaves out, bad values and anything Recipe does not understand. See [docs/preset-inspection.md](docs/preset-inspection.md).
 
 ### Changed
+- Lightroom to NP3 now matches the whole look instead of copying each slider, in both CLIs and on the website. It comes with a recipe card: white balance, exposure compensation and Active D-Lighting to set on the camera. It takes a few seconds per preset. Presets it can't handle are converted the old way with a note, and `--engine classic` (or "Setting by setting" on the website) always uses the old way. NP3 to Lightroom and the library API defaults are unchanged.
+- `batch` accepts `--engine`.
+- Recipe cards and their NP3 files use the preset's own name, without a code at the end.
 
 ### Fixed
 - NP3 files whose records are followed only by zeros no longer get guessed values. A neutral preset reads as neutral instead of gaining contrast and saturation, and older 1072-byte Recipe files no longer gain an all-black tone curve. Guessing remains for files without tagged records.

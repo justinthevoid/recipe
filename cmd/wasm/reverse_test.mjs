@@ -32,12 +32,11 @@ const run = async (params, expected, digest) => {
     assert(bytes instanceof Uint8Array);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), digest);
     assert.deepEqual(card, expected);
-    assert.match(warnings[0], /Experimental recipe card/);
+    assert.match(warnings[0], /They are part of the look/);
     console.log({ elapsedMs: performance.now() - start });
 };
-await run(model, {
-    name: cases[3].name, white_balance: "As shot", ev_thirds: 0, active_d_lighting: "As shot",
-}, "553a0bef4bab567f1e6e1886f661fe2158b0a312018bb9d978a76717165b4502");
+const mini = JSON.parse(read("mini.json")).find(r => r.path === "sample-03.xmp");
+await run(model, mini.card, mini.sha256);
 if (process.env.RECIPE_V3_MODEL) {
     const row = JSON.parse(read("exported.json")).find(r => r.path === "sample-03.xmp");
     await run(readFileSync(process.env.RECIPE_V3_MODEL), row.card, row.sha256);

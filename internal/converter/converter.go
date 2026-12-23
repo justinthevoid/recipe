@@ -168,7 +168,7 @@ func ConvertWithCard(input []byte, from, to string, opts ConvertOptions, model r
 	if err != nil {
 		return nil, nil, "", &ConversionError{Operation: "reverse", Format: from, Cause: err}
 	}
-	warning := "Experimental recipe card. Apply the camera settings separately."
+	warning := "Set the camera settings on the recipe card too. They are part of the look."
 	return out, card, warning, nil
 }
 

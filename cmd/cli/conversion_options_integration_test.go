@@ -93,7 +93,7 @@ func TestConversionOptionsCLI(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, part := range []string{"White balance  As shot", "0 EV", "Active D-Lighting  As shot", "Experimental recipe card", result.Card.Name} {
+		for _, part := range []string{"White balance  As shot", "0 EV", "Active D-Lighting  As shot", "They are part of the look", result.Card.Name} {
 			if !bytes.Contains(log, []byte(part)) {
 				t.Fatalf("missing %q in %s", part, log)
 			}
@@ -114,11 +114,57 @@ func TestConversionOptionsCLI(t *testing.T) {
 			t.Fatalf("missing v5 Look: %v", err)
 		}
 		bad := filepath.Join(t.TempDir(), "bad.np3")
-		if err := exec.Command(exe, "convert", dest, "--to", "np3", "--engine", "v5", "--output", bad).Run(); err == nil {
-			t.Fatal("accepted v5 reverse")
+		if err := exec.Command(exe, "convert", dest, "--to", "np3", "--engine", "v5", "--flatten-curves", "--output", bad).Run(); err == nil {
+			t.Fatal("accepted v5 reverse with other options")
 		}
 		if _, err := os.Stat(bad); !os.IsNotExist(err) {
 			t.Fatal("wrote refused conversion")
+		}
+	})
+
+	t.Run("default color matching", func(t *testing.T) {
+		dir := t.TempDir()
+		look := filepath.Join("..", "..", "internal", "reverse", "testdata", "v5-0.xmp")
+		convert := func(input, name string, extra ...string) (ConversionResult, []byte) {
+			t.Helper()
+			out := filepath.Join(dir, name)
+			stdout, err := exec.Command(exe, append([]string{"convert", input, "--to", "np3", "--output", out, "--json"}, extra...)...).Output()
+			var result ConversionResult
+			if err != nil || json.Unmarshal(stdout, &result) != nil || !result.Success {
+				t.Fatalf("%s: %v %s", name, err, stdout)
+			}
+			data, err := os.ReadFile(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return result, data
+		}
+		matched, np3 := convert(look, "default.np3")
+		explicit, same := convert(look, "v5.np3", "--engine", "v5")
+		if matched.Card == nil || explicit.Card == nil || *matched.Card != *explicit.Card || !bytes.Equal(np3, same) {
+			t.Fatal("the default should be v5 with the built-in model")
+		}
+		input, err := os.ReadFile(look)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := converter.Convert(input, "xmp", "np3")
+		if classic, got := convert(look, "classic.np3", "--engine", "classic"); err != nil || classic.Card != nil || !bytes.Equal(got, want) {
+			t.Fatal("classic should keep the setting by setting conversion")
+		}
+		// v5 cannot fit global grading.
+		global := filepath.Join(dir, "global.xmp")
+		input = bytes.Replace(input, []byte("crs:Name="), []byte(`crs:ColorGradeGlobalSat="10" crs:Name=`), 1)
+		if err := os.WriteFile(global, input, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if exec.Command(exe, "convert", global, "--to", "np3", "--engine", "v5", "--output", filepath.Join(dir, "no.np3")).Run() == nil {
+			t.Fatal("explicit v5 should not fall back")
+		}
+		fallback, got := convert(global, "global.np3")
+		want, err = converter.Convert(input, "xmp", "np3")
+		if err != nil || fallback.Card != nil || !bytes.Equal(got, want) || len(fallback.Warnings) == 0 || !strings.HasPrefix(fallback.Warnings[0], classicNotice) {
+			t.Fatalf("expected a classic fallback with a reason: %+v", fallback)
 		}
 	})
 
@@ -140,7 +186,7 @@ func TestConversionOptionsCLI(t *testing.T) {
 
 	t.Run("batch warnings", func(t *testing.T) {
 		file := filepath.Join("testdata", "xmp", "preset-1.xmp")
-		cmd := exec.Command(exe, "batch", file, "--to", "np3", "--output-dir", t.TempDir(), "--json")
+		cmd := exec.Command(exe, "batch", file, "--to", "np3", "--engine", "classic", "--output-dir", t.TempDir(), "--json")
 		var stderr strings.Builder
 		cmd.Stderr = &stderr
 		stdout, err := cmd.Output()
