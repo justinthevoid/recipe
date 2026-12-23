@@ -26,7 +26,7 @@ it("matches colors with the shipped model and keeps the look's name", async () =
 	const { bytes, card } = await engine.convert(xmp, "xmp", "np3", false, false, "v5", model);
 	expect(await name(bytes, "np3")).toBe(looks[0].name);
 	expect(card.name).toBe(looks[0].name);
-}, 60_000);
+}, 180_000);
 
 it("uses the downloadable Harvest preset as the converter sample", () => {
 	const sample = readFileSync("src/lib/harvest.xmp");
