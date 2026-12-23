@@ -1,4 +1,7 @@
 //! Opt-in XMP to NP3 recipe cards. See docs/reverse-model.md.
+mod emulator;
+#[cfg(test)]
+mod emulator_tests;
 mod features;
 mod fit;
 mod menu;
@@ -86,7 +89,15 @@ fn recipe(v: &Vector) -> UniversalRecipe {
 impl Model {
     async fn fit(&self, data: &[u8], pool: &pool::Pool) -> Result<(Vec<u8>, Card), String> {
         let f = features::Features::parse(data)?;
-        let (x, y) = self.chart(&f);
+        let (x, y) = if let Some(e) = &self.emulator {
+            let step = (20. + (f.input.clarity as f64 / 5.).round()) as usize;
+            (
+                e.x.clone(),
+                e.targets(&f.emulator_input()?, step, &self.clarity)?,
+            )
+        } else {
+            self.chart(&f)
+        };
         let (v, menu) = self.inverse(&x, &y, f.origin(), f.z[1] > 0., pool).await?;
         let mut out = recipe(&v);
         out.name = name(data, &f.input.name);

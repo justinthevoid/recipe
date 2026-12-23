@@ -271,14 +271,22 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
 }
 
 // Additional global settings needed before ordinary WB and blend defaults.
-pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, [i64; 7]), String> {
-    let mut extra = [0; 7];
-    Ok((packet(input, false, Some(&mut extra))?, extra))
+#[derive(Debug)]
+pub(crate) struct PredictorFields {
+    pub global: [i64; 7],
+    pub emulator: Result<[f64; 8], String>,
+}
+pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, PredictorFields), String> {
+    let mut fields = PredictorFields {
+        global: [0; 7],
+        emulator: Ok([0.; 8]),
+    };
+    Ok((packet(input, false, Some(&mut fields))?, fields))
 }
 fn packet(
     input: &[u8],
     canonical: bool,
-    extra: Option<&mut [i64; 7]>,
+    extra: Option<&mut PredictorFields>,
 ) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
     if !xml.contains('<') || !xml.contains('>') {
@@ -575,7 +583,60 @@ fn packet(
         let lens = bounded("VignetteAmount", -100, 100)?;
         let blend = int("ColorGradeBlending")?;
         let [h, s, l] = global()?;
-        *extra = [kelvin, tint, lens, blend, h, s, l];
+        extra.global = [kelvin, tint, lens, blend, h, s, l];
+        // V5-only settings. Preserve the v3 parser's acceptance of unknown fields.
+        extra.emulator = (|| {
+            if s != 0 || l != 0 {
+                return Err("reverse v5 does not support global color grading".into());
+            }
+            let mut out = [0.25, 0.5, 0.75, 0., 0., 0., 1., 0.];
+            for (i, k) in [
+                "ParametricShadowSplit",
+                "ParametricMidtoneSplit",
+                "ParametricHighlightSplit",
+                "ShadowTint",
+                "LensProfileEnable",
+                "ProcessVersion",
+                "GrayMixerRed",
+                "GrayMixerOrange",
+                "GrayMixerYellow",
+                "GrayMixerGreen",
+                "GrayMixerAqua",
+                "GrayMixerBlue",
+                "GrayMixerPurple",
+                "GrayMixerMagenta",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if attr(k).is_empty() {
+                    continue;
+                }
+                let v = float(k)?;
+                if !(-100.0..=100.0).contains(&v) {
+                    return Err(format!("invalid {k}"));
+                }
+                match i {
+                    0..=3 => out[i] = v / 100.,
+                    4 => out[7] = v,
+                    5 => {
+                        out[5] = (v < 8.) as u8 as f64;
+                        out[6] = (v >= 14.) as u8 as f64
+                    }
+                    _ if v != 0. => out[4] = 1.,
+                    _ => (),
+                }
+            }
+            // Preserve the trained mixer proxy only when the switch is absent.
+            if let Some(raw) = settings.values.get("ConvertToGrayscale") {
+                out[4] = match raw.trim().to_ascii_lowercase().as_str() {
+                    "true" | "1" => 1.,
+                    "false" | "0" => 0.,
+                    _ => return Err("invalid ConvertToGrayscale".into()),
+                };
+            }
+            Ok(out)
+        })();
     }
     Ok(r)
 }

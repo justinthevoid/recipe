@@ -69,6 +69,8 @@ impl Curve {
 pub(super) struct Features {
     pub input: UniversalRecipe,
     pub z: [f64; 107],
+    meta: Result<[f64; 8], String>,
+    absolute_wb: [i64; 2],
     transferred: UniversalRecipe,
     prior: Box<Reference>,
     curves: [Curve; 4],
@@ -108,8 +110,46 @@ impl<const N: usize> Columns<N> {
     }
 }
 impl Features {
+    pub(super) fn emulator_input(&self) -> Result<super::emulator::Input, String> {
+        let meta = self.meta.clone()?;
+        let mut a = [0.; 1102];
+        if self.wb[0] > 0. {
+            a[0] = 1.;
+            a[1] = (1e6 / self.absolute_wb[0] as f64 - 182.) / 35.;
+            a[2] = self.absolute_wb[1] as f64 / 25.
+        }
+        a[3..6].copy_from_slice(&self.primary[0]);
+        a[6..9].copy_from_slice(&self.primary[1]);
+        a[9] = self.input.exposure;
+        a[10..15].copy_from_slice(&self.tone);
+        a[15..18].copy_from_slice(&[self.detail[0], self.detail[2], self.detail[1]]);
+        a[18..22].copy_from_slice(&self.param);
+        a[22..25].copy_from_slice(&meta[..3]);
+        for i in 0..3 {
+            a[25 + 3 * i..28 + 3 * i].copy_from_slice(&self.grade[i]);
+            a[27 + 3 * i] /= 0.6;
+            a[34 + 8 * i..42 + 8 * i].copy_from_slice(&self.hsl[i]);
+        }
+        a[58..60].copy_from_slice(&self.color);
+        a[60] = self.balance;
+        a[61] = self.blend;
+        a[62..64].copy_from_slice(&self.vignette);
+        a[64] = meta[3];
+        a[65] = meta[4];
+        a[66] = unit(self.input.grain_amount);
+        a[67..71].copy_from_slice(&self.profile);
+        a[71..74].copy_from_slice(&meta[5..]);
+        for (i, c) in self.curves.iter().enumerate() {
+            for j in 0..257 {
+                let u = j as f64 / 256.;
+                a[74 + 257 * i + j] = c.at(u) - u;
+            }
+        }
+        Ok(a.map(|v| v as f32 as f64))
+    }
     pub fn parse(data: &[u8]) -> Result<Self, String> {
-        let (r, [k, tint, lens, blending, h, s, l]) = xmp::predictor(data)?;
+        let (r, extra) = xmp::predictor(data)?;
+        let [k, tint, lens, blending, h, s, l] = extra.global;
         let curves = [
             Curve::new(&r.point_curve)?,
             Curve::new(&r.point_curve_red)?,
@@ -193,6 +233,8 @@ impl Features {
         }
         Ok(Self {
             input: r,
+            meta: extra.emulator,
+            absolute_wb: [k, tint],
             z: z.finish(),
             transferred,
             prior,
@@ -355,6 +397,43 @@ mod tests {
     }
 
     #[test]
+    fn v5_monochrome() {
+        for (attrs, want) in [
+            (r#"crs:ConvertToGrayscale="True""#, 1.),
+            (r#"crs:ConvertToGrayscale="1" crs:GrayMixerRed="0""#, 1.),
+            (
+                r#"crs:ConvertToGrayscale="False" crs:GrayMixerBlue="-12""#,
+                0.,
+            ),
+            (r#"crs:GrayMixerBlue="-12""#, 1.),
+            (r#"crs:GrayMixerBlue="0""#, 0.),
+        ] {
+            let f = Features::parse(&packet(attrs)).unwrap();
+            assert_eq!(f.emulator_input().unwrap()[65], want, "{attrs}");
+        }
+    }
+
+    #[test]
+    fn v5_unsupported_settings() {
+        let global = Some("reverse v5 does not support global color grading");
+        for (attrs, want) in [
+            (
+                r#"crs:ColorGradeGlobalHue="80" crs:ColorGradeGlobalSat="0""#,
+                None,
+            ),
+            (r#"crs:ColorGradeGlobalSat="20""#, global),
+            (r#"crs:ColorGradeGlobalLum="-5""#, global),
+            (
+                r#"crs:ConvertToGrayscale="unknown""#,
+                Some("invalid ConvertToGrayscale"),
+            ),
+        ] {
+            let f = Features::parse(&packet(attrs)).expect("v3 should still accept these settings");
+            assert_eq!(f.emulator_input().err().as_deref(), want, "{attrs}");
+        }
+    }
+
+    #[test]
     fn reject_grading_before_transfer_or_fixed_point_math() {
         for n in [101, 516222, i32::MAX as i64, i64::MAX, i64::MIN, -101] {
             let data = packet(&format!(
@@ -389,7 +468,7 @@ mod tests {
                 <crs:Mask><rdf:Description crs:Temperature="4200" crs:VignetteAmount="70"/></crs:Mask>
             </rdf:Description></rdf:RDF></x:xmpmeta>"#;
         let (_, extra) = xmp::predictor(data.as_bytes()).unwrap();
-        assert_eq!(extra, [6150, 0, 15, 0, 0, 20, 0]);
+        assert_eq!(extra.global, [6150, 0, 15, 0, 0, 20, 0]);
         let invalid = data.replace(
             "</rdf:Description>",
             "<crs:ColorGradeShadowHue>361</crs:ColorGradeShadowHue>

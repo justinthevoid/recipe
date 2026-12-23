@@ -14,12 +14,11 @@ export default async function load(options) {
   const api = {
     convert: promised((input, from, to, flatten, densify, engine, model) => {
       if (model !== undefined) {
-        if (engine !== "v3" || !(model instanceof Uint8Array) || model.byteLength > (64 << 20)) {
-          throw "model must be a bounded Uint8Array for engine v3";
+        if ((engine !== "v3" && engine !== "v5") || !(model instanceof Uint8Array) || model.byteLength > (64 << 20)) {
+          throw "model must be a bounded Uint8Array for engine v3 or v5";
         }
-        return reverse(input, from, to, flatten === true, densify === true, model);
+        return reverse(input, from, to, flatten === true, densify === true, model, engine);
       }
-      if (engine === "v3") throw "reverse xmp: engine v3 requires a reverse model";
       return core.convert(input, from, to, flatten === true, densify === true, typeof engine === "string" ? engine : "");
     },
       3, "convert requires 3 arguments: inputBytes, fromFormat, toFormat"),
@@ -60,9 +59,9 @@ function startWorkers(width) {
   }
 }
 
-async function reverse(input, from, to, flatten, densify, model) {
+async function reverse(input, from, to, flatten, densify, model, engine) {
   const width = Math.min(8, globalThis.navigator?.hardwareConcurrency || 2);
-  const fit = core.convertCard(input, from, to, flatten, densify, model, width);
+  const fit = core.convertCard(input, from, to, flatten, densify, model, width, engine);
   let workers;
   try {
     let reply = new Float64Array();

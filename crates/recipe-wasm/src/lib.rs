@@ -26,6 +26,14 @@ pub fn convert(
     densify: bool,
     engine: Option<String>,
 ) -> Result<Vec<u8>, String> {
+    let engine = engine.as_deref().unwrap_or_default();
+    if engine == "v3" || (engine == "v5" && to == "np3") {
+        // Go validates the conversion before reporting a missing model.
+        validate_card(data, from, to, flatten, densify, engine)?;
+        return Err(format!(
+            "reverse xmp: engine {engine} requires a reverse model"
+        ));
+    }
     let format = |s: &str| {
         s.parse::<Format>()
             .map_err(|e| format!("validate {s}: {e}"))
@@ -40,7 +48,7 @@ pub fn convert(
         source,
         format(to)?,
         ConvertOptions {
-            engine: engine.as_deref().unwrap_or_default(),
+            engine,
             flatten_curves: flatten,
             densify_curves: densify,
             ..Default::default()
@@ -82,6 +90,11 @@ impl ReverseFit {
     }
 }
 
+// Keep the original seven JS arguments in order for existing callers.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "append the optional engine without breaking convertCard callers"
+)]
 #[wasm_bindgen(js_name=convertCard)]
 pub fn convert_card(
     data: &[u8],
@@ -91,24 +104,43 @@ pub fn convert_card(
     densify: bool,
     model: &[u8],
     workers: usize,
+    engine: Option<String>,
 ) -> Result<ReverseFit, String> {
     use recipe_core::reverse;
     let m = reverse::Model::load(model)?;
-    let source = if from.is_empty() {
-        Format::detect(data).map_err(|e| format!("detect unknown: {e}"))?
-    } else {
-        from.parse()?
-    };
-    if source != Format::Xmp || to != "np3" || flatten || densify {
-        return Err(format!(
-            "validate {to}: engine v3 requires XMP→NP3 without other conversion options"
-        ));
+    let engine = engine.as_deref().unwrap_or("v3");
+    validate_card(data, from, to, flatten, densify, engine)?;
+    if engine != m.engine() {
+        return Err(format!("reverse model does not match engine {engine}"));
     }
     Ok(ReverseFit(reverse::Conversion::new(
         m,
         data.to_vec(),
         workers,
     )))
+}
+
+fn validate_card(
+    data: &[u8],
+    from: &str,
+    to: &str,
+    flatten: bool,
+    densify: bool,
+    engine: &str,
+) -> Result<(), String> {
+    let source = if from.is_empty() {
+        Format::detect(data)
+            .map_err(|e| format!("detect unknown: {e}"))?
+            .name()
+    } else {
+        from
+    };
+    if source != "xmp" || to != "np3" || flatten || densify {
+        return Err(format!(
+            "validate {to}: engine {engine} requires XMP→NP3 without other conversion options"
+        ));
+    }
+    Ok(())
 }
 
 #[wasm_bindgen(js_name=extractFullRecipe)]

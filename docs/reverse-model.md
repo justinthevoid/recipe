@@ -1,10 +1,10 @@
 # Reverse recipe card model
 
 The experimental Go and Rust converters accept a local parameter file.
-The shipped file is separate from the binaries. No engine selects it by
-default. All conversions run locally.
+The binaries load model files only when requested. All conversions run locally.
 
 ```sh
+recipe convert input.xmp --to np3 --engine v5 --model models/reverse-v5.bin -o look.np3 --json
 recipe convert input.xmp --to np3 --engine v3 --model models/reverse-v3.bin -o look.np3 --json
 ```
 
@@ -22,10 +22,12 @@ Go callers load a `reverse.Predictor` once with `reverse.Load(reader)` and use
 Rust WASM adapters accept two Uint8Arrays and return a structured result.
 
 ```js
-const {bytes, card, warnings} = await convert(xmp, "xmp", "np3", false, false, "v3", model);
+const {bytes, card, warnings} = await convert(xmp, "xmp", "np3", false, false, "v5", model);
 ```
 
-Existing engines still return a Uint8Array. The site does not enable v3.
+Use `"v3"` with v3 parameters. Conversion without a card still returns a
+Uint8Array. Forward v5 (NP3 to XMP) takes no model. The site keeps its
+default engine.
 Deploy the Rust wrapper, generated bindings, WASM and sibling
 `reverse-worker.mjs` together. The Rust wrapper uses up to eight module
 workers for full charts, without shared memory or cross-origin isolation.
@@ -34,7 +36,96 @@ module and numeric batches. The wrapper closes all workers at the end of
 each call. Without a Worker API it uses the slower serial path. Use a
 background thread for the Go build and serial hosts.
 
-## Binary contract
+## Reverse v5
+
+V5 estimates the RGB response of Camera Raw on a fixed chart from the
+global XMP controls. Three staged networks, one hybrid and one legacy
+network contribute equal weights. With a fixed temperature, only the first
+four contribute. The legacy network has no as-shot gain input. The model
+cannot reproduce image-dependent masks or arbitrary embedded Look tables.
+
+The networks learned one monochrome flag from the presence of nonzero
+`GrayMixer*` adjustments. Reverse v5 maps an explicit `ConvertToGrayscale`
+switch to that flag, so a neutral mixer can still select monochrome and
+a disabled switch keeps the look in color. When the switch is absent,
+v5 uses the original mixer rule. Individual mixer strengths are not
+model inputs.
+
+The trained grading inputs cover shadows, midtones and highlights only.
+Reverse v5 rejects nonzero `ColorGradeGlobalSat` or `ColorGradeGlobalLum`
+because the target would omit that adjustment. Global hue alone has
+no effect at zero saturation. Use reverse v3 for active global grading.
+
+After averaging, subtract the neutral Clarity response for the preset
+and clip each channel to [0,1]. Fit the NP3 on this chart with the
+[inverse search](#inverse-fit) shared with v3. The starting controls come
+from the ordinary slider transfer. A fixed WB recommendation is eligible
+only when the XMP sets an absolute temperature. The camera tint gate
+remains off.
+
+### V5 binary layout
+
+The decoder accepts at most 64 MiB. All numbers are little-endian.
+Arrays are contiguous and row-major. All floats must be finite. The
+schema fixes layer sizes and solver settings. Both readers reject a
+mismatched engine, unsupported schema, invalid shape or checksum, or
+trailing data. The full chart has 3,600 rows and the file is 5,570,392 bytes.
+
+| Order | Representation | Meaning |
+| --- | --- | --- |
+| 1 | 8 bytes, hex `52 43 50 56 35 00 00 01` | Reverse v5, schema 1 |
+| 2 | 6 uint32 | Row count M (1–8192), WB policy 1, 18 slider rounds, 15 knot rounds, 8 refinement rounds, 360 menu samples |
+| 3 | 82,182 binary32 values | Five networks in ensemble order |
+| 4 | binary64 [M,3] | Neutral Nikon RGB |
+| 5 | binary32 [M,22] | Neutral Adobe context, aligned with the Nikon chart |
+| 6 | binary64 [41,M,3] | Clarity response for quarter-steps −20 to +20 |
+| 7 | binary64 [M,15,3] | Camera log ratios in the same order as v3 |
+| 8 | 32 bytes | SHA-256 of the preceding bytes, then EOF |
+
+Each staged network starts with 16 hue adjustments (angle offsets, then
+log-width offsets). The hybrid and legacy networks each start with a
+parametric transform. Its arrays in order are WB [3,3], primaries [6,3,3],
+tone [18,19], chroma [12,4], parametric [4,3], scalars [32], hue [2,8],
+grading basis [3,3], grading scale [3,4], reserved shadow [3] and
+vignette [2,5]. The reserved vector has no effect on the final output.
+
+Each network then stores the following dense stacks in order. Each tuple
+is (inputs, hidden width, second hidden width, outputs). Each stack stores
+W1, b1, W2, b2, W3. Matrix rows are output units. The first two layers
+use SiLU. The final layer is linear and has no bias.
+
+| Network | Stacks |
+| --- | --- |
+| Staged, repeated three times | WB (13,20,20,3), calibration (27,32,32,3), tone (37,48,48,5), detail (34,32,32,3), point curves (31,40,40,4), HSL (24,32,32,3), grading (23,32,32,3), finish (46,48,48,3) |
+| Hybrid | Adaptation (13,20,20,3), luma (56,40,40,5), color (53,36,36,3), finish (43,40,40,3) |
+| Legacy | Luma (31,32,24,4), color (36,32,24,3), finish (25,32,24,3) |
+
+The context columns are encoded RGB, five signed detail bands, RMS
+contrast, squared normalized radius, three pairs of local RMS and
+normalized contrast, dark and light channel contrasts, two chroma
+contrasts and two log WB gains. There are no image grids, preset records,
+paths, strings or per-look weights.
+
+### V5 input vector
+
+The following zero-based offsets are shared by the Go and Rust emulators
+and the private numerical test. Convert percentages to fractions and
+round each input to binary32 before evaluation. Missing sliders start at
+zero. An omitted process version uses the modern process flag.
+
+| Columns | Values |
+| --- | --- |
+| 0–2 | Absolute WB flag, (1,000,000/K − 182)/35, tint/25. All zero for inherited WB |
+| 3–8 | Red, green and blue calibration hue, then saturation |
+| 9–17 | EV, contrast, highlights, shadows, whites, blacks, clarity, texture, dehaze |
+| 18–24 | Parametric shadows, darks, lights, highlights, then splits (default .25, .5, .75) |
+| 25–33 | Shadows, midtones, highlights, each (chroma cos θ, chroma sin θ, luminance) |
+| 34–57 | Eight hue bands per axis in v3 order |
+| 58–66 | Saturation, vibrance, balance, blending, post-crop vignette, lens vignette, shadow tint, monochrome flag, grain |
+| 67–73 | Four profile flags in v3 order, process below 8, process at least 14, lens profile enable |
+| 74–1101 | Master, red, green, blue PCHIP displacements from identity, 257 samples each including both endpoints |
+
+## V3 binary contract
 
 All dimensions are little-endian uint32. All floating arrays are finite
 IEEE 754 little-endian values in C order, last index fastest. Version 1
@@ -73,7 +164,7 @@ by `internal/reverse/features.go`. Changing them requires a new version.
 The reference point fit uses the same coefficients as the older branch
 of the forward model in `internal/lut/v5/reference.json`.
 
-## Feature contract
+## V3 feature contract
 
 Z represents a preset. Missing numeric fields start at zero. Percentages
 are divided by 100 before the scale factors in this table. A positive
@@ -150,7 +241,7 @@ The limiting axis uses its exact scale when a step hits its bound. This
 avoids shifting a half-integer by one unit of floating-point precision.
 The original iteration budgets and projected-bank scoring are unchanged.
 
-## Verification
+## V3 verification
 
 The committed test inputs are synthetic. The Python script
 `internal/reverse/testdata/generate.py` creates 30 XMPs, a two-row model
@@ -191,7 +282,7 @@ They deliberately fail on the current model. Compare the reported digest
 of all 1,000 integers to cross-check the two compact implementations.
 `RECIPE_V3_CHART_ONLY=1` skips the inverse in the Go check.
 
-## Private numerical results
+## V3 private numerical results
 
 The following are CPU diagnostics on 20 × 3,600 patches, pooled with
 equal weight. Both predictions and frozen outputs use the same original
@@ -220,7 +311,7 @@ fitting, rounding the learned parameters changes target charts by
 | Shipped | `f54e320efe9e093731eb8a2cf65a27f82bcb57f82186e73bad5fe0f297efa054` |
 | Private check | `f2dcb3888a61ea0b3e124357887aaed34da4bc96881dbd59c7dda1330db70a7e` |
 
-## Local performance
+## V3 local performance
 
 The Go CPU profile of the 20 numerical cases put 95.5% of CPU time
 inside trial evaluation. Grading accounted for 47.8%, powers for 44%

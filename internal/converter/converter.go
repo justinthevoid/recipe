@@ -31,7 +31,7 @@ var np3MagicBytes = []byte{'N', 'C', 'P'}
 
 // ConvertOptions controls optional behaviors during conversion.
 type ConvertOptions struct {
-	// EngineV5 selects the forward Look. EngineV3 requires ConvertWithCard.
+	// EngineV5 selects the forward Look or, with a reverse model, a card. EngineV3 requires ConvertWithCard.
 	// Empty and "default" preserve the ordinary conversion.
 	Engine string
 
@@ -138,12 +138,12 @@ func ConvertWithOptions(input []byte, from, to string, opts ConvertOptions) ([]b
 	return out, err
 }
 
-// ConvertWithCard returns an NP3 and its camera settings together for v3.
+// ConvertWithCard returns an NP3 and its camera settings together for v3 and reverse v5.
 // All other engines keep their usual bytes and diagnostics and return no card.
 func ConvertWithCard(input []byte, from, to string, opts ConvertOptions, model reverse.Predictor) ([]byte, *reverse.Card, string, error) {
-	if opts.Engine != EngineV3 {
+	if opts.Engine != EngineV3 && !(opts.Engine == EngineV5 && (model != nil || to == FormatNP3)) {
 		if model != nil {
-			return nil, nil, "", fmt.Errorf("a reverse model requires engine v3")
+			return nil, nil, "", fmt.Errorf("a reverse model requires engine v3 or v5")
 		}
 		out, diagnostic, err := ConvertWithOptionsReport(input, from, to, opts)
 		return out, nil, diagnostic, err
@@ -155,8 +155,14 @@ func ConvertWithCard(input []byte, from, to string, opts ConvertOptions, model r
 		}
 		from = detected
 	}
-	if from != FormatXMP || to != FormatNP3 || opts != (ConvertOptions{Engine: EngineV3}) {
-		return nil, nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine v3 requires XMP→NP3 without other conversion options")}
+	if from != FormatXMP || to != FormatNP3 || opts != (ConvertOptions{Engine: opts.Engine}) {
+		return nil, nil, "", &ConversionError{Operation: "validate", Format: to, Cause: fmt.Errorf("engine %s requires XMP→NP3 without other conversion options", opts.Engine)}
+	}
+	if model == nil {
+		return nil, nil, "", &ConversionError{Operation: "reverse", Format: from, Cause: fmt.Errorf("engine %s requires a reverse model", opts.Engine)}
+	}
+	if reverse.Engine(model) != opts.Engine {
+		return nil, nil, "", fmt.Errorf("reverse model does not match engine %s", opts.Engine)
 	}
 	out, card, err := reverse.Convert(input, model)
 	if err != nil {

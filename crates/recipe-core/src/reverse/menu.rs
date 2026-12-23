@@ -37,7 +37,12 @@ fn best(p: &[Proposal]) -> Proposal {
 }
 
 impl Model {
-    fn adjust(&self, x: &[Rgb], menu: Menu, ix: impl Iterator<Item = usize>) -> Vec<Rgb> {
+    pub(super) fn adjust(
+        &self,
+        x: &[Rgb],
+        menu: Menu,
+        ix: impl Iterator<Item = usize>,
+    ) -> Vec<Rgb> {
         let weights = menu.weights();
         ix.map(|k| {
             let mut shift = [0.; 3];

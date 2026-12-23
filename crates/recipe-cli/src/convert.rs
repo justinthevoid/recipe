@@ -117,9 +117,11 @@ fn convert(
             Output::File(_, model) => model,
             Output::Dir(_) => "",
         };
-        let (bytes, card) = if opts.engine == "v3" {
+        let (bytes, card) = if opts.engine == "v3"
+            || (opts.engine == "v5" && (!path.is_empty() || target == Format::Np3))
+        {
             if path.is_empty() {
-                return Err("--engine v3 requires --model FILE".into());
+                return Err(format!("--engine {} requires --model FILE", opts.engine));
             }
             let mut blob = Vec::new();
             std::fs::File::open(path)
@@ -133,13 +135,20 @@ fn convert(
                 || target != Format::Np3
                 || opts
                     != (ConvertOptions {
-                        engine: "v3",
+                        engine: opts.engine,
                         ..Default::default()
                     })
             {
                 return Err(format!(
-                    "conversion failed: validate {}: engine v3 requires XMP→NP3 without other conversion options",
-                    target.name()
+                    "conversion failed: validate {}: engine {} requires XMP→NP3 without other conversion options",
+                    target.name(),
+                    opts.engine
+                ));
+            }
+            if model.engine() != opts.engine {
+                return Err(format!(
+                    "conversion failed: reverse model does not match engine {}",
+                    opts.engine
                 ));
             }
             let (bytes, card) = model
@@ -149,7 +158,7 @@ fn convert(
             (bytes, Some(card))
         } else {
             if !path.is_empty() {
-                return Err("--model requires --engine v3".into());
+                return Err("--model requires --engine v3 or v5".into());
             }
             let (bytes, report) = convert_with_options_report(&data, from, target, opts)
                 .map_err(|e| format!("conversion failed: {e}"))?;

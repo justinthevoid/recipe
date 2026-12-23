@@ -22,6 +22,7 @@ type packet struct {
 // namespace, and spread over several blocks. The last value of a setting wins.
 type settings struct {
 	Description
+	emulator     map[string]string
 	lensVignette string // VignetteAmount is used only by the reverse predictor.
 	found        bool
 	source       []byte          // the whole file, to look up references in
@@ -43,6 +44,12 @@ var settingFields = func() map[string]int {
 // set stores an attribute or a plain element. An empty name or description
 // does not replace an earlier one.
 func (s *settings) set(name, value string) {
+	if emulatorField(name) {
+		if s.emulator == nil {
+			s.emulator = make(map[string]string)
+		}
+		s.emulator[name] = value
+	}
 	if name == "Name" || name == "Description" {
 		s.setText(name, attributeName(value))
 	} else if name == "VignetteAmount" {
@@ -188,7 +195,7 @@ func (s *settings) child(d *xml.Decoder, start xml.StartElement) error {
 		curve = &s.ToneCurvePV2012Blue
 	case "Name", "Description", "VignetteAmount":
 	default:
-		if _, known := settingFields[start.Name.Local]; !known {
+		if _, known := settingFields[start.Name.Local]; !known && !emulatorField(start.Name.Local) {
 			return d.Skip()
 		}
 	}

@@ -40,8 +40,8 @@ func newPromise(executor js.Func) js.Value {
 //   - toFormat: Target format ("np3" or "xmp")
 //   - flattenCurves: optional; NP3→XMP curve → basic params
 //   - densifyCurves: optional; NP3→XMP 16-point monotonic cubic densification
-//   - engine: "v5" selects the forward Look, "v3" returns the structured result
-//   - model: local reverse parameter bytes, required only for "v3"
+//   - engine: "v5" selects the forward Look or, with a model, the reverse card
+//   - model: local reverse parameter bytes, required for "v3" and reverse "v5"
 func convertWrapper(this js.Value, args []js.Value) interface{} {
 	handler := js.FuncOf(func(this js.Value, promiseArgs []js.Value) interface{} {
 		resolve := promiseArgs[0]
@@ -76,9 +76,9 @@ func convertWrapper(this js.Value, args []js.Value) interface{} {
 			var model reverse.Predictor
 			if len(args) >= 7 && !args[6].IsUndefined() {
 				value := args[6]
-				if opts.Engine != converter.EngineV3 || value.Type() != js.TypeObject ||
+				if (opts.Engine != converter.EngineV3 && opts.Engine != converter.EngineV5) || value.Type() != js.TypeObject ||
 					!value.InstanceOf(js.Global().Get("Uint8Array")) || value.Get("byteLength").Float() > reverse.MaxModelBytes {
-					reject.Invoke("model must be a bounded Uint8Array for engine v3")
+					reject.Invoke("model must be a bounded Uint8Array for engine v3 or v5")
 					return
 				}
 				data := make([]byte, value.Get("byteLength").Int())

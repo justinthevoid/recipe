@@ -16,6 +16,48 @@ func packet(attrs, body string) []byte {
 	return []byte(`<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"><rdf:RDF><rdf:Description ` + attrs + `>` + body + `</rdf:Description></rdf:RDF></x:xmpmeta>`)
 }
 
+func TestV5Monochrome(t *testing.T) {
+	for _, tc := range []struct {
+		attrs, body string
+		want        float64
+	}{
+		{`crs:ConvertToGrayscale="True"`, "", 1},
+		{`crs:ConvertToGrayscale="1" crs:GrayMixerRed="0"`, "", 1},
+		{`crs:ConvertToGrayscale="False" crs:GrayMixerBlue="-12"`, "", 0},
+		{`crs:GrayMixerBlue="-12"`, "", 1},
+		{`crs:GrayMixerBlue="0"`, "", 0},
+		{"", `<crs:ConvertToGrayscale>true</crs:ConvertToGrayscale>`, 1},
+		{"", `<crs:Mask><rdf:Description crs:ConvertToGrayscale="True" crs:ColorGradeGlobalSat="12"/></crs:Mask>`, 0},
+	} {
+		f, err := Parse(packet(tc.attrs, tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := f.emulatorInput()
+		if err != nil || a[65] != tc.want {
+			t.Errorf("%s %s: got %g, %v, want %g", tc.attrs, tc.body, a[65], err, tc.want)
+		}
+	}
+}
+
+func TestV5UnsupportedSettings(t *testing.T) {
+	for _, tc := range []struct{ attrs, want string }{
+		{`crs:ColorGradeGlobalHue="80" crs:ColorGradeGlobalSat="0"`, ""},
+		{`crs:ColorGradeGlobalSat="20"`, "reverse v5 does not support global color grading"},
+		{`crs:ColorGradeGlobalLum="-5"`, "reverse v5 does not support global color grading"},
+		{`crs:ConvertToGrayscale="unknown"`, "invalid ConvertToGrayscale"},
+	} {
+		f, err := Parse(packet(tc.attrs, ""))
+		if err != nil {
+			t.Fatalf("v3 should still accept %s: %v", tc.attrs, err)
+		}
+		_, err = f.emulatorInput()
+		if (err == nil) != (tc.want == "") || err != nil && err.Error() != tc.want {
+			t.Errorf("%s: got %v, want %q", tc.attrs, err, tc.want)
+		}
+	}
+}
+
 func TestPresetColumns(t *testing.T) {
 	data := packet(`crs:Temperature="6150" crs:Tint="-15" crs:Exposure2012="+0.5" crs:CameraProfile="Adobe Standard"
     crs:Contrast2012="-40" crs:Blacks2012="+50" crs:ParametricLights="+8" crs:Dehaze="10" crs:PostCropVignetteAmount="-5" crs:VignetteAmount="15"
