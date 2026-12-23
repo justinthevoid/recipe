@@ -45,7 +45,7 @@ async function call(api, key, args) {
     if (key === "convert" && (args[5] === "v3" || args[6] !== undefined)) {
       assert(value.bytes instanceof Uint8Array);
       assert(value.card.name);
-      assert.match(value.warnings[0], /Experimental recipe card/);
+      assert.match(value.warnings[0], /They are part of the look/);
     } else if (["generate", "generateV5", "generateV5FromCanonicalXMP", "generateLUT", "convert"].includes(key)) assert.equal(value.constructor, Uint8Array);
     else assert.equal(typeof value, "string");
     return { value, warnings: [...warnings] };

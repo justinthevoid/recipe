@@ -3,6 +3,9 @@ Convert photo presets between NP3 and XMP formats.
 The CLI auto-detects the source format from the file extension.
 You must specify the target format with --to.
 
+XMP→NP3 matches the look's colors and adds a recipe card. Set the card's
+white balance, exposure compensation and Active D-Lighting on the camera.
+
 Examples:
   recipe convert portrait.xmp --to np3
   recipe convert portrait.np3 --to xmp --output custom.xmp
@@ -12,11 +15,11 @@ Usage:
 
 Flags:
       --densify-curves                 Sample a monotonic cubic spline at 16 points for NP3→XMP. Ignored when --flatten-curves is set.
-      --engine string                  Conversion engine: default, v3 (XMP→NP3 and Zf card with --model), or v5 (XMP→NP3 and Zf card with --model, or Flexible Color NP3→XMP Look with lens corrections and noise reduction) (default "default")
+      --engine string                  Conversion engine: default (color matching with camera settings for XMP→NP3, setting by setting for NP3→XMP), classic (setting by setting both ways), v5 (color matching only, or a Flexible Color NP3→XMP Look with lens corrections and noise reduction) or v3 (XMP→NP3 with --model) (default "default")
       --flatten-curves                 Convert tone curves to approximate basic parameters (Contrast, Highlights, Shadows, Whites, Blacks). Applies to NP3→XMP and XMP→NP3 conversions.
   -f, --from string                    Source format (auto-detected if omitted)
   -h, --help                           help for convert
-      --model string                   Local reverse parameter file for --engine v3 or v5
+      --model string                   Model file for --engine v3, or to replace the built-in one for v5
   -o, --output string                  Output file path (default: replace input extension)
       --overwrite                      Overwrite existing output file
       --preserve-native-curve-points   Diagnostic: emit every authored native NCP0310 graphical point without XMP simplification; requires --xmp-raw-stat-transfer; does not map Nikon gamma/header controls.

@@ -1,5 +1,5 @@
-// Package reverse converts a Lightroom preset using an explicitly supplied
-// numerical model. It contains no training presets or default reverse fit.
+// Package reverse converts a Lightroom preset using a numerical model supplied
+// by the caller. It contains no training presets.
 package reverse
 
 import (

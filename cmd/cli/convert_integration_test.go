@@ -35,7 +35,7 @@ func TestIntegration_BasicConversion(t *testing.T) {
 	os.WriteFile(inputFile, testData, 0644)
 
 	// Run conversion
-	cmd := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3")
+	cmd := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3", "--engine", "classic")
 	output, err := cmd.CombinedOutput()
 
 	// Assertions
@@ -112,7 +112,7 @@ func TestIntegration_OverwriteProtection(t *testing.T) {
 	os.WriteFile(outputFile, []byte("existing"), 0644)
 
 	// Run conversion (should fail)
-	cmd := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3")
+	cmd := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3", "--engine", "classic")
 	output, _ := cmd.CombinedOutput()
 
 	// Check error message
@@ -127,7 +127,7 @@ func TestIntegration_OverwriteProtection(t *testing.T) {
 	}
 
 	// Now test with --overwrite flag
-	cmd2 := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3", "--overwrite")
+	cmd2 := exec.Command("./recipe-test.exe", "convert", inputFile, "--to", "np3", "--engine", "classic", "--overwrite")
 	if err := cmd2.Run(); err != nil {
 		t.Fatalf("overwrite failed: %v", err)
 	}

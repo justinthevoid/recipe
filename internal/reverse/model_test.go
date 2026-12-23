@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -43,7 +44,6 @@ func TestSyntheticModel(t *testing.T) {
 	if err := json.Unmarshal(fixture(t, "mini.json"), &golden); err != nil || len(golden) != len(rows) {
 		t.Fatalf("mini goldens: %v", err)
 	}
-	seen := map[string]bool{}
 	for index, r := range rows {
 		t.Run(r.Path, func(t *testing.T) {
 			data := fixture(t, r.Path)
@@ -68,10 +68,9 @@ func TestSyntheticModel(t *testing.T) {
 			if c.Name != r.Name || c.WhiteBalance != "As shot" || c.EVThirds != 0 || c.ActiveDLighting != "As shot" {
 				t.Fatalf("unexpected synthetic card %+v", c)
 			}
-			if seen[c.Name] || len(c.Name) > 19 || string(bytes.TrimRight(b[24:44], "\x00")) != c.Name || b[43] != 0 {
-				t.Fatalf("bad or duplicate NP3 name %s", c.Name)
+			if len(c.Name) > 19 || string(bytes.TrimRight(b[24:44], "\x00")) != c.Name || b[43] != 0 {
+				t.Fatalf("bad NP3 name %s", c.Name)
 			}
-			seen[c.Name] = true
 			want := golden[index]
 			if want.Path != r.Path || fmt.Sprintf("%x", sha256.Sum256(b)) != want.SHA256 || *c != want.Card {
 				t.Error("mini NP3 or card changed")
@@ -199,9 +198,13 @@ func TestCard(t *testing.T) {
 		}
 	}
 	const title = "秋風の夕焼け"
-	a := shortName(title, []byte("a\nb"))
-	if a != shortName(title, []byte("a\r\nb")) || a == shortName(title, []byte("other")) || !utf8.ValidString(a) || len(a) > 19 {
-		t.Errorf("unstable name %q", a)
+	if a := cardName(title); a != "秋風の夕焼け" && (len(a) > 19 || !utf8.ValidString(a) || !strings.HasPrefix(title, a)) {
+		t.Errorf("bad name %q", a)
+	}
+	for in, want := range map[string]string{"  Late \t sun ": "Late sun", " ": "Recipe", "Eighteen letters  and more": "Eighteen letters an"} {
+		if got := cardName(in); got != want {
+			t.Errorf("cardName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

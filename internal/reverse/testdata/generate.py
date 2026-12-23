@@ -4,7 +4,6 @@ Uses only standard Python and the numbers below. No research or preset inputs.
 from pathlib import Path
 from random import Random
 from hashlib import sha256
-from base64 import b32encode
 from math import exp, cos, sin, pi
 import json
 import struct
@@ -61,7 +60,7 @@ def sample(i):
     z[66], z[70] = hue / 100, blue / 100
     z[71], z[84], z[88] = .0048 * h, .0048 * sat, .0048 * lum
     z[95], z[96] = chroma / 50 * cos(angle*pi/180), chroma / 50 * sin(angle*pi/180)
-    card_name = name[:10] + "-" + b32encode(sha256(packet).digest()[:5]).decode()
+    card_name = name[:19].strip()
     return (path, card_name, z, cl)
 
 

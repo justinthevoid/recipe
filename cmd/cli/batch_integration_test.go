@@ -30,7 +30,7 @@ func TestBatch_100Files(t *testing.T) {
 	// Run batch conversion
 	start := time.Now()
 	cmd := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--overwrite")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--overwrite")
 	output, err := cmd.CombinedOutput()
 	elapsed := time.Since(start)
 
@@ -80,7 +80,7 @@ func TestBatch_ErrorHandling(t *testing.T) {
 	t.Run("continue-on-error", func(t *testing.T) {
 		// Default behavior: continue on error
 		cmd := exec.Command("./recipe-test.exe", "batch",
-			filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--overwrite")
+			filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--overwrite")
 		output, err := cmd.CombinedOutput()
 
 		// Should exit with error code but process all files
@@ -109,7 +109,7 @@ func TestBatch_ErrorHandling(t *testing.T) {
 
 	t.Run("fail-fast", func(t *testing.T) {
 		cmd := exec.Command("./recipe-test.exe", "batch",
-			filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--fail-fast", "--overwrite")
+			filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--fail-fast", "--overwrite")
 		output, err := cmd.CombinedOutput()
 
 		// Should exit with error
@@ -144,7 +144,7 @@ func TestBatch_OverwriteProtection(t *testing.T) {
 
 	// First conversion - should succeed
 	cmd1 := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--overwrite")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--overwrite")
 	output1, err := cmd1.CombinedOutput()
 	if err != nil {
 		t.Fatalf("first batch failed: %v\nOutput: %s", err, output1)
@@ -157,7 +157,7 @@ func TestBatch_OverwriteProtection(t *testing.T) {
 
 	// Second conversion without --overwrite - should error (files exist)
 	cmd2 := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic")
 	output2, err := cmd2.CombinedOutput()
 
 	// Should fail because all files already exist
@@ -173,7 +173,7 @@ func TestBatch_OverwriteProtection(t *testing.T) {
 
 	// Third conversion with --overwrite - should overwrite all
 	cmd3 := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--overwrite")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--overwrite")
 	output3, err := cmd3.CombinedOutput()
 	if err != nil {
 		t.Fatalf("third batch failed: %v\nOutput: %s", err, output3)
@@ -206,7 +206,7 @@ func TestBatch_CustomOutputDirectory(t *testing.T) {
 
 	// Run batch with custom output directory
 	cmd := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3",
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic",
 		"--output-dir", outputDir, "--overwrite")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
@@ -251,7 +251,7 @@ func TestBatch_JSONOutput(t *testing.T) {
 
 	// Run batch with JSON output
 	cmd := exec.Command("./recipe-test.exe", "batch",
-		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--json", "--overwrite")
+		filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--json", "--overwrite")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("batch failed: %v\nOutput: %s", err, output)

@@ -53,6 +53,8 @@ enum Command {
         common: Common,
         #[arg(long)]
         output_dir: Option<String>,
+        #[arg(long, default_value = "default")]
+        engine: String,
         #[arg(short, long, default_value_t = 0, allow_negative_numbers = true)]
         parallel: i32,
         #[arg(long,default_value_t=true,num_args=0..=1,require_equals=true,default_missing_value="true")]
@@ -217,6 +219,7 @@ fn run(args: Cli) -> Result<bool, String> {
         Batch {
             common,
             output_dir,
+            engine,
             parallel,
             fail_fast,
             ..
@@ -227,6 +230,7 @@ fn run(args: Cli) -> Result<bool, String> {
             fail_fast,
             args.json,
             args.verbose,
+            &engine,
         )?,
         Inspect {
             file,

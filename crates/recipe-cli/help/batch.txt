@@ -3,6 +3,9 @@ Convert multiple preset files in parallel using glob patterns.
 The CLI auto-detects the source format from the file extension.
 You must specify the target format with --to.
 
+XMP→NP3 matches the look's colors and adds a recipe card. Set the card's
+white balance, exposure compensation and Active D-Lighting on the camera.
+
 Examples:
   recipe batch *.xmp --to np3
   recipe batch presets/**/*.xmp --to np3 --output-dir converted
@@ -14,6 +17,7 @@ Usage:
 
 Flags:
       --continue-on-error       Continue processing on errors (default true)
+      --engine string           Conversion engine: default, classic or v5. See recipe help convert. (default "default")
       --fail-fast               Stop on first error
   -f, --from string             Source format (auto-detected if omitted)
   -h, --help                    help for batch

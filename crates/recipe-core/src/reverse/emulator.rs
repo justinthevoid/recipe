@@ -1,4 +1,4 @@
-//! Camera Raw emulator for the opt-in v5 card engine.
+//! Camera Raw emulator for the v5 card engine.
 use super::{Model, Rgb, from_fn, metric::dot, model::Decoder};
 use std::f64::consts::PI;
 pub(super) type Input = [f64; 1102];

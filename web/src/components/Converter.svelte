@@ -9,13 +9,16 @@
   import Filename from "./Filename.svelte";
   import Install from "./Install.svelte";
   import MakerCredit from "./MakerCredit.svelte";
+  import MethodPicker from "./MethodPicker.svelte";
   import Notice from "./Notice.svelte";
+  import RecipeCard from "./RecipeCard.svelte";
   import SettingList from "./SettingList.svelte";
 
   let {scenes}:{scenes:Scene[]}=$props();
   let flow=$state.raw<State>({step:"pick"});
   let name=$state("");
   let url=$state("");
+  let matching=$state(true);
   let engine:Engine;
   let title=$state<HTMLHeadingElement>();
 
@@ -59,7 +62,7 @@
     const {preset}=flow;
     flow={step:"converting",preset};
     try {
-      const result=await convert(preset,name,engine);
+      const result=await convert(preset,name,engine,matching);
       url=URL.createObjectURL(result.blob);
       flow={step:"done",result};
       await tick();
@@ -79,10 +82,17 @@
     <p class="lead">{result.file} → {nikon?"Nikon Picture Control (.np3)":"Lightroom (.xmp)"}</p>
     <div class="report">
       <div>
-        <SettingList items={result.same} kind="same" {nikon}/>
-        {#if result.adjusted.length}<SettingList items={result.adjusted} kind="adjusted" {nikon}/>{/if}
-        <SettingList items={result.missing} kind="missing" {nikon}/>
-        <p class="my-5 text-sm text-muted">We compared common nonzero settings. Even matching values can look different in a photo.</p>
+        {#if result.card}
+          <RecipeCard card={result.card}/>
+          {#if result.missing.length}<SettingList items={result.missing} kind="missing" {nikon}/>{/if}
+          <p class="my-5 text-sm text-muted">This is a close match, not an exact one. We tuned it with Nikon Z f photos, so other cameras may look a little different.</p>
+        {:else}
+          {#if result.notice}<Notice message={result.notice}/>{/if}
+          <SettingList items={result.same} kind="same" {nikon}/>
+          {#if result.adjusted.length}<SettingList items={result.adjusted} kind="adjusted" {nikon}/>{/if}
+          <SettingList items={result.missing} kind="missing" {nikon}/>
+          <p class="my-5 text-sm text-muted">We compared common nonzero settings. Even matching values can look different in a photo.</p>
+        {/if}
         <a class="action w-full" href={url} download={result.download}><Download size={18}/><span>Download {result.download}</span></a>
       </div>
       <Install {nikon}/>
@@ -109,7 +119,8 @@
             <button type="button" aria-label="Remove file" disabled={busy} onclick={()=>reset()}><X size={18}/></button>
           </div>
           <Filename bind:name target={preset.target}/>
-          <Button type="submit" disabled={busy||!validName(name)}>{busy?"Converting…":"Convert to "+preset.target.toUpperCase()}<ArrowRight size={18}/></Button>
+          {#if preset.target==="np3"}<MethodPicker bind:matching disabled={busy}/>{/if}
+          <Button type="submit" disabled={busy||!validName(name)}>{busy?(matching && preset.target==="np3"?"Matching colors…":"Converting…"):"Convert to "+preset.target.toUpperCase()}<ArrowRight size={18}/></Button>
           {#if !validName(name)}<Notice message="Enter a short file name without special characters or a trailing space or period."/>{/if}
         </form>
       {/if}

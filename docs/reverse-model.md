@@ -1,10 +1,15 @@
 # Reverse recipe card model
 
-The experimental Go and Rust converters accept a local parameter file.
-The binaries load model files only when requested. All conversions run locally.
+Reverse v5 is the default Lightroom to NP3 conversion in both CLIs and on the
+website. Its model is built into the CLIs. The website downloads it (5.6 MB)
+with the first Lightroom conversion. All conversions run locally.
+
+Presets v5 rejects are converted setting by setting, with a note. `--engine v5`
+returns the error instead, and `--engine classic` skips the model. Pass `--model`
+to use another parameter file. V3 always needs one.
 
 ```sh
-recipe convert input.xmp --to np3 --engine v5 --model models/reverse-v5.bin -o look.np3 --json
+recipe convert input.xmp --to np3 -o look.np3 --json
 recipe convert input.xmp --to np3 --engine v3 --model models/reverse-v3.bin -o look.np3 --json
 ```
 
@@ -26,8 +31,8 @@ const {bytes, card, warnings} = await convert(xmp, "xmp", "np3", false, false, "
 ```
 
 Use `"v3"` with v3 parameters. Conversion without a card still returns a
-Uint8Array. Forward v5 (NP3 to XMP) takes no model. The site keeps its
-default engine.
+Uint8Array, and the library default is still the setting-by-setting converter.
+Forward v5 (NP3 to XMP) takes no model.
 Deploy the Rust wrapper, generated bindings, WASM and sibling
 `reverse-worker.mjs` together. The Rust wrapper uses up to eight module
 workers for full charts, without shared memory or cross-origin isolation.
@@ -208,10 +213,9 @@ The 46 integers are saturation, 8 hues, 8 saturations, 8 luminances,
 shadow hue/chroma, highlight hue/chroma, balance, midtone hue/chroma,
 shadow/midtone/highlight brightness, blending, then ten nondecreasing
 byte ordinates at 0,18,38,63,92,125,161,196,228,255. The normal NP3
-writer computes the saved 257-word bank. The display name uses up to ten
-UTF-8 bytes and an eight-character Base32 suffix from the first 40 bits
-of the XMP SHA-256 (CRLF normalized to LF). This distinguishes shared
-prefixes and same-name edits. A short digest cannot guarantee uniqueness.
+writer computes the saved 257-word bank. The display name is the preset name,
+cut to 19 UTF-8 bytes, or "Recipe" when the preset has none. Presets that
+share their first 19 bytes get the same name.
 
 ## Inverse fit
 

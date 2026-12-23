@@ -26,6 +26,7 @@ type BatchFlags struct {
 	FailFast           bool
 	Overwrite          bool
 	XMPRawStatTransfer bool
+	Engine             string
 }
 
 var batchCmd = &cobra.Command{
@@ -35,6 +36,9 @@ var batchCmd = &cobra.Command{
 
 The CLI auto-detects the source format from the file extension.
 You must specify the target format with --to.
+
+XMP→NP3 matches the look's colors and adds a recipe card. Set the card's
+white balance, exposure compensation and Active D-Lighting on the camera.
 
 Examples:
   recipe batch *.xmp --to np3
@@ -61,6 +65,7 @@ func init() {
 	batchCmd.Flags().Bool("continue-on-error", true, "Continue processing on errors")
 	batchCmd.Flags().Bool("fail-fast", false, "Stop on first error")
 	batchCmd.Flags().Bool("overwrite", false, "Overwrite existing output files")
+	batchCmd.Flags().String("engine", engineDefault, "Conversion engine: default, classic or v5. See recipe help convert.")
 	batchCmd.Flags().Bool("xmp-raw-stat-transfer", false, "Transfer NP3 parameters directly to XMP without visual calibration.")
 }
 
@@ -79,6 +84,7 @@ func runBatch(cmd *cobra.Command, args []string) error {
 		FailFast:           mustGetBool(cmd, "fail-fast"),
 		Overwrite:          mustGetBool(cmd, "overwrite"),
 		XMPRawStatTransfer: mustGetBool(cmd, "xmp-raw-stat-transfer"),
+		Engine:             mustGetString(cmd, "engine"),
 	}
 
 	// Validate target format
@@ -270,14 +276,17 @@ func convertSingleFileForBatch(inputPath string, flags BatchFlags) ConversionRes
 	}
 
 	// Convert via single API call
-	outputBytes, report, err := converter.ConvertWithOptionsReport(inputBytes, sourceFormat, flags.To, converter.ConvertOptions{
+	outputBytes, card, report, err := convertPreset(inputBytes, sourceFormat, flags.To, converter.ConvertOptions{
+		Engine:                      flags.Engine,
 		DisableXMPVisualCalibration: flags.XMPRawStatTransfer,
-	})
-	if report != "" {
+	}, "")
+	result.Card = card
+	// The batch summary lists the camera settings of every card.
+	if report != "" && card == nil {
 		result.Warnings = strings.Split(report, "\n")
 	}
 	if err != nil {
-		result.Error = fmt.Sprintf("conversion failed: %v", err)
+		result.Error = err.Error()
 		result.DurationMs = time.Since(start).Milliseconds()
 		return result
 	}

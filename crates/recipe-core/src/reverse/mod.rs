@@ -1,4 +1,4 @@
-//! Opt-in XMP to NP3 recipe cards. See docs/reverse-model.md.
+//! XMP to NP3 recipe cards. See docs/reverse-model.md.
 mod emulator;
 #[cfg(test)]
 mod emulator_tests;
@@ -24,7 +24,8 @@ use sha2::{Digest, Sha256};
 use std::{array::from_fn, f64::consts::PI};
 type Rgb = [f64; 3];
 pub(crate) const KNOTS: [i32; 10] = [0, 18, 38, 63, 92, 125, 161, 196, 228, 255];
-pub const WARNING: &str = "Experimental recipe card. Apply the camera settings separately.";
+pub const WARNING: &str =
+    "Set the camera settings on the recipe card too. They are part of the look.";
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Card {
@@ -44,20 +45,11 @@ struct Menu {
     adl: usize,
 }
 
-fn name(input: &[u8], title: &str) -> String {
+/// Fit the preset's own name into the 19 bytes an NP3 can store.
+fn name(title: &str) -> String {
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-    let title = title[..title.floor_char_boundary(10)].trim();
-    let normalized = String::from_utf8_lossy(input).replace("\r\n", "\n");
-    let digest = Sha256::digest(normalized);
-    let bits = u64::from_be_bytes(digest[..8].try_into().unwrap());
-    let mut result = if title.is_empty() { "Recipe" } else { title }.to_owned();
-    result.push('-');
-    for i in 0..8 {
-        result.push(
-            b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[((bits >> (59 - 5 * i)) & 31) as usize] as char,
-        );
-    }
-    result
+    let title = title[..title.floor_char_boundary(19)].trim();
+    if title.is_empty() { "Recipe" } else { title }.to_owned()
 }
 
 fn recipe(v: &Vector) -> UniversalRecipe {
@@ -100,7 +92,7 @@ impl Model {
         };
         let (v, menu) = self.inverse(&x, &y, f.origin(), f.z[1] > 0., pool).await?;
         let mut out = recipe(&v);
-        out.name = name(data, &f.input.name);
+        out.name = name(&f.input.name);
         out.description = f.input.description;
         out.sharpness = f.input.sharpness;
         out.clarity = f.input.clarity;
