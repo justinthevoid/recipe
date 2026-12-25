@@ -38,6 +38,8 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 ### Changed
 - Lightroom to NP3 now matches the whole look instead of copying each slider, in both CLIs and on the website. It comes with a recipe card: white balance, exposure compensation and Active D-Lighting to set on the camera. It takes a few seconds per preset. Presets it can't handle are converted the old way with a note, and `--engine classic` always uses the old way. NP3 to Lightroom and the library API defaults are unchanged.
 - `batch` accepts `--engine`.
+- Lightroom to NP3 matches looks more closely. The model was retrained with 1,000 more Camera Raw renders. On 20 presets and 4 photos it never saw, the predicted average color difference fell from 2.73 to 2.60 (CIEDE2000). See [docs/reverse-model.md](docs/reverse-model.md#v5-training-and-accuracy).
+- Presets that use Lightroom's Global color wheel get the whole-look match too.
 - Recipe cards and their NP3 files use the preset's own name, without a code at the end.
 
 ### Fixed

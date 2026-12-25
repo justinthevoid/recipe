@@ -44,8 +44,8 @@ compensation and Active D-Lighting. Set those on the camera too, because an NP3
 can't store them. The match is close, not exact. It was tuned and tested with
 Nikon Zf photos.
 
-Presets the [model](docs/reverse-model.md) can't handle, such as those with
-global color grading, are converted setting by setting and the CLI says so.
+Presets the [model](docs/reverse-model.md) can't handle, such as those with a
+setting it can't read, are converted setting by setting and the CLI says so.
 `--engine classic` always converts that way. It has no card and is much
 faster for large batches.
 

@@ -137,7 +137,7 @@ test("A preset color matching can’t handle converts setting by setting", async
 	const buffer = Buffer.from(
 		readFileSync("../internal/reverse/testdata/v5-0.xmp", "utf8").replace(
 			"crs:ColorGradeBlending=",
-			'crs:ColorGradeGlobalSat="10" crs:ColorGradeBlending=',
+			'crs:ConvertToGrayscale="unknown" crs:ColorGradeBlending=',
 		),
 	);
 	const notice = page.getByText("we converted it setting by setting");
@@ -146,7 +146,7 @@ test("A preset color matching can’t handle converts setting by setting", async
 	await page.waitForSelector("astro-island:not([ssr])");
 	await page
 		.locator("input[type=file]")
-		.setInputFiles({ name: "global.xmp", mimeType: "text/xml", buffer });
+		.setInputFiles({ name: "invalid.xmp", mimeType: "text/xml", buffer });
 	await page.getByRole("button", { name: "Convert to NP3" }).click();
 	await expect(notice).toBeVisible();
 	await expect(card).toHaveCount(0);

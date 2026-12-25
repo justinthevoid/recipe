@@ -115,7 +115,10 @@ func (f *Features) emulatorInput() (emulatorInput, error) {
 	copy(a[18:], f.param[:])
 	copy(a[22:], meta[:3])
 	for i := range 3 {
-		copy(a[25+3*i:], f.grade[i][:])
+		// The Global wheel moves every zone by the same amount.
+		for k := range 3 {
+			a[25+3*i+k] = f.grade[i][k] + f.grade[3][k]
+		}
 		a[27+3*i] /= .6
 		copy(a[34+8*i:], f.hsl[i][:])
 	}
