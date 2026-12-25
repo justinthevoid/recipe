@@ -56,10 +56,9 @@ a disabled switch keeps the look in color. When the switch is absent,
 v5 uses the original mixer rule. Individual mixer strengths are not
 model inputs.
 
-The trained grading inputs cover shadows, midtones and highlights only.
-Reverse v5 rejects nonzero `ColorGradeGlobalSat` or `ColorGradeGlobalLum`
-because the target would omit that adjustment. Global hue alone has
-no effect at zero saturation. Use reverse v3 for active global grading.
+The grading inputs are the shadow, midtone and highlight wheels. The Global
+wheel is added to all three, as a chroma vector and a luminance. Global hue
+alone has no effect at zero saturation.
 
 After averaging, subtract the neutral Clarity response for the preset
 and clip each channel to [0,1]. Fit the NP3 on this chart with the
@@ -124,11 +123,40 @@ zero. An omitted process version uses the modern process flag.
 | 3–8 | Red, green and blue calibration hue, then saturation |
 | 9–17 | EV, contrast, highlights, shadows, whites, blacks, clarity, texture, dehaze |
 | 18–24 | Parametric shadows, darks, lights, highlights, then splits (default .25, .5, .75) |
-| 25–33 | Shadows, midtones, highlights, each (chroma cos θ, chroma sin θ, luminance) |
+| 25–33 | Shadows, midtones, highlights, each (chroma cos θ, chroma sin θ, luminance) plus the same three values of the Global wheel |
 | 34–57 | Eight hue bands per axis in v3 order |
 | 58–66 | Saturation, vibrance, balance, blending, post-crop vignette, lens vignette, shadow tint, monochrome flag, grain |
 | 67–73 | Four profile flags in v3 order, process below 8, process at least 14, lens profile enable |
 | 74–1101 | Master, red, green, blue PCHIP displacements from identity, 257 samples each including both endpoints |
+
+### V5 training and accuracy
+
+The networks learned from Camera Raw renders of 251 presets on 10 Nikon Zf
+photos, plus 1,000 made-up looks, one photo each. A made-up look takes each
+group of sliders from a different preset and varies the strength at random.
+184 of them use the Global wheel. The file holds only the learned numbers,
+no presets and no photos.
+
+Scores below are CIEDE2000 on 16-pixel blocks between the NX Studio image
+and the measured Camera Raw image. Lower is better. Both columns come from
+the shipped converter, which picks the NP3 settings. The first row is a
+trial training that left out 51 presets. The other two are a single check of
+the final file on 20 other presets and 4 other photos, first with predicted
+NX Studio images and then with real NX Studio renders, card settings included.
+
+| Check | Images | Mean before | Mean now | p95 before | p95 now | Presets improved |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Presets left out of training | 499 | 3.25 | 3.05 | 6.47 | 6.32 | 43 of 50 |
+| Separate presets and photos, predicted | 80 | 2.73 | 2.60 | 5.65 | 5.39 | 17 of 20 |
+| Separate presets and photos, rendered | 80 | 2.65 | 2.54 | 5.43 | 5.16 | 14 of 20 |
+
+The before column in the first row is a retrained copy of the previous
+recipe, because the previous file had seen those presets. The 51st preset
+uses the Global wheel, which the previous version rejected. Fitting an NP3
+straight to the Camera Raw image scores a predicted 1.96 on the separate images, so
+that is about the limit of the format. On 14 made-up looks with the Global
+wheel, left out of a trial training, the mean is 3.9. The setting-by-setting
+conversion they got before scores 10.0.
 
 ## V3 binary contract
 

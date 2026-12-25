@@ -96,18 +96,22 @@ if (!process.argv.includes("--v5-only")) {
   }
   // The built-in model and the default choice of engine.
   const look = join(reverseDir, "v5-0.xmp");
-  const global = readFileSync(look, "utf8").replace("crs:Name=", 'crs:ColorGradeGlobalSat="10" crs:Name=');
-  for (const dir of dirs) writeFileSync(join(dir, "global.xmp"), global);
-  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["fallback", "global.xmp", ["--json"]],
+  const [global, invalid] = ['crs:ColorGradeGlobalSat="10"', 'crs:ConvertToGrayscale="unknown"'].map((setting) =>
+    readFileSync(look, "utf8").replace("crs:Name=", setting + " crs:Name="));
+  for (const dir of dirs) {
+    writeFileSync(join(dir, "global.xmp"), global);
+    writeFileSync(join(dir, "invalid.xmp"), invalid);
+  }
+  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
     ["classic", look, ["--engine", "classic", "--json"]]]) {
     check("default engine", ["convert", input, "--to", "np3", "-o", "default-" + name + "/look.np3", ...flags],
       {outputDir: "default-" + name, stdout: true, files: ["look.np3"]});
   }
-  check("default batch", ["batch", "global.xmp", "--to", "np3", "--json", "--output-dir", "default-batch"],
-    {outputDir: "default-batch", stdout: true, files: ["global.np3"]});
+  check("default batch", ["batch", "invalid.xmp", "--to", "np3", "--json", "--output-dir", "default-batch"],
+    {outputDir: "default-batch", stdout: true, files: ["invalid.np3"]});
   check("default batch", ["batch", look, "--to", "np3", "--output-dir", "default-batch-text"],
     {outputDir: "default-batch-text", stdout: true, files: ["v5-0.np3"]});
-  check("explicit v5 has no fallback", ["convert", "global.xmp", "--to", "np3", "--engine", "v5", "--json"], {status: 1, stdout: true});
+  check("explicit v5 has no fallback", ["convert", "invalid.xmp", "--to", "np3", "--engine", "v5", "--json"], {status: 1, stdout: true});
   for (const flags of [["--model", "mini.bin"], ["--flatten-curves"], ["--model", "v5.bin", "--flatten-curves"]]) {
     check("reverse v5 refusal", ["convert", "sample.xmp", "--to", "np3", "--engine", "v5", "--json", ...flags],
       {status: 1, stdout:true});

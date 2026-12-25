@@ -43,8 +43,6 @@ func TestV5Monochrome(t *testing.T) {
 func TestV5UnsupportedSettings(t *testing.T) {
 	for _, tc := range []struct{ attrs, want string }{
 		{`crs:ColorGradeGlobalHue="80" crs:ColorGradeGlobalSat="0"`, ""},
-		{`crs:ColorGradeGlobalSat="20"`, "reverse v5 does not support global color grading"},
-		{`crs:ColorGradeGlobalLum="-5"`, "reverse v5 does not support global color grading"},
 		{`crs:ConvertToGrayscale="unknown"`, "invalid ConvertToGrayscale"},
 	} {
 		f, err := Parse(packet(tc.attrs, ""))
@@ -54,6 +52,24 @@ func TestV5UnsupportedSettings(t *testing.T) {
 		_, err = f.emulatorInput()
 		if (err == nil) != (tc.want == "") || err != nil && err.Error() != tc.want {
 			t.Errorf("%s: got %v, want %q", tc.attrs, err, tc.want)
+		}
+	}
+}
+
+// Column offsets are documented in docs/reverse-model.md.
+func TestV5GlobalGrading(t *testing.T) {
+	f, err := Parse(packet(`crs:ColorGradeGlobalHue="90" crs:ColorGradeGlobalSat="20" crs:ColorGradeGlobalLum="-5"
+    crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="10" crs:ColorGradeMidtoneLum="15"`, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := f.emulatorInput()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []float64{.1, .2, -.05, 0, .2, .1, 0, .2, -.05} {
+		if math.Abs(a[25+i]-want) > 1e-7 {
+			t.Errorf("grading column %d: got %g, want %g", 25+i, a[25+i], want)
 		}
 	}
 }

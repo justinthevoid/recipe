@@ -70,9 +70,6 @@ func emulatorField(key string) bool {
 // EmulatorSettings returns splits, shadow tint, monochrome, process flags and lens correction.
 func (r *PredictorInput) EmulatorSettings() ([8]float64, error) {
 	out := [8]float64{.25, .5, .75, 0, 0, 0, 1, 0}
-	if r.Global.Chroma != 0 || r.Global.Brightness != 0 {
-		return out, fmt.Errorf("reverse v5 does not support global color grading")
-	}
 	for i, k := range []string{"ParametricShadowSplit", "ParametricMidtoneSplit", "ParametricHighlightSplit", "ShadowTint", "LensProfileEnable", "ProcessVersion", "GrayMixerRed", "GrayMixerOrange", "GrayMixerYellow", "GrayMixerGreen", "GrayMixerAqua", "GrayMixerBlue", "GrayMixerPurple", "GrayMixerMagenta"} {
 		raw := r.emulator[k]
 		if raw == "" {

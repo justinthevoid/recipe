@@ -152,16 +152,16 @@ func TestConversionOptionsCLI(t *testing.T) {
 		if classic, got := convert(look, "classic.np3", "--engine", "classic"); err != nil || classic.Card != nil || !bytes.Equal(got, want) {
 			t.Fatal("classic should keep the setting by setting conversion")
 		}
-		// v5 cannot fit global grading.
-		global := filepath.Join(dir, "global.xmp")
-		input = bytes.Replace(input, []byte("crs:Name="), []byte(`crs:ColorGradeGlobalSat="10" crs:Name=`), 1)
-		if err := os.WriteFile(global, input, 0o644); err != nil {
+		// v5 rejects a setting it can't read.
+		invalid := filepath.Join(dir, "invalid.xmp")
+		input = bytes.Replace(input, []byte("crs:Name="), []byte(`crs:ConvertToGrayscale="unknown" crs:Name=`), 1)
+		if err := os.WriteFile(invalid, input, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if exec.Command(exe, "convert", global, "--to", "np3", "--engine", "v5", "--output", filepath.Join(dir, "no.np3")).Run() == nil {
+		if exec.Command(exe, "convert", invalid, "--to", "np3", "--engine", "v5", "--output", filepath.Join(dir, "no.np3")).Run() == nil {
 			t.Fatal("explicit v5 should not fall back")
 		}
-		fallback, got := convert(global, "global.np3")
+		fallback, got := convert(invalid, "invalid.np3")
 		want, err = converter.Convert(input, "xmp", "np3")
 		if err != nil || fallback.Card != nil || !bytes.Equal(got, want) || len(fallback.Warnings) == 0 || !strings.HasPrefix(fallback.Warnings[0], classicNotice) {
 			t.Fatalf("expected a classic fallback with a reason: %+v", fallback)

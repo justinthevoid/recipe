@@ -126,7 +126,10 @@ impl Features {
         a[18..22].copy_from_slice(&self.param);
         a[22..25].copy_from_slice(&meta[..3]);
         for i in 0..3 {
-            a[25 + 3 * i..28 + 3 * i].copy_from_slice(&self.grade[i]);
+            // The Global wheel moves every zone by the same amount.
+            for k in 0..3 {
+                a[25 + 3 * i + k] = self.grade[i][k] + self.grade[3][k];
+            }
             a[27 + 3 * i] /= 0.6;
             a[34 + 8 * i..42 + 8 * i].copy_from_slice(&self.hsl[i]);
         }
@@ -415,14 +418,11 @@ mod tests {
 
     #[test]
     fn v5_unsupported_settings() {
-        let global = Some("reverse v5 does not support global color grading");
         for (attrs, want) in [
             (
                 r#"crs:ColorGradeGlobalHue="80" crs:ColorGradeGlobalSat="0""#,
                 None,
             ),
-            (r#"crs:ColorGradeGlobalSat="20""#, global),
-            (r#"crs:ColorGradeGlobalLum="-5""#, global),
             (
                 r#"crs:ConvertToGrayscale="unknown""#,
                 Some("invalid ConvertToGrayscale"),
@@ -430,6 +430,20 @@ mod tests {
         ] {
             let f = Features::parse(&packet(attrs)).expect("v3 should still accept these settings");
             assert_eq!(f.emulator_input().err().as_deref(), want, "{attrs}");
+        }
+    }
+
+    #[test]
+    fn v5_global_grading() {
+        let f = Features::parse(&packet(
+            r#"crs:ColorGradeGlobalHue="90" crs:ColorGradeGlobalSat="20" crs:ColorGradeGlobalLum="-5"
+            crs:SplitToningShadowHue="0" crs:SplitToningShadowSaturation="10" crs:ColorGradeMidtoneLum="15""#,
+        ))
+        .unwrap();
+        let a = f.emulator_input().unwrap();
+        let want = [0.1, 0.2, -0.05, 0., 0.2, 0.1, 0., 0.2, -0.05];
+        for (got, want) in a[25..34].iter().zip(want) {
+            assert!((got - want).abs() < 1e-7, "got {got}, want {want}");
         }
     }
 
