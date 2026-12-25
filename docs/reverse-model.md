@@ -137,21 +137,23 @@ group of sliders from a different preset and varies the strength at random.
 184 of them use the Global wheel. The file holds only the learned numbers,
 no presets and no photos.
 
-Scores below are CIEDE2000 on 16-pixel blocks between the predicted NX
-Studio image and the measured Camera Raw image. Lower is better. Both
-columns come from the shipped converter, which picks the NP3 settings. The
-first row is a trial training that left out 51 presets. The second is a
-single check of the final file on 20 other presets and 4 other photos.
+Scores below are CIEDE2000 on 16-pixel blocks between the NX Studio image
+and the measured Camera Raw image. Lower is better. Both columns come from
+the shipped converter, which picks the NP3 settings. The first row is a
+trial training that left out 51 presets. The other two are a single check of
+the final file on 20 other presets and 4 other photos, first with predicted
+NX Studio images and then with real NX Studio renders, card settings included.
 
 | Check | Images | Mean before | Mean now | p95 before | p95 now | Presets improved |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Presets left out of training | 499 | 3.25 | 3.05 | 6.47 | 6.32 | 43 of 50 |
-| Separate presets and photos | 80 | 2.73 | 2.60 | 5.65 | 5.39 | 17 of 20 |
+| Separate presets and photos, predicted | 80 | 2.73 | 2.60 | 5.65 | 5.39 | 17 of 20 |
+| Separate presets and photos, rendered | 80 | 2.65 | 2.54 | 5.43 | 5.16 | 14 of 20 |
 
 The before column in the first row is a retrained copy of the previous
 recipe, because the previous file had seen those presets. The 51st preset
 uses the Global wheel, which the previous version rejected. Fitting an NP3
-straight to the Camera Raw image scores 1.96 on the separate images, so
+straight to the Camera Raw image scores a predicted 1.96 on the separate images, so
 that is about the limit of the format. On 14 made-up looks with the Global
 wheel, left out of a trial training, the mean is 3.9. The setting-by-setting
 conversion they got before scores 10.0.
