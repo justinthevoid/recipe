@@ -158,6 +158,13 @@ that is about the limit of the format. On 14 made-up looks with the Global
 wheel, left out of a trial training, the mean is 3.9. The setting-by-setting
 conversion they got before scores 10.0.
 
+These scores come from the version before the forward model got its new
+numbers. The new numbers were checked on the 51 presets of the first row, with
+the trial training that left them out. In 102 real NX Studio renders, two
+photos for each preset, the mean fell from 3.00 to 2.95 and p95 from 6.17 to
+6.05. 26 of the 51 presets got closer, and the largest rise in one image was
+0.46.
+
 ## V3 binary contract
 
 All dimensions are little-endian uint32. All floating arrays are finite
