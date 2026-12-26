@@ -160,7 +160,7 @@ func TestPredictorGrading(t *testing.T) {
 		if _, err := np3.SliderTransfer(r); err == nil || err.Error() != want {
 			t.Errorf("slider transfer: got %v, want %s", err, want)
 		}
-		if _, err := v5.ReferenceTransform(&r); err == nil || err.Error() != msg {
+		if _, err := v5.Prepare(&r, nil); err == nil || err.Error() != msg {
 			t.Errorf("v5: got %v, want %s", err, msg)
 		}
 	}

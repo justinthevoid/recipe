@@ -66,7 +66,7 @@ type proposal struct {
 
 // Search menu proposals on at most 360 evenly spaced patches. Reuse a
 // single regularized Jacobian at the curve fit across all menu choices.
-func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]proposal, error), error) {
+func (f *fit) project(x []rgb, patches []v5.Patch, m *parameters, seed vector) (func([]Settings) ([]proposal, error), error) {
 	n := min(len(x), 360)
 	ix := make([]int, n)
 	for i := range ix {
@@ -76,13 +76,13 @@ func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]
 	axes, inv := stored.axes(q, 4, true)
 	res := make([][]rgb, len(axes))
 	err := parallel(len(axes), func(i int) error {
-		fn, err := f.transform(axes[i], stored, false)
+		look, err := f.prepare(axes[i], stored)
 		if err != nil {
 			return err
 		}
 		res[i] = make([]rgb, n)
 		for j, k := range ix {
-			res[i][j] = residual(lab(fn(x[k])), f.target[k])
+			res[i][j] = residual(lab(look.At(&patches[k])), f.target[k])
 		}
 		return nil
 	})
@@ -113,7 +113,7 @@ func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]
 	if err := stored.factor(&gram); err != nil {
 		return nil, err
 	}
-	base, err := f.transform(seed, stored, false)
+	base, err := f.prepare(seed, stored)
 	if err != nil {
 		return nil, err
 	}
@@ -121,10 +121,10 @@ func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]
 		ranked := make([]proposal, len(menu))
 		err := parallel(len(menu), func(j int) error {
 			setting := menu[j]
-			shifted := m.adjust(x, setting, ix)
+			shifted := place(m.adjust(x, setting, ix))
 			var b vector
-			for k, point := range shifted {
-				r := residual(lab(base(point)), f.target[ix[k]])
+			for k := range shifted {
+				r := residual(lab(base.At(&shifted[k])), f.target[ix[k]])
 				for i := 5; i < 51; i++ {
 					b[i] += dot(jac[k][i], r)
 				}
@@ -137,13 +137,13 @@ func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]
 				reg += square(move[i] / scale[i])
 			}
 			candidate = candidate.discrete(true)
-			fn, err := f.transform(candidate, stored, false)
+			look, err := f.prepare(candidate, stored)
 			if err != nil {
 				return err
 			}
 			var sum, squares float64
-			for k, p := range shifted {
-				d := norm2(residual(lab(fn(p)), f.target[ix[k]]))
+			for k := range shifted {
+				d := norm2(residual(lab(look.At(&shifted[k])), f.target[ix[k]]))
 				sum += math.Sqrt(d + .09)
 				squares += d
 			}
@@ -161,8 +161,29 @@ func (f *fit) project(x []rgb, m *parameters, seed vector) (func([]Settings) ([]
 	}, nil
 }
 
-func (f *fit) choose(x []rgb, m *parameters, seed vector, absolute bool) (Prediction, error) {
-	rank, err := f.project(x, m, seed)
+// score ranks finished fits: the mean, a share of the worst colors and a
+// small price for each camera setting. It sorts the distances.
+func (q Settings) score(distances []float64) float64 {
+	n, sum := len(distances), 0.
+	for _, d := range distances {
+		sum += d
+	}
+	sort.Float64s(distances)
+	pos := .95 * float64(n-1)
+	i := int(pos)
+	p95 := distances[i] + (pos-float64(i))*(distances[min(i+1, n-1)]-distances[i])
+	score := sum/float64(n) + .18*p95 + .01*math.Abs(float64(q.Thirds))
+	if q.Kelvin != 0 {
+		score += .015
+	}
+	if q.ADL != 0 {
+		score += .01
+	}
+	return score
+}
+
+func (f *fit) choose(x []rgb, patches []v5.Patch, m *parameters, seed vector, absolute bool) (Prediction, error) {
+	rank, err := f.project(x, patches, m, seed)
 	if err != nil {
 		return Prediction{}, err
 	}
@@ -232,36 +253,23 @@ func (f *fit) choose(x []rgb, m *parameters, seed vector, absolute bool) (Predic
 			continue
 		}
 		seen[setting] = true
-		shifted := x
+		shifted := patches
 		if setting != (Settings{}) {
-			shifted = m.adjust(x, setting, ix)
+			shifted = place(m.adjust(x, setting, ix))
 		}
 		v, err := f.optimize(shifted, stored, option.seed, 8)
 		if err != nil {
 			return Prediction{}, err
 		}
-		fn, err := f.transform(v, stored, true)
+		look, err := f.prepare(v, stored)
 		if err != nil {
 			return Prediction{}, err
 		}
 		distances := make([]float64, len(x))
-		sum := 0.
-		for i, p := range shifted {
-			distances[i] = math.Sqrt(norm2(residual(lab(fn(p)), f.target[i])))
-			sum += distances[i]
+		for i := range shifted {
+			distances[i] = math.Sqrt(norm2(residual(lab(look.At(&shifted[i])), f.target[i])))
 		}
-		sort.Float64s(distances)
-		pos := .95 * float64(len(x)-1)
-		i := int(pos)
-		p95 := distances[i] + (pos-float64(i))*(distances[min(i+1, len(x)-1)]-distances[i])
-		score := sum/float64(len(x)) + .18*p95 + .01*math.Abs(float64(setting.Thirds))
-		if setting.Kelvin != 0 {
-			score += .015
-		}
-		if setting.ADL != 0 {
-			score += .01
-		}
-		if score < lowest {
+		if score := setting.score(distances); score < lowest {
 			lowest, answer = score, v.prediction()
 			answer.Settings = setting
 		}
@@ -273,28 +281,26 @@ func (f *fit) choose(x []rgb, m *parameters, seed vector, absolute bool) (Predic
 }
 
 func (m *parameters) inverse(x, y []rgb, initial vector, absolute bool) (Prediction, error) {
-	f := fit{prior: initial.cartesian(), target: make([]rgb, len(y)), curves: make(map[[11]byte]func() (*v5.ReferenceCurve, error))}
-	for i, p := range y {
-		f.target[i] = lab(p)
-	}
-	v, err := f.optimize(x, sliders, f.prior.discrete(false), 18)
+	f, patches := newFit(initial.cartesian(), y), place(x)
+	v, err := f.optimize(patches, sliders, f.prior.discrete(false), 18)
 	if err != nil {
 		return Prediction{}, err
 	}
 	var neutral vector
 	copy(neutral[:5], v[:5])
-	fn, err := f.transform(neutral, sliders, false)
+	ramp, err := f.prepare(neutral, sliders)
 	if err != nil {
 		return Prediction{}, err
 	}
 	for i, k := range knots {
 		t := float64(k) / 255
-		p := fn(rgb{t, t, t})
+		gray := v5.Place(rgb{t, t, t})
+		p := ramp.At(&gray)
 		v[41+i] = (p[0] + p[1] + p[2]) * 85
 	}
-	seed, err := f.optimize(x, stored, v.cartesian().discrete(true), 15)
+	seed, err := f.optimize(patches, stored, v.cartesian().discrete(true), 15)
 	if err != nil {
 		return Prediction{}, err
 	}
-	return f.choose(x, m, seed, absolute)
+	return f.choose(x, patches, m, seed, absolute)
 }

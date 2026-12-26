@@ -32,13 +32,8 @@ func TestRootCommand(t *testing.T) {
 
 func TestVersionFlag(t *testing.T) {
 	// Test that Version field is set correctly in root command
-	if rootCmd.Version != "Recipe CLI v0.1.0" {
-		t.Errorf("Expected version 'Recipe CLI v0.1.0', got: %s", rootCmd.Version)
-	}
-
-	// Test version string variable
-	if version != "Recipe CLI v0.1.0" {
-		t.Errorf("Expected version variable 'Recipe CLI v0.1.0', got: %s", version)
+	if !strings.HasPrefix(version, "Recipe CLI v") || rootCmd.Version != version {
+		t.Errorf("Expected the same 'Recipe CLI v...' twice, got: %s, %s", version, rootCmd.Version)
 	}
 }
 

@@ -1,8 +1,12 @@
 //! Damped integer Gauss–Newton search. Keep trial and reduction order
 //! identical to internal/reverse/fit.go, including strict tie handling.
 use super::{KNOTS, PI, Rgb, from_fn, metric::*, pool::Pool, recipe};
-use crate::lut::v5::{Reference, Tone};
-use std::{collections::HashMap, ops::Range};
+use crate::lut::v5::{Look, Patch, Tone};
+use std::{
+    collections::HashMap,
+    ops::Range,
+    sync::{Arc, Mutex, PoisonError},
+};
 
 pub(super) type Vector = [f64; 51];
 pub(super) type Matrix = [Vector; 51];
@@ -124,10 +128,22 @@ pub(super) fn solve(s: Range<usize>, h: &Matrix, mut b: Vector) -> Vector {
     b
 }
 
+/// Chart colors, and what the look model prepares for each.
+pub(super) struct Points {
+    pub colors: Vec<Rgb>,
+    pub patches: Vec<Patch>,
+}
+impl Points {
+    pub fn new(colors: Vec<Rgb>) -> Self {
+        let patches = colors.iter().copied().map(Patch::new).collect();
+        Self { colors, patches }
+    }
+}
+
 pub(super) struct Fit {
     prior: Vector,
     pub target: Vec<Rgb>,
-    curves: HashMap<([u8; 10], bool), Box<Tone>>,
+    curves: HashMap<[u8; 10], Box<Tone>>,
     labs: Vec<Rgb>,
 }
 impl Fit {
@@ -139,12 +155,7 @@ impl Fit {
             labs: Vec::new(),
         }
     }
-    pub fn transform(
-        &mut self,
-        v: &Vector,
-        sliders: bool,
-        exact: bool,
-    ) -> Result<Box<Reference>, String> {
+    pub fn transform(&mut self, v: &Vector, sliders: bool) -> Result<Box<Look>, String> {
         let mut r = recipe(v);
         if sliders {
             r.highlights = v[0] as i64;
@@ -152,29 +163,23 @@ impl Fit {
             r.contrast = v[2] as i64;
             r.whites = v[3] as i64;
             r.blacks = v[4] as i64;
-            return Ok(Box::new(Reference::new(&r, None, None)?));
+            return Ok(Box::new(Look::new(&r, None)?));
         }
         let key = from_fn(|i| v[41 + i] as u8);
-        if let Some(t) = self.curves.get(&(key, exact)) {
-            let mut p = Box::new(Reference::new(&r, None, None)?);
-            p.set_tone(t);
-            return Ok(p);
+        if let Some(t) = self.curves.get(&key) {
+            return Ok(Box::new(Look::with_tone(&r, t)?));
         }
-        let p = if exact {
-            let mut record = [0; 578];
-            record[..9].copy_from_slice(&[b'I', b'0', 0, 255, 0, 255, 1, 0, 10]);
-            for (i, &x) in KNOTS.iter().enumerate() {
-                record[9 + 2 * i] = x as u8;
-                record[10 + 2 * i] = key[i]
-            }
-            let bank = crate::np3::curve::gamma_bank(&record)?;
-            Reference::new(&r, None, Some(&bank))?
-        } else {
-            let points = from_fn::<_, 10, _>(|i| (KNOTS[i] as usize, key[i] as usize));
-            Reference::new(&r, Some(&points), None)?
-        };
-        self.curves.insert((key, exact), p.tone());
-        Ok(Box::new(p))
+        // The bank that the NP3 writer saves for these points.
+        let mut record = [0; 578];
+        record[..9].copy_from_slice(&[b'I', b'0', 0, 255, 0, 255, 1, 0, 10]);
+        for (i, &x) in KNOTS.iter().enumerate() {
+            record[9 + 2 * i] = x as u8;
+            record[10 + 2 * i] = key[i]
+        }
+        let tone = Look::stored_tone(&crate::np3::curve::gamma_bank(&record)?)?;
+        let look = Look::with_tone(&r, &tone)?;
+        self.curves.insert(key, Box::new(tone));
+        Ok(Box::new(look))
     }
 
     fn loss(&self, s: Range<usize>, v: &Vector, sum: f64, squares: f64) -> Result<f64, String> {
@@ -195,48 +200,41 @@ impl Fit {
             Err("nonfinite inverse loss".into())
         }
     }
-    fn score(
-        &mut self,
-        x: &[Rgb],
-        s: Range<usize>,
-        v: &Vector,
-        exact: bool,
-    ) -> Result<f64, String> {
-        let f = self.transform(v, s == SLIDERS, exact)?;
+    fn score(&mut self, x: &[Patch], s: Range<usize>, v: &Vector) -> Result<f64, String> {
+        let f = self.transform(v, s == SLIDERS)?;
         let (mut sum, mut squares) = (0., 0.);
-        for (&p, &t) in x.iter().zip(&self.target) {
-            let d = norm(residual(lab(f.point(p)), t));
+        for (p, &t) in x.iter().zip(&self.target) {
+            let d = norm(residual(lab(f.at(p)), t));
             sum += (d + 0.09).sqrt();
             squares += d
         }
         self.loss(s, v, sum, squares)
     }
 
-    fn sample(&mut self, x: &[Rgb], s: Range<usize>, vv: &[Vector]) -> Result<Vec<f64>, String> {
+    fn sample(&mut self, x: &[Patch], s: Range<usize>, vv: &[Vector]) -> Result<Vec<f64>, String> {
         let mut scores = Vec::with_capacity(vv.len());
         let n = x.len();
         self.labs.resize(n * vv.len(), [0.; 3]);
-        let base = self.transform(&vv[0], s == SLIDERS, false)?;
-        let patches: Vec<_> = x
+        let base = self.transform(&vv[0], s == SLIDERS)?;
+        let steps: Vec<_> = x
             .iter()
             .enumerate()
-            .map(|(i, &p)| {
-                let (patch, y) = base.center(p);
+            .map(|(i, p)| {
+                let (step, y) = base.center(p);
                 let l = lab(y);
                 self.labs[i] = l;
-                (patch, norm(residual(l, self.target[i])))
+                (step, norm(residual(l, self.target[i])))
             })
             .collect();
 
         for (j, v) in vv.iter().enumerate().skip(1) {
-            let trial = self.transform(v, s == SLIDERS, false)?;
-            let tone = v[..5] != vv[0][..5] || v[41..] != vv[0][41..];
-            let change = trial.relative_to(&base, tone);
+            let trial = self.transform(v, s == SLIDERS)?;
+            let change = trial.relative_to(&base);
             let (mut sum, mut squares) = (0., 0.);
             let (previous, rest) = self.labs.split_at_mut(n * j);
             let dst = &mut rest[..n];
-            for (i, ((patch, d), &p)) in patches.iter().zip(x).enumerate() {
-                let (color, cost) = if let Some(y) = change.changed(p, patch) {
+            for (i, ((step, d), p)) in steps.iter().zip(x).enumerate() {
+                let (color, cost) = if let Some(y) = change.changed(p, step) {
                     let l = lab(y);
                     (l, norm(residual(l, self.target[i])))
                 } else {
@@ -334,14 +332,14 @@ impl Fit {
 
     pub async fn optimize(
         &mut self,
-        x: &[Rgb],
+        x: &Points,
         s: Range<usize>,
         start: Vector,
         rounds: usize,
         pool: &Pool,
     ) -> Result<Vector, String> {
         let mut current = start;
-        let mut best = self.score(x, s.clone(), &current, false)?;
+        let mut best = self.score(&x.patches, s.clone(), &current)?;
         let mut damp = 0.12;
         let mut history = vec![current];
         let refine = rounds == 8;
@@ -369,16 +367,18 @@ impl Fit {
                 let (trials, inv) = axes(s.clone(), q, step, false);
                 vv = trials;
                 let (sums, h, b) = if pool.width > 1 {
-                    let center = self.transform(&vv[0], s == SLIDERS, false)?;
+                    let center = self.transform(&vv[0], s == SLIDERS)?;
+                    let n = x.colors.len();
                     let mean = x
+                        .patches
                         .iter()
                         .zip(&self.target)
-                        .map(|(&p, &t)| norm(residual(lab(center.point(p)), t)))
+                        .map(|(p, &t)| norm(residual(lab(center.at(p)), t)))
                         .sum::<f64>()
-                        / x.len() as f64;
-                    let mut request = vec![step, s.start as f64, mean, x.len() as f64];
+                        / n as f64;
+                    let mut request = vec![step, s.start as f64, mean, n as f64];
                     request.extend(q);
-                    request.extend_from_slice(x.as_flattened());
+                    request.extend_from_slice(x.colors.as_flattened());
                     request.extend_from_slice(self.target.as_flattened());
                     let replies = pool.run(request).await?;
                     let mut sums = vec![0.; 4 * s.len()];
@@ -400,15 +400,15 @@ impl Fit {
                     }
                     (sums, h, b)
                 } else {
-                    let sums = self.sample(x, s.clone(), &vv)?;
+                    let sums = self.sample(&x.patches, s.clone(), &vv)?;
                     let mean = self
                         .labs
                         .iter()
                         .zip(&self.target)
                         .map(|(&l, &t)| norm(residual(l, t)))
                         .sum::<f64>()
-                        / x.len() as f64;
-                    let (h, b) = self.normal(s.clone(), inv, mean, x.len());
+                        / x.colors.len() as f64;
+                    let (h, b) = self.normal(s.clone(), inv, mean, x.colors.len());
                     (sums, h, b)
                 };
                 normal = Some((h, b));
@@ -427,7 +427,7 @@ impl Fit {
                 }
                 discrete(cand, true)
             });
-            let line_scores = self.rank(pool, x, s.clone(), &lines, false).await?;
+            let line_scores = self.rank(pool, x, s.clone(), &lines).await?;
             let (pick, loss, wide) =
                 choose_step(current, best, &lines, &line_scores, &vv[1..], &scores[1..]);
             let win = loss < best - 1e-7;
@@ -471,36 +471,32 @@ impl Fit {
             }
             list[winner]
         };
-        current = pick(&history, self.rank(pool, x, STORED, &history, true).await?);
+        current = pick(&history, self.rank(pool, x, STORED, &history).await?);
         let (mut local, _) = axes(41..51, cartesian(current), 1., false);
         for v in &mut local {
             for j in 42..51 {
                 v[j] = v[j].max(v[j - 1])
             }
         }
-        Ok(pick(
-            &local,
-            self.rank(pool, x, STORED, &local, true).await?,
-        ))
+        Ok(pick(&local, self.rank(pool, x, STORED, &local).await?))
     }
 
     async fn rank(
         &mut self,
         pool: &Pool,
-        x: &[Rgb],
+        x: &Points,
         s: Range<usize>,
         list: &[Vector],
-        exact: bool,
     ) -> Result<Vec<f64>, String> {
         if pool.width == 1 {
             return list
                 .iter()
-                .map(|v| self.score(x, s.clone(), v, exact))
+                .map(|v| self.score(&x.patches, s.clone(), v))
                 .collect();
         }
-        let mut request = vec![0., s.start as f64, exact as u8 as f64, x.len() as f64];
+        let mut request = vec![0., s.start as f64, 0., x.colors.len() as f64];
         request.extend(self.prior);
-        request.extend_from_slice(x.as_flattened());
+        request.extend_from_slice(x.colors.as_flattened());
         request.extend_from_slice(self.target.as_flattened());
         request.extend_from_slice(list.as_flattened());
         let scores = pool.run(request).await?;
@@ -535,6 +531,17 @@ fn choose_step(
     (pick, loss, wide)
 }
 
+// Consecutive jobs nearly always search the same chart, natively from new
+// threads each time. The first one prepares it for the others.
+fn place(x: &[Rgb]) -> Arc<Points> {
+    static LAST: Mutex<Option<Arc<Points>>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    match &*last {
+        Some(points) if points.colors == x => points.clone(),
+        _ => last.insert(Arc::new(Points::new(x.to_vec()))).clone(),
+    }
+}
+
 // Jobs carry only chart values and numerical trials. Split derivative
 // batches by patch, and independent line or bank scores by candidate.
 pub fn evaluate(job: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String> {
@@ -556,7 +563,8 @@ pub fn evaluate(job: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String
     let (x, y) = xy.as_chunks::<3>().0.split_at(n);
     let span = |count: usize| id * count / width..(id + 1) * count / width;
     let range = if step > 0. { span(n) } else { 0..n };
-    let x = &x[range.clone()];
+    let points = place(x);
+    let x = &points.patches[range.clone()];
     let mut fit = Fit {
         prior: q,
         target: y[range].to_vec(),
@@ -577,7 +585,7 @@ pub fn evaluate(job: &[f64], id: usize, width: usize) -> Result<Vec<f64>, String
         }
         list[span(list.len())]
             .iter()
-            .map(|v| fit.score(x, s.clone(), v, job[2] != 0.))
+            .map(|v| fit.score(x, s.clone(), v))
             .collect()
     }
 }

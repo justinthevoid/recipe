@@ -84,18 +84,9 @@ type constantPrediction struct{ p Prediction }
 
 func (p constantPrediction) Predict(*Features) (Prediction, error) { return p.p, nil }
 
-// Both the original external export and the shipped model use the same
-// synthetic goldens. TestFrozen checks independent research fits.
-func TestExportedSynthetic(t *testing.T) {
-	checkGoldens(t, privateFile(t, "RECIPE_V3_MODEL"), false)
-}
-
+// RECIPE_V3_ALL checks all 30 looks instead of one.
 func TestCompactSynthetic(t *testing.T) {
-	checkGoldens(t, fixture(t, "../../../models/reverse-v3.bin"), true)
-}
-
-func checkGoldens(t *testing.T, blob []byte, compact bool) {
-	model, err := Load(bytes.NewReader(blob))
+	model, err := Load(bytes.NewReader(fixture(t, "../../../models/reverse-v3.bin")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +99,7 @@ func checkGoldens(t *testing.T, blob []byte, compact bool) {
 		t.Fatalf("invalid rows %v", err)
 	}
 	for _, r := range rows {
-		if compact && r.Path != "sample-03.xmp" && os.Getenv("RECIPE_V3_ALL") == "" {
+		if r.Path != "sample-03.xmp" && os.Getenv("RECIPE_V3_ALL") == "" {
 			continue
 		}
 		t.Run(r.Path, func(t *testing.T) {

@@ -12,7 +12,7 @@ Recipe is a universal photo preset converter built with a privacy-first, client-
 **Key Architectural Characteristics:**
 - **Performance**: <100ms WASM conversions, sub-millisecond CLI conversions (0.003-0.079ms per file)
 - **Privacy**: Zero server uploads, all processing client-side (Web) or local (CLI)
-- **Accuracy**: 98%+ conversion fidelity for core adjustments via round-trip testing
+- **Accuracy**: measured as color difference between the two programs, see [reverse-model.md](reverse-model.md#v5-training-and-accuracy)
 - **Simplicity**: Single conversion API (`converter.Convert()`) shared across all interfaces
 - **Minimal Dependencies**: Core library uses Go standard library + minimal external packages
 

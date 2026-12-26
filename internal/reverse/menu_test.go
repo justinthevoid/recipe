@@ -43,3 +43,20 @@ func TestCameraResponse(t *testing.T) {
 		}
 	}
 }
+
+func TestFinalScore(t *testing.T) {
+	// The mean is 2 and the 95th percentile lies between 3 and 4, at 3.8.
+	for _, tc := range []struct {
+		settings Settings
+		want     float64
+	}{
+		{Settings{}, 2 + .18*3.8},
+		{Settings{Thirds: -2}, 2 + .18*3.8 + .02},
+		{Settings{Kelvin: 5600}, 2 + .18*3.8 + .015},
+		{Settings{ADL: 1}, 2 + .18*3.8 + .01},
+	} {
+		if got := tc.settings.score([]float64{4, 0, 3, 1, 2}); math.Abs(got-tc.want) > 1e-12 {
+			t.Errorf("%v scores %v, want %v", tc.settings, got, tc.want)
+		}
+	}
+}

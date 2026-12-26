@@ -11,7 +11,7 @@ This document provides comprehensive parameter mapping rules for converting phot
 
 **Note:** Support for lrtemplate, costyle, and nksc formats has been removed. Historical mapping tables for those formats are preserved below for reference but are no longer active in the codebase.
 
-**Visual Similarity Goal**: ≥95% visual similarity for common adjustments (Exposure, Contrast, Saturation)
+**Accuracy**: the similarity percentages below compare settings, not pictures. For measured color differences see [reverse-model.md](reverse-model.md#v5-training-and-accuracy).
 
 ## Table of Contents
 

@@ -6,8 +6,8 @@ import struct
 from io import BytesIO
 from pathlib import Path
 
-ORIGINAL = "8a453245f0c82de18df43099bab3c55a3df2d5eeb9adf35ffc45c8824d8da0ba"
-COMPACT = "f54e320efe9e093731eb8a2cf65a27f82bcb57f82186e73bad5fe0f297efa054"
+ORIGINAL = "3cdea804a07036c9cbd90a09d7c71e1019c44d02b27d7f18b8082468ea74c452"
+COMPACT = "2044add190e376727d44c83bfbaabb22b9d6d356abd5f7a99289faae8030c385"
 
 
 def compact(source):

@@ -1,152 +1,128 @@
 //! Forward Flexible Color point model. Keep the arithmetic order aligned with
-//! internal/lut/v5, including the two historical interpolation weights.
-mod controls;
-mod curve;
-pub(crate) use curve::endpoint;
-mod point;
+//! internal/lut/v5, so that both write the same tables.
+mod look;
+mod patch;
+mod steps;
 
-pub(crate) struct Tone(Curve, Curve, Curve);
-pub(crate) struct Reference {
-    model: Model,
-    settings: Settings,
-}
-impl Reference {
-    pub(crate) fn new(
-        r: &UniversalRecipe,
-        points: Option<&[(usize, usize)]>,
-        bank: Option<&[u16; 257]>,
-    ) -> Result<Self, String> {
-        let mut settings = Settings::prepare(r, bank)?;
-        if let Some(p) = points {
-            settings.authored(p)
-        }
-        Ok(Self {
-            model: Model::new(&REFERENCE),
-            settings,
-        })
-    }
-    pub(crate) fn tone(&self) -> Box<Tone> {
-        Box::new(Tone(
-            self.settings.natural,
-            self.settings.alt,
-            self.settings.bend,
-        ))
-    }
-    pub(crate) fn set_tone(&mut self, t: &Tone) {
-        self.settings.natural = t.0;
-        self.settings.alt = t.1;
-        self.settings.bend = t.2;
-    }
-    pub(crate) fn point(&self, x: Rgb) -> Rgb {
-        self.model.point(x, &self.settings)
-    }
-}
+pub(crate) use look::{Look, Tone};
+pub(crate) use patch::Patch;
 
 use crate::UniversalRecipe;
-use controls::{Controls, Settings};
 use std::{array::from_fn, sync::LazyLock};
 
 type Rgb = [f64; 3];
-type Matrix = [Rgb; 3];
-const N: usize = 1024;
-type Curve = [f64; N + 1];
+const HUES: usize = 96; // knots of the slider curves
+const TURNS: usize = 64; // knots of the neutral rendering
 
-struct Fit {
-    sector: [f64; 32],
-    softness: [f64; 2],
-    response: [Rgb; 32],
-    relief: [Rgb; 32],
-    grade: [f64; 10],
-    sat: [f64; 8],
-    coupling: [Rgb; 16],
-    interaction: [f64; 8],
-    ordinate: [Rgb; 9],
-    push: [Rgb; 9],
-    cross: Matrix,
-    density: [f64; 8],
-    transfer: [[f64; 2]; 9],
-    knee: [f64; 6],
-    blur: [f64; 5],
-    spread: [[f64; 2]; 32],
-    extra: [f64; 14],
-    shoulder: [f64; 10],
-    tone: [f64; 8],
-    local: Option<&'static Local>,
+// Fitted to NX Studio's renders of a synthetic chart. The fields are
+// described in internal/lut/v5/model.go.
+struct FittedNumbers {
+    inner: InnerNumbers,
+    base: BaseNumbers,
+    lean: [f64; 2],
+    squares: [f64; 4],
+    blender: [[[i16; HUES]; 3]; 48],
+    grades: GradesNumbers,
+    saturation: SaturationNumbers,
+    contrast: ContrastNumbers,
+    tone: ToneNumbers,
 }
-
-// Only the current fit has local interactions and a residual network.
-struct Local {
-    grade_mix: [Matrix; 9],
-    grade_level: [Rgb; 9],
-    profile_gain: [[f64; 6]; 9],
-    local_axes: [[f64; 6]; 16],
-    shade: [Rgb; 16],
-    roll: [f64; 10],
-    boundary: [[f64; 2]; 9],
-    net0: [[f64; 48]; 40],
-    net1: [[f64; 48]; 48],
-    net2: [Rgb; 48],
-    bias0: [f64; 48],
-    bias1: [f64; 48],
+struct InnerNumbers {
+    lightest: f64,
+    light: [f64; 33],
+    strongest: f64,
+    strong: [f64; 25],
+}
+struct BaseNumbers {
+    turn: [f64; TURNS],
+    gain: [f64; TURNS],
+    light: [f64; TURNS],
+}
+struct GradesNumbers {
+    edges: [f64; 4],
+    width: [f64; 2],
+    balance: f64,
+    light: [[f64; 17]; 2],
+    strong: [f64; 17],
+    hues: [[f64; 36]; 3],
+}
+struct SaturationNumbers {
+    strongest: f64,
+    strengths: [[f64; 17]; 11],
+    light: [[f64; 2]; 2],
+}
+struct ContrastNumbers {
+    shares: [f64; 4],
+    adds: [f64; 33],
+}
+struct ToneNumbers {
+    highlights: [[f64; 65]; 2],
+    shadows: [[f64; 65]; 2],
+    whites: [[f64; 65]; 2],
+    blacks: [[f64; 65]; 2],
 }
 
 include!(concat!(env!("OUT_DIR"), "/v5.rs"));
 
+// Zero is always positive here, as with Go's min and max.
 fn clip(x: f64) -> f64 {
-    x.clamp(0., 1.)
-}
-fn sq(x: f64) -> f64 {
-    x * x
+    if x > 0. { x.min(1.) } else { 0. }
 }
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
-fn mix<const L: usize>(a: [f64; L], b: [f64; L], t: f64) -> [f64; L] {
-    from_fn(|i| lerp(a[i], b[i], t))
-}
-fn dot(a: Rgb, b: Rgb) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
 fn luma(x: Rgb) -> f64 {
-    dot(x, [0.299, 0.587, 0.114])
-}
-fn inverse([x, y, z]: Matrix) -> Matrix {
-    let cross = |a: Rgb, b: Rgb| {
-        [
-            a[1] * b[2] - a[2] * b[1],
-            a[2] * b[0] - a[0] * b[2],
-            a[0] * b[1] - a[1] * b[0],
-        ]
-    };
-    let adj = [cross(y, z), cross(z, x), cross(x, y)];
-    let det = dot(x, adj[0]);
-    from_fn(|i| from_fn(|j| adj[j][i] / det))
-}
-fn at(curve: &Curve, z: f64) -> f64 {
-    let f = clip(z) * N as f64;
-    let i = (f as usize).min(N - 1);
-    lerp(curve[i], curve[i + 1], f - i as f64)
+    x[0] * 0.299 + x[1] * 0.587 + x[2] * 0.114
 }
 
-struct Model {
-    fit: &'static Fit,
-    primaries: Matrix,
-    inverse: Matrix,
+/// The four knots of a periodic cubic B-spline around an angle.
+fn spline(n: usize, angle: f64) -> (usize, [f64; 4]) {
+    let mut at = angle / (2. * std::f64::consts::PI) * n as f64;
+    if at < 0. {
+        at += n as f64;
+    }
+    let i = at as usize;
+    let f = at - i as f64;
+    let e = 1. - f;
+    (
+        i % n,
+        [
+            e * e * e / 6.,
+            (3. * f * f * f - 6. * f * f + 4.) / 6.,
+            (3. * e * e * e - 6. * e * e + 4.) / 6.,
+            f * f * f / 6.,
+        ],
+    )
 }
-impl Model {
-    fn new(fit: &'static Fit) -> Self {
-        let a = fit.grade;
-        let primaries = [
-            [1. - a[0] - a[1], a[0], a[1]],
-            [a[2], 1. - a[2] - a[3], a[3]],
-            [a[4], a[5], 1. - a[4] - a[5]],
-        ];
-        Self {
-            fit,
-            primaries,
-            inverse: inverse(primaries),
+fn mixed<const N: usize>(knots: &[f64; N], i: usize, w: &[f64; 4]) -> f64 {
+    let k = if i > 0 && i + 2 < N {
+        [knots[i - 1], knots[i], knots[i + 1], knots[i + 2]]
+    } else {
+        [N - 1, 0, 1, 2].map(|k| knots[(i + k) % N])
+    };
+    k[0] * w[0] + k[1] * w[1] + k[2] * w[2] + k[3] * w[3]
+}
+fn around<const N: usize>(knots: &[f64; N], angle: f64) -> f64 {
+    let (i, w) = spline(N, angle);
+    mixed(knots, i, &w)
+}
+/// Goes on straight past the ends of a table.
+fn read<const N: usize>(table: &[f64; N], at: f64) -> f64 {
+    let i = (at.floor() as isize).clamp(0, N as isize - 2) as usize;
+    table[i] + (table[i + 1] - table[i]) * (at - i as f64)
+}
+/// The place in a rising table that has this value.
+fn find(table: &[f64], value: f64) -> f64 {
+    let (mut low, mut high) = (0, table.len() - 1);
+    while high - low > 1 {
+        let middle = (low + high) / 2;
+        if table[middle] <= value {
+            low = middle
+        } else {
+            high = middle
         }
     }
+    low as f64 + (value - table[low]) / (table[high] - table[low])
 }
 
 // Both grids are blue-fastest. The base may extend outside SDR, so clip
@@ -180,24 +156,116 @@ pub(crate) fn table(
     recipe: &UniversalRecipe,
     samples: Option<&[u16; 257]>,
 ) -> Result<Vec<[u16; 3]>, String> {
-    static BASE: LazyLock<Vec<Rgb>> = LazyLock::new(|| (0..32 * 32 * 32).map(resample).collect());
-    let s = Settings::prepare(recipe, samples)?;
-    let current = Model::new(&CURRENT);
-    let reference = Model::new(&REFERENCE);
-    let mut out = Vec::with_capacity(BASE.len());
-    for (i, &x) in BASE.iter().enumerate() {
-        let y = if s.active {
-            let a = current.point(x, &s);
-            let b = reference.point(x, &s);
-            from_fn(|k| 0.75 * a[k] + 0.25 * b[k])
-        } else {
-            x
-        };
-        if !y.iter().all(|v| (0.0..=1.0).contains(v)) {
-            return Err(format!("v5 node {i} outside SDR range"));
-        }
+    static BASE: LazyLock<Vec<(Rgb, Patch)>> = LazyLock::new(|| {
+        (0..32 * 32 * 32)
+            .map(|i| {
+                let x = resample(i);
+                (x, Patch::new(x))
+            })
+            .collect()
+    });
+    let look = Look::new(recipe, samples)?;
+    let node = |(x, patch): &(Rgb, Patch)| {
+        let y = if look.active() { look.at(patch) } else { *x };
         // Round the product to binary32 before adding half a code in binary64.
-        out.push(y.map(|v| (f64::from(v as f32 * 65535.) + 0.5) as u16));
+        y.map(|v| (f64::from(v as f32 * 65535.) + 0.5) as u16)
+    };
+    Ok(BASE.iter().map(node).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone};
+    use serde_json::Value;
+
+    fn recipe(s: &Value) -> UniversalRecipe {
+        let get = |name: &str| s[name].as_i64().unwrap_or(0);
+        let mut r = UniversalRecipe {
+            contrast: get("contrast"),
+            highlights: get("highlights"),
+            shadows: get("shadows"),
+            whites: get("whites"),
+            blacks: get("blacks"),
+            saturation: get("saturation"),
+            ..Default::default()
+        };
+        let names = [
+            "Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta",
+        ];
+        for (color, name) in r.colors_mut().into_iter().zip(names) {
+            *color = ColorAdjustment {
+                hue: get(&format!("{name}Hue")),
+                saturation: get(&format!("{name}Sat")),
+                luminance: get(&format!("{name}Lum")),
+            }
+        }
+        let zone = |name: &str| ColorGradingZone {
+            hue: get(&format!("{name}Hue")),
+            chroma: get(&format!("{name}Sat")),
+            brightness: get(&format!("{name}Lum")),
+        };
+        r.color_grading = Some(ColorGrading {
+            highlights: zone("Highlight"),
+            midtone: zone("Midtone"),
+            shadows: zone("Shadow"),
+            blending: s["blending"].as_i64().unwrap_or(50),
+            balance: get("balance"),
+        });
+        r
     }
-    Ok(out)
+
+    /// The same examples as the Go tests, and the search's shortcuts.
+    #[test]
+    fn examples() {
+        let file = include_str!("../../../../../internal/lut/v5/testdata/looks.json");
+        let all: Vec<Value> = serde_json::from_str(file).unwrap();
+        assert_eq!(all.len(), 48);
+        let near = |a: Rgb, b: Rgb| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-11);
+        for (i, example) in all.iter().enumerate() {
+            let mut r = recipe(&example["settings"]);
+            let look = Look::new(&r, None).unwrap();
+            let mut others = vec![];
+            r.shadows += 5;
+            others.push(Look::new(&r, None).unwrap());
+            r.green.saturation += 5;
+            others.push(Look::new(&r, None).unwrap());
+            r.color_grading.as_mut().unwrap().midtone.brightness = 7;
+            others.push(Look::new(&r, None).unwrap());
+            for row in example["colors"].as_array().unwrap() {
+                let c: [f64; 6] = from_fn(|k| row[k].as_f64().unwrap());
+                let patch = Patch::new([c[0], c[1], c[2]]);
+                let (step, y) = look.center(&patch);
+                assert!(
+                    near(y, [c[3], c[4], c[5]]),
+                    "example {i}: {c:?} makes {y:?}"
+                );
+                assert_eq!(y, look.at(&patch));
+                for other in &others {
+                    let got = other.relative_to(&look).changed(&patch, &step);
+                    assert!(near(got.unwrap_or(y), other.at(&patch)), "example {i}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn stored_tone() {
+        assert!(Look::stored_tone(&[0; 257]).is_err());
+        let mut samples = from_fn(|i| i as u16 * 64);
+        samples[256] = 32769;
+        assert!(Look::stored_tone(&samples).is_err());
+        samples[256] = 16384;
+        // The stored curve replaces the tone sliders.
+        let r = UniversalRecipe {
+            contrast: 50,
+            highlights: -77,
+            whites: 20,
+            ..Default::default()
+        };
+        let y = Look::new(&r, Some(&samples))
+            .unwrap()
+            .at(&Patch::new([0.5; 3]));
+        assert!(y.iter().all(|v| (v - 8192. / 32767.).abs() < 1e-11));
+    }
 }

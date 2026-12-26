@@ -16,7 +16,7 @@ All processing happens locally on your device. Files are never uploaded to any s
 
 - **Privacy-first** -- all conversions run client-side (WebAssembly in browser, or local CLI)
 - **Fast** -- NP3 to XMP takes under a millisecond. Lightroom to NP3 color matching takes a few seconds per preset.
-- **Accurate** -- 98%+ conversion fidelity via exact offset mapping for 48 NP3 parameters
+- **Measured** -- Lightroom to NP3 is a close match, not the same picture. On 20 presets and 4 photos kept out of training, NX Studio's colors differed from Camera Raw's by 2.5 on average (CIEDE2000, where a difference below 1 is hard to see). [How it was measured](docs/reverse-model.md#v5-training-and-accuracy)
 - **Web + CLI** -- browser-based converter and command-line tool for scripting/batch workflows
 
 ## Quick Start
@@ -27,7 +27,7 @@ Visit [recipe.shuttercoach.app](https://recipe.shuttercoach.app), drag and drop 
 
 ### CLI
 
-Download a pre-built binary from [GitHub Releases](https://github.com/justinthevoid/recipe/releases/latest), or build from source:
+Download a pre-built binary from [GitHub Releases](https://github.com/justinthevoid/recipe/releases), or build from source. Version 3 is in beta, so GitHub still marks an older version as "Latest".
 
 ```bash
 make cli
@@ -68,8 +68,9 @@ to NP3 will lose the Look. Keep the original NP3 for editing.
 The preset selects Camera Flexible Color, As Shot white balance, lens
 profile correction, lateral chromatic aberration correction and noise
 reduction (30 luminance, 25 color). It maps Clarity, sharpening and
-texture separately. Adobe preset import and rendering still need native
-verification. Use this option alone. Without it, NP3 to XMP converts setting
+texture separately. With our eight free looks on raw files from five Nikon
+cameras, Camera Raw's colors differed from NX Studio's by 1.06 on average
+(CIEDE2000, 95th percentile 1.97). Use this option alone. Without it, NP3 to XMP converts setting
 by setting, as the website does. Both CLIs support `--engine v5`.
 
 #### Export from an editable recipe

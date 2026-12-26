@@ -7,7 +7,7 @@ The Nikon Picture Control (.np3) format uses a **hybrid structure** combining:
 1. **TLV chunks** (Type-Length-Value) - Required by Nikon NX Studio GUI validation
 2. **Exact parameter offsets** - Used for parameter storage and extraction
 
-**Phase 2 Achievement (Nov 2025)**: Our parser and generator now support all 48 parameters using exact offset mapping, achieving 100% roundtrip success (62/62 NP3 files) and 98%+ accuracy. TLV chunk generation is deferred as a post-MVP enhancement since our implementation works perfectly with camera-generated files and format conversions.
+**Phase 2 Achievement (Nov 2025)**: Our parser and generator now support all 48 parameters using exact offset mapping, achieving 100% roundtrip success (62/62 NP3 files). That says the settings survive, not that Lightroom shows the same colors. TLV chunk generation is deferred as a post-MVP enhancement since our implementation works perfectly with camera-generated files and format conversions.
 
 ---
 
@@ -352,8 +352,6 @@ NO CHUNKS - just zeros at offset 44-63!
 
 **Results**:
 - 48/48 parameters fully implemented (100% coverage)
-- 98%+ accuracy for core adjustments (improved from 95%+)
-- Color Delta E <2 (improved from <5)
 - Zero data loss in NP3 → XMP → NP3 conversions
 
 ### Phase 3 & 4 - Format Integration ✅ COMPLETE
