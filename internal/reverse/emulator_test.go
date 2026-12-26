@@ -149,6 +149,7 @@ func TestV5Private(t *testing.T) {
 	d := decoder{data: data[32 : len(data)-32]}
 	for i := range 20 {
 		var a emulatorInput
+		d.read(a[:])
 		// Skip the initial controls, and below the controls fitted from them.
 		var init [41]float64
 		d.read(init[:])
