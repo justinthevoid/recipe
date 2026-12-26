@@ -9,14 +9,9 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    strategy:
-      matrix:
-        os: [linux, darwin, windows]
-        arch: [amd64, arm64]
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -27,51 +22,44 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build binary
+      - name: Check that the version in the source matches the tag
+        run: go run ./cmd/cli --version | grep -Fx "Recipe CLI $GITHUB_REF_NAME"
+
+      - name: Build binaries and checksums
         run: |
-          BINARY_NAME=recipe-${{ matrix.os }}-${{ matrix.arch }}
-          if [ "${{ matrix.os }}" = "windows" ]; then
-            BINARY_NAME="${BINARY_NAME}.exe"
-          fi
-          GOOS=${{ matrix.os }} GOARCH=${{ matrix.arch }} go build -ldflags="-s -w" -o $BINARY_NAME ./cmd/cli
+          mkdir dist
+          for os in linux darwin windows; do
+            for arch in amd64 arm64; do
+              name=recipe-$os-$arch
+              if [ "$os" = windows ]; then name=$name.exe; fi
+              GOOS=$os GOARCH=$arch go build -ldflags="-s -w" -o "dist/$name" ./cmd/cli
+              (cd dist && sha256sum "$name" > "$name.sha256")
+            done
+          done
 
-      - name: Generate checksums
-        run: |
-          BINARY_NAME=recipe-${{ matrix.os }}-${{ matrix.arch }}
-          if [ "${{ matrix.os }}" = "windows" ]; then
-            BINARY_NAME="${BINARY_NAME}.exe"
-          fi
-          sha256sum $BINARY_NAME > $BINARY_NAME.sha256
-
-      - name: Upload binaries to release
-        uses: softprops/action-gh-release@v1
-        with:
-          files: |
-            recipe-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.os == 'windows' && '.exe' || '' }}
-            recipe-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.os == 'windows' && '.exe' || '' }}.sha256
-          body: |
-            ## Recipe ${{ github.ref_name }}
-
-            Pre-built binaries for Linux, macOS, and Windows.
-
-            ### Installation
-
-            Download the binary for your platform and architecture:
-            - `recipe-linux-amd64` - Linux (Intel/AMD 64-bit)
-            - `recipe-linux-arm64` - Linux (ARM 64-bit)
-            - `recipe-darwin-amd64` - macOS (Intel)
-            - `recipe-darwin-arm64` - macOS (Apple Silicon)
-            - `recipe-windows-amd64.exe` - Windows (Intel/AMD 64-bit)
-            - `recipe-windows-arm64.exe` - Windows (ARM 64-bit)
-
-            ### Verify Download
-
-            ```bash
-            sha256sum -c recipe-{platform}-{arch}.sha256
-            ```
-
-            ### Changelog
-
-            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for full details.
+      - name: Publish the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          Pre-built binaries for Linux, macOS, and Windows. See the [changelog]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md) for what's new.
+
+          ### Installation
+
+          Download the binary for your platform and architecture:
+          - \`recipe-linux-amd64\` - Linux (Intel/AMD 64-bit)
+          - \`recipe-linux-arm64\` - Linux (ARM 64-bit)
+          - \`recipe-darwin-amd64\` - macOS (Intel)
+          - \`recipe-darwin-arm64\` - macOS (Apple Silicon)
+          - \`recipe-windows-amd64.exe\` - Windows (Intel/AMD 64-bit)
+          - \`recipe-windows-arm64.exe\` - Windows (ARM 64-bit)
+
+          ### Verify Download
+
+          \`\`\`bash
+          sha256sum -c recipe-{platform}-{arch}.sha256
+          \`\`\`
+          EOF
+          # A tag such as v3.0.0-beta.1 is a pre-release, so "Latest" stays on the last stable version.
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $pre

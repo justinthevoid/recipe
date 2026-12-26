@@ -18,12 +18,12 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 
 ### Pre-Release Versions
 
-- **v0.x.y:** Beta/experimental releases (breaking changes allowed between minor versions)
-- **v1.0.0:** First stable release (API stability commitment begins)
+- **vX.Y.Z-beta.N:** Beta of the next version. GitHub marks it as a pre-release, so "Latest" stays on the last stable version.
+- **v0.x.y:** Early experimental releases
 
 ### Release Process
 
-1. Update CHANGELOG.md with version entry
+1. Update CHANGELOG.md with version entry, and the version in `cmd/cli/root.go` and `crates/recipe-cli/src/main.rs`. The release stops if the tag doesn't match it.
 2. Commit: `git commit -m "chore: prepare vX.Y.Z release"`
 3. Create tag: `git tag vX.Y.Z`
 4. Push tag: `git push origin vX.Y.Z`
@@ -32,6 +32,11 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 ---
 
 ## [Unreleased]
+
+## [3.0.0-beta.1] - 2026-12-26
+
+The first beta of the new converter. It is a beta because converted looks are close to the original, not the same, and only a few cameras have been tested.
+
 ### Added
 - `inspect(data, format)` in Go, Rust and the browser build reports which fields a preset sets, which it leaves out, bad values and anything Recipe does not understand. See [docs/preset-inspection.md](docs/preset-inspection.md).
 
@@ -63,6 +68,14 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 
 ### Removed
 - **Breaking**: Removed lrtemplate, DCP, costyle, and nksc format support. Recipe now focuses exclusively on NP3 ↔ XMP conversion.
+
+## [2.1.0] - 2026-04-20
+### Added
+- `--densify-curves` for NP3 to XMP, in the CLI and on the website. It adds points to the tone curve so Lightroom's straight segments follow NX Studio's smooth curve.
+
+### Fixed
+- Tone curve points in NP3 files are read from the right place. Lightroom showed lifted, foggy shadows for NP3 files with a point curve.
+- XMP files written with `--flatten-curves` no longer contain split points of 0/0/0, which lifted the tones in Lightroom.
 
 ## [2.0.1] - 2026-04-20
 ### Fixed

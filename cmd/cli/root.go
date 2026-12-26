@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	version = "Recipe CLI v0.1.0"
+	version = "Recipe CLI v3.0.0-beta.1"
 	verbose bool
 	jsonOut bool
 )

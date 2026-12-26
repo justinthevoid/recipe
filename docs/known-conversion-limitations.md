@@ -6,7 +6,9 @@ This document catalogs features that don't map 1:1 between preset formats, along
 
 ## Overview
 
-Recipe achieves **95%+ visual similarity** for most preset conversions, but some features are inherently unmappable due to format limitations. This document provides:
+> Written in early 2026 for the setting-by-setting conversion, which `--engine classic` still uses. For Lightroom to NP3 today, see [the measured color differences](reverse-model.md#v5-training-and-accuracy).
+
+Some features can't be mapped because the formats differ. This document provides:
 
 - **Feature-by-feature breakdown** of what doesn't convert
 - **Visual impact assessment** (Delta E, SSIM, subjective rating)
@@ -272,7 +274,7 @@ See `docs/visual-regression-results.md` for detailed test results and side-by-si
 ### Workflow Recommendations
 
 1. **Test converted presets** with representative photos before relying on them
-2. **Accept 95% similarity** - perfect 1:1 conversion is impossible due to format differences
+2. **Expect a close match, not the same picture** - the formats and programs differ
 3. **Apply missing effects in post** if critical to your creative vision
 4. **Use Lightroom for grain/vignette** if these effects are essential
 5. **Trust Recipe for core adjustments** - Exposure, Contrast, HSL, Tone Curves convert with high fidelity
