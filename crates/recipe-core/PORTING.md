@@ -52,13 +52,14 @@ CI pins Go because changes to its DEFLATE encoder can change compressed XML. The
 
 ### Opt-in v5 parity
 
-Go and Rust use the same weights in `internal/lut/v5`. The Rust build
+Go and Rust use the same numbers in `internal/lut/v5`. The Rust build
 compiles the JSON into typed arrays. The 17³ base is resampled on first use.
 The existing CI generator also writes `testdata/golden/v5.json` with hashes
 of all 30 synthetic inputs and both complete XMP outputs per input.
 The CLI and WASM suites compare actual Go and Rust output bytes. The
-independent Python packets beside the NP3s are numerical references for
-Go tests and are excluded from ordinary preset imports.
+XMPs beside the NP3s are snapshots of Go's output and are excluded from
+ordinary preset imports. Both languages also check the color model against
+`internal/lut/v5/testdata/looks.json`, which a separate program wrote.
 
 To run just this synthetic suite from the root, use the following commands.
 

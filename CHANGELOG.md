@@ -41,6 +41,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - Lightroom to NP3 matches looks more closely. The model was retrained with 1,000 more Camera Raw renders. On 20 presets and 4 photos it never saw, the average color difference in NX Studio fell from 2.65 to 2.54 (CIEDE2000). See [docs/reverse-model.md](docs/reverse-model.md#v5-training-and-accuracy).
 - Presets that use Lightroom's Global color wheel get the whole-look match too.
 - Recipe cards and their NP3 files use the preset's own name, without a code at the end.
+- The v5 engine predicts Flexible Color with new numbers, most of them fitted to NX Studio renders of a synthetic chart, and the earlier tables are removed. Most converted looks change slightly. Looks with strong Color Grading change visibly and land closer to NX Studio: with one zone at full strength, on 36 chart settings kept out of the fit, the average CIEDE2000 difference fell from 1.26 to 0.36. The search for recipe cards from Lightroom presets uses the same numbers, and `models/reverse-v3.bin` was fitted again with them.
 
 ### Fixed
 - NP3 files whose records are followed only by zeros no longer get guessed values. A neutral preset reads as neutral instead of gaining contrast and saturation, and older 1072-byte Recipe files no longer gain an all-black tone curve. Guessing remains for files without tagged records.

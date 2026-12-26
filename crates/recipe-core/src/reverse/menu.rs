@@ -1,6 +1,24 @@
 use super::{KNOTS, Menu, Model, Rgb, fit::*, metric::*};
+use crate::lut::v5::Patch;
 const ALLOW_TINT: bool = false;
 impl Menu {
+    /// Ranks finished fits: the mean, a share of the worst colors and a
+    /// small price for each camera setting. It sorts the distances.
+    fn score(self, ds: &mut [f64]) -> f64 {
+        let sum: f64 = ds.iter().sum();
+        ds.sort_unstable_by(f64::total_cmp);
+        let pos = 0.95 * (ds.len() - 1) as f64;
+        let i = pos as usize;
+        let p95 = ds[i] + (pos - i as f64) * (ds[(i + 1).min(ds.len() - 1)] - ds[i]);
+        let mut score = sum / ds.len() as f64 + 0.18 * p95 + 0.01 * self.thirds.abs() as f64;
+        if self.kelvin != 0 {
+            score += 0.015
+        }
+        if self.adl != 0 {
+            score += 0.01
+        }
+        score
+    }
     fn weights(self) -> [f64; 15] {
         let mut w = [0.; 15];
         if self.kelvin != 0 {
@@ -62,20 +80,21 @@ impl Model {
     fn proposals(
         &self,
         f: &mut Fit,
-        x: &[Rgb],
+        x: &Points,
         seed: Vector,
         eligible: bool,
     ) -> Result<[Proposal; 5], String> {
-        let n = x.len().min(360);
-        let ix: Vec<_> = (0..n).map(|i| i * (x.len() - 1) / (n - 1).max(1)).collect();
+        let total = x.colors.len();
+        let n = total.min(360);
+        let ix: Vec<_> = (0..n).map(|i| i * (total - 1) / (n - 1).max(1)).collect();
         let q = cartesian(seed);
         let (axes, inv) = axes(STORED, q, 4., true);
         let mut res = Vec::with_capacity(axes.len());
         for v in axes {
-            let tr = f.transform(&v, false, false)?;
+            let tr = f.transform(&v, false)?;
             res.push(
                 ix.iter()
-                    .map(|&k| residual(lab(tr.point(x[k])), f.target[k]))
+                    .map(|&k| residual(lab(tr.at(&x.patches[k])), f.target[k]))
                     .collect::<Vec<_>>(),
             );
         }
@@ -101,12 +120,12 @@ impl Model {
             gram[i][i] = 1.17 * gram[i][i] + 12. / sq(SCALE[i])
         }
         factor(STORED, &mut gram)?;
-        let base = f.transform(&seed, false, false)?;
+        let base = f.transform(&seed, false)?;
         let mut rank = |menu: Menu| -> Result<Proposal, String> {
-            let shifted = self.adjust(x, menu, ix.iter().copied());
+            let shifted = Points::new(self.adjust(&x.colors, menu, ix.iter().copied())).patches;
             let mut b = [0.; 51];
-            for (k, &p) in shifted.iter().enumerate() {
-                let r = residual(lab(base.point(p)), f.target[ix[k]]);
+            for (k, p) in shifted.iter().enumerate() {
+                let r = residual(lab(base.at(p)), f.target[ix[k]]);
                 for i in STORED {
                     b[i] += dot(jac[k][i], r)
                 }
@@ -119,10 +138,10 @@ impl Model {
                 reg += sq(step[i] / SCALE[i])
             }
             let seed = discrete(v, true);
-            let trial = f.transform(&seed, false, false)?;
+            let trial = f.transform(&seed, false)?;
             let (mut sum, mut squares) = (0., 0.);
-            for (k, &p) in shifted.iter().enumerate() {
-                let d = norm(residual(lab(trial.point(p)), f.target[ix[k]]));
+            for (k, p) in shifted.iter().enumerate() {
+                let d = norm(residual(lab(trial.at(p)), f.target[ix[k]]));
                 sum += (d + 0.09).sqrt();
                 squares += d
             }
@@ -189,14 +208,15 @@ impl Model {
     ) -> Result<(Vector, Menu), String> {
         let prior = cartesian(initial);
         let mut f = Fit::new(prior, y);
+        let x = &Points::new(x.to_vec());
         let mut v = f
             .optimize(x, SLIDERS, discrete(prior, false), 18, pool)
             .await?;
         let mut neutral = [0.; 51];
         neutral[..5].copy_from_slice(&v[..5]);
-        let ramp = f.transform(&neutral, true, false)?;
+        let ramp = f.transform(&neutral, true)?;
         for (i, k) in KNOTS.iter().enumerate() {
-            let p = ramp.point([*k as f64 / 255.; 3]);
+            let p = ramp.at(&Patch::new([*k as f64 / 255.; 3]));
             v[41 + i] = (p[0] + p[1] + p[2]) * 85.
         }
         let seed = f
@@ -215,33 +235,55 @@ impl Model {
             let shifted = if menu == Menu::default() {
                 x
             } else {
-                adjusted = self.adjust(x, menu, 0..x.len());
+                adjusted = Points::new(self.adjust(&x.colors, menu, 0..x.colors.len()));
                 &adjusted
             };
             let v = f.optimize(shifted, STORED, seed, 8, pool).await?;
-            let tr = f.transform(&v, false, true)?;
+            let tr = f.transform(&v, false)?;
             let mut ds: Vec<_> = shifted
+                .patches
                 .iter()
                 .zip(&f.target)
-                .map(|(&p, &t)| norm(residual(lab(tr.point(p)), t)).sqrt())
+                .map(|(p, &t)| norm(residual(lab(tr.at(p)), t)).sqrt())
                 .collect();
-            let sum: f64 = ds.iter().sum();
-            ds.sort_unstable_by(f64::total_cmp);
-            let pos = 0.95 * (ds.len() - 1) as f64;
-            let i = pos as usize;
-            let p95 = ds[i] + (pos - i as f64) * (ds[(i + 1).min(ds.len() - 1)] - ds[i]);
-            let mut score = sum / x.len() as f64 + 0.18 * p95 + 0.01 * menu.thirds.abs() as f64;
-            if menu.kelvin != 0 {
-                score += 0.015
-            }
-            if menu.adl != 0 {
-                score += 0.01
-            }
+            let score = menu.score(&mut ds);
             if score < lowest {
                 lowest = score;
                 result = Some((v, menu))
             }
         }
         result.ok_or_else(|| "no finite camera fit".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn final_score() {
+        // The mean is 2 and the 95th percentile lies between 3 and 4, at 3.8.
+        let plain = Menu::default();
+        for (menu, extra) in [
+            (plain, 0.),
+            (
+                Menu {
+                    thirds: -2,
+                    ..plain
+                },
+                0.02,
+            ),
+            (
+                Menu {
+                    kelvin: 5600,
+                    ..plain
+                },
+                0.015,
+            ),
+            (Menu { adl: 1, ..plain }, 0.01),
+        ] {
+            let got = menu.score(&mut [4., 0., 3., 1., 2.]);
+            assert!((got - (2. + 0.18 * 3.8 + extra)).abs() < 1e-12, "{got}");
+        }
     }
 }

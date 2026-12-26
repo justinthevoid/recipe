@@ -31,7 +31,7 @@ func v5Fixture(t testing.TB, name string) []byte {
 
 // Decode the actual packet independently of the writer. Compression and
 // XML escaping can differ, but the fingerprint must match the typed stream.
-func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cube) {
+func readV5(t *testing.T, packet []byte) (map[string]string, *cube) {
 	t.Helper()
 	var doc struct {
 		Root struct {
@@ -84,14 +84,10 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	if !found || !closed || bytes.Contains(literal, []byte("&#")) || string(literal) != text {
 		t.Fatal("RGBTable must contain literal Base85 without XML entities")
 	}
-	if !reference && len(literal)%5 != 0 {
+	if len(literal)%5 != 0 {
 		t.Fatal("partial Base85 word in v5 table attribute")
 	}
 	delete(fields, "params.RGBTable")
-	if reference {
-		fields["Name"] = strings.TrimSpace(fields["Name"])
-		fields["look.Name"] = strings.TrimSuffix(fields["look.Name"], " dc036")
-	}
 	if len(fields["look.UUID"]) != 32 {
 		t.Fatal("invalid Look identity")
 	}
@@ -130,7 +126,7 @@ func readV5(t *testing.T, packet []byte, reference bool) (map[string]string, *cu
 	if len(raw) < 4 || le.Uint32(raw) != size {
 		t.Fatal("wrong decoded size")
 	}
-	if !reference && len(raw)%4 != 0 {
+	if len(raw)%4 != 0 {
 		t.Fatal("unaligned v5 table envelope")
 	}
 	compressed := bytes.NewReader(raw[4:])
@@ -179,8 +175,8 @@ func TestV5References(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, a := readV5(t, out, false)
-			want, b := readV5(t, v5Fixture(t, name+".xmp"), true)
+			got, a := readV5(t, out)
+			want, b := readV5(t, v5Fixture(t, name+".xmp"))
 			if !maps.Equal(got, want) {
 				for k, v := range want {
 					if got[k] != v {

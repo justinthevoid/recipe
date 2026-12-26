@@ -45,7 +45,7 @@ mod tests {
     use super::*;
     #[test]
     fn accuracy() {
-        for p in [2.4, 1. / 3., 1.007083773612976, 1. / 1.007083773612976] {
+        for p in [2.4, 1. / 3.] {
             let table = Power::new(p);
             for i in 0..=65536 {
                 let x = i as f64 / 32768.;

@@ -1,42 +1,78 @@
 # Forward Look model
 
 This package predicts encoded sRGB values for the opt-in v5 NP3 export.
-It runs the v6 point model on a 32³ grid. The spatial image predictor
-is outside this path. The XMP generator maps Clarity separately.
+It answers one question: what does NX Studio make of a color when these
+Flexible Color settings are chosen? It works on single colors. The XMP
+generator maps Clarity separately.
 
-## Embedded data
+## Where the numbers come from
 
-- `base.f64` contains the 17³ fitted base in little-endian float64 RGB,
-  blue index fastest. Trilinear interpolation precedes clipping.
-- `current.json` and `reference.json` hold the two point fits from
-  the v6 parameters. The reference keys have their prefix removed.
-  The spatial and Clarity coefficients are unused. The current fit uses
-  the smooth branch and a 40 → 48 → 48 → 3 residual network.
-- `controls.json` holds derived angular responses for Blender at ±100,
-  positive saturation coupling, luminance projections, grading hue
-  differences by channel, normalized taper, highlight/shadow basis
-  pairs and the measured contrast shape. These coefficients depend on
-  the Flexible Color model. They require provenance and distribution
-  review before publication.
+Most of `numbers.json` was fitted to pictures that NX Studio rendered from
+a synthetic chart. The chart has 23,814 even patches and no photo. It was
+rendered with no settings, with single sliders at several strengths and with
+mixtures of settings. The fit began at "changes nothing", except for the
+zones of Color Grading and the weights of Contrast, which need a start and
+got round numbers set by hand.
 
-Source pins and the synthetic fixtures live in
-[the reference directory](../../converter/testdata/v5/README.md).
+These numbers were set by hand and not fitted:
+
+- where the tables end: `lightest` (1.05) and `strongest` (0.8 in `inner`,
+  0.6 in `saturation`)
+- the rows of `saturation.strengths` for −100, which removes all color, and
+  for 0, which changes nothing
+- the ends of the `contrast` curve and of some `tone` curves, which are zero
+
+The grid in `squares` came from a search over a range set by hand.
+
+`base.f64` holds the 17³ fitted base, which turns Camera Raw's neutral
+colors into NX Studio's. It is little-endian float64 RGB with blue fastest,
+interpolated to 32³ and then clipped. It was fitted to renders of photos and
+does not depend on `numbers.json`.
+
+| Field | Meaning |
+| --- | --- |
+| `inner` | From the inner brightness and color strength to the display |
+| `base` | Turn, strength and light that the neutral rendering adds, round the inner hues |
+| `lean` | How the inner brightness leans on the two color differences |
+| `squares` | The grid of the look's table across the two color differences |
+| `blender` | Eight colors × hue, saturation, luminance × lowered, raised. Turn, strength and light at 96 hues, in thousandths at a setting of 100 |
+| `grades` | Zone edges, width, balance, brightness curves and the wheel for each channel |
+| `saturation` | Added strength at 11 settings, and the change of a color's own light |
+| `contrast`, `tone` | What the sliders add to brightness |
+
+## Results
+
+CIEDE2000 between the prediction and NX Studio's own renders, in blocks of
+16 pixels, for ten presets on ten photos that were not used in a fit. Both
+start from NX Studio's neutral render, so the base and Camera Raw are not
+part of this.
+
+| | Mean | p95 | p99 | Cases with mean ≤ 1 and p95 ≤ 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 0.674 | 1.444 | 2.091 | 81 of 100 |
+| Now | 0.545 | 1.258 | 1.915 | 83 of 100 |
+
+Known limit: with many settings at their ends together, some dark reds come
+out far too saturated. NX Studio turns them gray.
+
+## Code
+
+`Place` finds the inner color behind a display color, which no setting
+changes, so a search does it once per color. `Prepare` reads the settings.
+`At` combines them. `steps.go` keeps partial results for the reverse
+search, whose trials mostly change one slider.
+
+`testdata/looks.json` holds colors worked out by a separate program in
+another language from the same numbers. The Go and Rust tests both read it.
 
 ## Portability
 
-Preserve the order of the two fits and their historical interpolation
-weights in `point.go`. Both affect the trained network. Evaluate in
+Rust compiles `numbers.json` into its binary and follows the same order of
+arithmetic, with Go's exponential, sine, cosine and arctangent. Evaluate in
 float64. Round the RGB values and their product with 65535 to float32
-before adding 0.5 and truncating. Detail controls use ties-to-even.
-Signed integer controls use half-away rounding and truncating division.
-
-The minimax curve solver breaks ties by earliest predecessor and then
-prefers fewer points. A fused operation or a different transcendental
-implementation can move a quantization boundary. Compare decoded nodes
-and the 65³ test grid first. The table ID covers the uncompressed typed
-stream, so one code changes the ID and Look UUID. Identical streams may
-still produce different zlib bytes or XML escaping. Rust uses the port
-of Go's compressor and the same Base85 alphabet.
+before adding 0.5 and truncating. A fused operation or a different
+transcendental function can move a value by one code. The table ID covers
+the uncompressed typed stream, so one code changes the ID and Look UUID.
 
 Camera Raw can hang on a partial Base85 word. All three RGBTable writers
 (v5, enhanced preset and profile) append zero to three NUL bytes after

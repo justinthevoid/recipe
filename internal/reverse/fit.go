@@ -88,29 +88,39 @@ type fit struct {
 	prior     vector
 	target    []rgb
 	mu        sync.Mutex
-	patches   []v5.ReferencePatch
+	steps     []v5.Step
 	distances []float64
 	labs      []rgb
-	curves    map[[11]byte]func() (*v5.ReferenceCurve, error)
+	curves    map[[10]byte]func() (*v5.Tone, error)
+}
+
+func newFit(prior vector, y []rgb) *fit {
+	f := &fit{prior: prior, target: make([]rgb, len(y)), curves: make(map[[10]byte]func() (*v5.Tone, error))}
+	for i, p := range y {
+		f.target[i] = lab(p)
+	}
+	return f
+}
+
+func place(x []rgb) []v5.Patch {
+	out := make([]v5.Patch, len(x))
+	for i, p := range x {
+		out[i] = v5.Place(p)
+	}
+	return out
 }
 
 // Cache only within a conversion. Most trials change color while using
-// the very same tone response. Re-ranking uses the projected saved bank.
-func (f *fit) tone(pts []models.ToneCurvePoint, exact bool) (*v5.ReferenceCurve, error) {
-	var key [11]byte
-	if exact {
-		key[0] = 1
-	}
+// the very same tone response, the bank that the NP3 writer saves.
+func (f *fit) tone(pts []models.ToneCurvePoint) (*v5.Tone, error) {
+	var key [10]byte
 	for i, p := range pts {
-		key[i+1] = byte(p.Output)
+		key[i] = byte(p.Output)
 	}
 	f.mu.Lock()
 	get := f.curves[key]
 	if get == nil {
-		get = sync.OnceValues(func() (*v5.ReferenceCurve, error) {
-			if !exact {
-				return v5.PrepareReferenceCurve(pts, nil)
-			}
+		get = sync.OnceValues(func() (*v5.Tone, error) {
 			record := make([]byte, 578)
 			copy(record, []byte{'I', '0', 0, 255, 0, 255, 1, 0, 10})
 			for i, p := range pts {
@@ -120,7 +130,7 @@ func (f *fit) tone(pts []models.ToneCurvePoint, exact bool) (*v5.ReferenceCurve,
 			if err != nil {
 				return nil, err
 			}
-			return v5.PrepareReferenceCurve(nil, &bank)
+			return v5.StoredTone(&bank)
 		})
 		f.curves[key] = get
 	}
@@ -128,25 +138,17 @@ func (f *fit) tone(pts []models.ToneCurvePoint, exact bool) (*v5.ReferenceCurve,
 	return get()
 }
 
-func (f *fit) transform(v vector, s span, exact bool) (func(rgb) rgb, error) {
-	ref, err := f.prepare(v, s, exact)
-	if err != nil {
-		return nil, err
-	}
-	return ref.Point, nil
-}
-
-func (f *fit) prepare(v vector, s span, exact bool) (*v5.Reference, error) {
+func (f *fit) prepare(v vector, s span) (*v5.Look, error) {
 	r := v.prediction().renderRecipe(&models.UniversalRecipe{}, "")
 	if s == sliders {
 		r.Highlights, r.Shadows, r.Contrast, r.Whites, r.Blacks = int(v[0]), int(v[1]), int(v[2]), int(v[3]), int(v[4])
-		return v5.PrepareReference(r, nil)
+		return v5.Prepare(r, nil)
 	}
-	tone, err := f.tone(r.PointCurve, exact)
+	tone, err := f.tone(r.PointCurve)
 	if err != nil {
 		return nil, err
 	}
-	return v5.PrepareReference(r, tone)
+	return v5.PrepareColor(r, tone)
 }
 
 func parallel(n int, job func(int) error) error {
@@ -181,9 +183,9 @@ func rawLoss(sum, squares float64, n int) float64 {
 	return sum/float64(n) + .18*math.Sqrt(squares/float64(n)+.09)
 }
 
-func (f *fit) evaluate(x []rgb, s span, candidates []vector, exact, keepLab bool) ([]trial, error) {
+func (f *fit) evaluate(x []v5.Patch, s span, candidates []vector, keepLab bool) ([]trial, error) {
 	results := make([]trial, len(candidates))
-	var center *v5.Reference
+	var center *v5.Look
 	if keepLab {
 		// The normal equations need all axis labs until the line search.
 		// Reuse this buffer on subsequent rounds, never across conversions.
@@ -191,23 +193,23 @@ func (f *fit) evaluate(x []rgb, s span, candidates []vector, exact, keepLab bool
 		if cap(f.labs) < n {
 			f.labs = make([]rgb, n)
 		}
-		if len(f.patches) != len(x) {
-			f.patches = make([]v5.ReferencePatch, len(x))
+		if len(f.steps) != len(x) {
+			f.steps = make([]v5.Step, len(x))
 			f.distances = make([]float64, len(x))
 		}
 		var err error
-		center, err = f.prepare(candidates[0], s, exact)
+		center, err = f.prepare(candidates[0], s)
 		if err != nil {
 			return nil, err
 		}
-		for k, p := range x {
-			f.labs[k] = lab(center.Center(p, &f.patches[k]))
+		for k := range x {
+			f.labs[k] = lab(center.Center(&x[k], &f.steps[k]))
 			f.distances[k] = norm2(residual(f.labs[k], f.target[k]))
 		}
 	}
 	err := parallel(len(candidates), func(j int) error {
 		v := candidates[j]
-		ref, err := f.prepare(v, s, exact)
+		ref, err := f.prepare(v, s)
 		if err != nil {
 			return err
 		}
@@ -216,10 +218,10 @@ func (f *fit) evaluate(x []rgb, s span, candidates []vector, exact, keepLab bool
 			dst := f.labs[j*len(x) : (j+1)*len(x)]
 			results[j].lab = dst
 			change := ref.RelativeTo(center)
-			for i, p := range x {
+			for i := range x {
 				d := f.distances[i]
 				if j != 0 {
-					if y, changed := change.Changed(p, &f.patches[i]); changed {
+					if y, changed := change.Changed(&x[i], &f.steps[i]); changed {
 						dst[i] = lab(y)
 						d = norm2(residual(dst[i], f.target[i]))
 					} else {
@@ -230,8 +232,8 @@ func (f *fit) evaluate(x []rgb, s span, candidates []vector, exact, keepLab bool
 				squares += d
 			}
 		} else {
-			for i, p := range x {
-				d := norm2(residual(lab(ref.Point(p)), f.target[i]))
+			for i := range x {
+				d := norm2(residual(lab(ref.At(&x[i])), f.target[i]))
 				sum += math.Sqrt(d + .09)
 				squares += d
 			}
@@ -443,9 +445,9 @@ func chooseStep(current vector, best float64, lines []vector, scores []trial, ax
 	return pick, loss, wide
 }
 
-func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error) {
+func (f *fit) optimize(x []v5.Patch, s span, start vector, rounds int) (vector, error) {
 	current := start
-	first, err := f.evaluate(x, s, []vector{current}, false, false)
+	first, err := f.evaluate(x, s, []vector{current}, false)
 	if err != nil {
 		return vector{}, err
 	}
@@ -479,7 +481,7 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 		if current != previous || step != lastStep {
 			previous, lastStep = current, step
 			vv, inv = s.axes(q, step, false)
-			z, err = f.evaluate(x, s, vv, false, true)
+			z, err = f.evaluate(x, s, vv, true)
 			if err != nil {
 				return vector{}, err
 			}
@@ -496,7 +498,7 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 			}
 			lines[j] = cand.discrete(true)
 		}
-		scores, err := f.evaluate(x, s, lines[:], false, false)
+		scores, err := f.evaluate(x, s, lines[:], false)
 		if err != nil {
 			return vector{}, err
 		}
@@ -528,7 +530,7 @@ func (f *fit) optimize(x []rgb, s span, start vector, rounds int) (vector, error
 		history = append(history, smooth, down, up)
 	}
 	pick := func(candidates []vector) (vector, error) {
-		scores, err := f.evaluate(x, stored, candidates, true, false)
+		scores, err := f.evaluate(x, stored, candidates, false)
 		if err != nil {
 			return vector{}, err
 		}

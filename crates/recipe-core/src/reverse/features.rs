@@ -1,6 +1,6 @@
 use super::{KNOTS, PI, Rgb, UniversalRecipe, Vector, from_fn, np3};
 use crate::{
-    lut::v5::{Reference, endpoint},
+    lut::v5::{Look, Patch},
     models::ToneCurvePoint,
     xmp,
 };
@@ -9,6 +9,17 @@ struct Curve {
     x: Vec<f64>,
     y: Vec<f64>,
     m: Vec<f64>,
+}
+/// A limited one-sided slope for the first or last knot.
+fn endpoint(h0: f64, h1: f64, d0: f64, d1: f64) -> f64 {
+    let v = ((2. * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
+    if v * d0 <= 0. {
+        0.
+    } else if d0 * d1 < 0. && v.abs() > 3. * d0.abs() {
+        3. * d0
+    } else {
+        v
+    }
 }
 impl Curve {
     fn new(p: &[ToneCurvePoint]) -> Result<Self, String> {
@@ -72,7 +83,7 @@ pub(super) struct Features {
     meta: Result<[f64; 8], String>,
     absolute_wb: [i64; 2],
     transferred: UniversalRecipe,
-    prior: Box<Reference>,
+    prior: Box<Look>,
     curves: [Curve; 4],
     profile: [f64; 4],
     wb: Rgb,
@@ -160,7 +171,7 @@ impl Features {
             Curve::new(&r.point_curve_blue)?,
         ];
         let transferred = np3::slider_transfer(&r)?;
-        let prior = Box::new(Reference::new(&transferred, None, None)?);
+        let prior = Box::new(Look::new(&transferred, None)?);
         let profile = ["Embedded", "Default Color", "Adobe Standard", ""]
             .map(|v| (r.camera_profile_name == v) as u8 as f64);
         let wb = if k > 0 {
@@ -384,7 +395,7 @@ impl Features {
                 g.add(0.09 * v, [w, light, w * light, self.blend * w, light * z])
             }
         }
-        let q = self.prior.point(x);
+        let q = self.prior.at(&Patch::new(x));
         g.add(0.35, from_fn::<_, 3, _>(|i| q[i] - x[i]));
         g.finish()
     }
@@ -467,7 +478,7 @@ mod tests {
                 ..Default::default()
             };
             assert_eq!(np3::slider_transfer(&r).unwrap_err(), want);
-            assert_eq!(Reference::new(&r, None, None).err().unwrap(), msg);
+            assert_eq!(Look::new(&r, None).err().unwrap(), msg);
         }
     }
 

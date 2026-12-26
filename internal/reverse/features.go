@@ -25,7 +25,7 @@ type Features struct {
 	Z              [PresetWidth]float64
 	input          *xmp.PredictorInput
 	transferred    *models.UniversalRecipe
-	prior          func(rgb) rgb
+	prior          *v5.Look
 	curves         [4]curve
 	profile        [4]float64
 	wb             rgb
@@ -62,7 +62,7 @@ func Parse(data []byte) (*Features, error) {
 	if err != nil {
 		return nil, err
 	}
-	f.prior, err = v5.ReferenceTransform(transferred)
+	f.prior, err = v5.Prepare(transferred, nil)
 	f.transferred = transferred
 	if err != nil {
 		return nil, err
@@ -231,7 +231,8 @@ func (f *Features) Row(row [13]float64) [ChartWidth]float64 {
 			add(.09*v, w, light, w*light, f.blend*w, light*z)
 		}
 	}
-	q := f.prior(x)
+	patch := v5.Place(x)
+	q := f.prior.At(&patch)
 	add(.35, q[0]-x[0], q[1]-x[1], q[2]-x[2])
 	if len(g) != ChartWidth {
 		panic("internal chart feature width")
