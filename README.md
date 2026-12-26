@@ -68,8 +68,9 @@ to NP3 will lose the Look. Keep the original NP3 for editing.
 The preset selects Camera Flexible Color, As Shot white balance, lens
 profile correction, lateral chromatic aberration correction and noise
 reduction (30 luminance, 25 color). It maps Clarity, sharpening and
-texture separately. Adobe preset import and rendering still need native
-verification. Use this option alone. Without it, NP3 to XMP converts setting
+texture separately. With our eight free looks on raw files from five Nikon
+cameras, Camera Raw's colors differed from NX Studio's by 1.06 on average
+(CIEDE2000, 95th percentile 1.97). Use this option alone. Without it, NP3 to XMP converts setting
 by setting, as the website does. Both CLIs support `--engine v5`.
 
 #### Export from an editable recipe

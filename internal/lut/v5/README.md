@@ -52,6 +52,11 @@ part of this.
 | Before | 0.674 | 1.444 | 2.091 | 81 of 100 |
 | Now | 0.545 | 1.258 | 1.915 | 83 of 100 |
 
+The finished XMP files were also rendered in Camera Raw and compared with NX
+Studio, base included, for eight looks on raw files from five cameras (Zf,
+Z50II, Z5II, Z6III and Z8). The mean went from 1.09 to 1.06 and p95 from 2.02
+to 1.97. The mean fell in 21 of 40 pictures and rose in 17, by 0.14 at most.
+
 Known limit: with many settings at their ends together, some dark reds come
 out far too saturated. NX Studio turns them gray.
 
