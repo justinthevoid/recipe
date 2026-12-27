@@ -6,10 +6,11 @@ pub(super) fn flatten(r: &mut UniversalRecipe) {
         p.sort_by_key(|p| p.input);
         let dev = |x| {
             let i = p.partition_point(|a| a.input < x);
+            let last = p[p.len() - 1];
             let y = if i == 0 {
                 p[0].output
-            } else if i == p.len() {
-                p[i - 1].output
+            } else if x >= last.input {
+                last.output
             } else {
                 let (a, b) = (p[i - 1], p[i]);
                 a.output + (b.output - a.output) * (x - a.input) / (b.input - a.input)

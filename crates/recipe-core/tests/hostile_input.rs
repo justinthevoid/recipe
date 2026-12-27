@@ -94,3 +94,20 @@ fn preview_of_extreme_contrast() {
     let cube = recipe_core::lut::preview(&recipe, 2).unwrap();
     assert_eq!(cube[..4], 1.115f32.to_le_bytes());
 }
+
+/// The last of several points at the end of a curve counts.
+#[test]
+fn flattened_curve_ends_in_two_points() {
+    let options = ConvertOptions {
+        flatten_curves: true,
+        ..Default::default()
+    };
+    let source = settings("").replace(
+        "/></rdf:RDF>",
+        "><crs:ToneCurvePV2012><rdf:Seq><rdf:li>0, 0</rdf:li><rdf:li>192, 3</rdf:li><rdf:li>192, 9</rdf:li></rdf:Seq></crs:ToneCurvePV2012></rdf:Description></rdf:RDF>",
+    );
+    let (out, _) =
+        convert_with_options_report(source.as_bytes(), Format::Xmp, Format::Np3, options).unwrap();
+    // Counting the first of the two gives -49.
+    assert_eq!(np3::parse(&out).unwrap().contrast, -46);
+}
