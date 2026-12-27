@@ -37,7 +37,7 @@ func ParsePredictor(data []byte) (*PredictorInput, error) {
 		return nil, fmt.Errorf("reverse model requires one global RDF Description")
 	}
 	d := &s.Description
-	recipe, err := recipeFromDescription(d, ParseOptions{}, true)
+	recipe, err := recipeFromDescription(s, ParseOptions{}, true)
 	if err != nil {
 		return nil, err
 	}
@@ -67,9 +67,33 @@ func emulatorField(key string) bool {
 	return false
 }
 
-// EmulatorSettings returns splits, shadow tint, monochrome, process flags and lens correction.
-func (r *PredictorInput) EmulatorSettings() ([8]float64, error) {
-	out := [8]float64{.25, .5, .75, 0, 0, 0, 1, 0}
+// monochrome reads the black-and-white switch. A file without one is black
+// and white when it has a monochrome profile or a black-and-white mix, which
+// Lightroom writes only for black and white.
+func (s *settings) monochrome() bool {
+	switch strings.ToLower(strings.TrimSpace(s.emulator["ConvertToGrayscale"])) {
+	case "true", "1":
+		return true
+	case "false", "0":
+		return false
+	}
+	if strings.Contains(strings.ToLower(s.CameraProfile), "monochrome") {
+		return true
+	}
+	for _, color := range mixerColors {
+		if v, err := parseFloat64(s.emulator["GrayMixer"+color], ""); err == nil && v != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+var mixerColors = [8]string{"Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"}
+
+// EmulatorSettings returns splits, shadow tint, monochrome, process flags,
+// lens correction and the black-and-white mix.
+func (r *PredictorInput) EmulatorSettings() ([16]float64, error) {
+	out := [16]float64{.25, .5, .75, 0, 0, 0, 1, 0}
 	for i, k := range []string{"ParametricShadowSplit", "ParametricMidtoneSplit", "ParametricHighlightSplit", "ShadowTint", "LensProfileEnable", "ProcessVersion", "GrayMixerRed", "GrayMixerOrange", "GrayMixerYellow", "GrayMixerGreen", "GrayMixerAqua", "GrayMixerBlue", "GrayMixerPurple", "GrayMixerMagenta"} {
 		raw := r.emulator[k]
 		if raw == "" {
@@ -95,21 +119,19 @@ func (r *PredictorInput) EmulatorSettings() ([8]float64, error) {
 			if v >= 14 {
 				out[6] = 1
 			}
-		case v != 0:
-			out[4] = 1
+		default:
+			out[2+i] = v / 100
 		}
 	}
-	// Training used nonzero mixers as a proxy. An explicit switch wins,
-	// including when an editor retains mixer values in color mode.
 	if raw, ok := r.emulator["ConvertToGrayscale"]; ok {
 		switch strings.ToLower(strings.TrimSpace(raw)) {
-		case "true", "1":
-			out[4] = 1
-		case "false", "0":
-			out[4] = 0
+		case "true", "1", "false", "0":
 		default:
 			return out, fmt.Errorf("invalid ConvertToGrayscale")
 		}
+	}
+	if r.Monochrome {
+		out[4] = 1
 	}
 	return out, nil
 }

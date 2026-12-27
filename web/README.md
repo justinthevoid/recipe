@@ -1,10 +1,10 @@
 # Recipe website
 
-The public site at [recipe.shuttercoach.app](https://recipe.shuttercoach.app) uses Astro 7, Svelte 5 and Tailwind 4. Cloudflare Workers serves static files from `web/dist`. The browser fetches the Rust converter only after a preset or sample is selected, and the 5.6 MB color model with the first Lightroom to NP3 conversion. No preset data goes to a server.
+The public site at [recipe.shuttercoach.app](https://recipe.shuttercoach.app) uses Astro 7, Svelte 5 and Tailwind 4. Cloudflare serves static files from `web/dist`. The browser fetches the Rust converter only after a preset or sample is selected, and the 5.6 MB color model with the first Lightroom to NP3 conversion. No preset data goes to a server.
 
 ## Build
 
-Use Bun, Node 24, Rust and the WebAssembly target. The website workflow and Cloudflare Pages both use Rust 1.100.1. Start at the repository root.
+Use Bun, Node 24, Rust and the WebAssembly target. Cloudflare Pages uses Rust 1.100.1. Start at the repository root.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -18,7 +18,7 @@ Both commands compile `crates/recipe-wasm` with the locked Cargo workspace and i
 
 ## Verify
 
-After building, use the Go CLI toolchain (CI uses Go 1.27.4) and Playwright Chromium.
+After building, you need Go (CI uses 1.27.4) and Playwright Chromium.
 
 ```sh
 cd web
@@ -28,7 +28,7 @@ bunx playwright install chromium
 bun run e2e
 ```
 
-Playwright serves the production build on loopback, compares both synthetic downloads with the Go CLI, runs axe and checks internal links and responsive layouts. To refresh the two homepage captures in `docs/screenshots`, set `SCREENSHOTS=1` for the e2e run.
+Playwright serves the production build on loopback, compares both synthetic downloads with the Go version of the converter, runs axe and checks internal links and responsive layouts. To refresh the two homepage captures in `docs/screenshots`, set `SCREENSHOTS=1` for the e2e run.
 
 ## Support link
 
@@ -48,8 +48,6 @@ The six 1200 × 630 PNGs in `static/og/` are committed assets. Individual guides
 
 ## Deployment
 
-The website workflow builds and tests pull requests. Only a push to main can run its deployment step.
-
-## Cloudflare Pages
+Fleet builds and tests every pull request. A push to main publishes the site.
 
 The Git-connected Pages project uses the same build with output directory `web/dist`. In a Pages Linux build, `scripts/pages-rust.mjs` provisions Rust 1.100.1 and the wasm32 target in the disposable builder using a checksum-pinned rustup installer. This step runs only under `CF_PAGES=1`. Astro publishes files from `static/`, keeping the golden fixture and legacy Go build output in `public/` out of the site. The preferred dashboard command is `bun install --frozen-lockfile && bun run build` from the repository root.

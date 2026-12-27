@@ -8,7 +8,7 @@ white balance, exposure compensation and Active D-Lighting on the camera.
 
 Examples:
   recipe batch *.xmp --to np3
-  recipe batch presets/**/*.xmp --to np3 --output-dir converted
+  recipe batch presets/*/*.xmp --to np3 --output-dir converted
   recipe batch *.xmp --to np3 --parallel 8 --overwrite
   recipe batch testdata/xmp/*.xmp --to np3 --json
 

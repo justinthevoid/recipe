@@ -1,7 +1,7 @@
 import { syntheticV5 } from "./reverse-v5.mjs";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { join, extname } from "node:path";
+import { join, extname, sep } from "node:path";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { fixtures, input, buildCli, temp, v5, root } from "./common.mjs";
 
@@ -96,14 +96,15 @@ if (!process.argv.includes("--v5-only")) {
   }
   // The built-in model and the default choice of engine.
   const look = join(reverseDir, "v5-0.xmp");
-  const [global, invalid] = ['crs:ColorGradeGlobalSat="10"', 'crs:ConvertToGrayscale="unknown"'].map((setting) =>
+  const [global, gray, invalid] = ['crs:ColorGradeGlobalSat="10"', 'crs:ConvertToGrayscale="True" crs:GrayMixerRed="25"', 'crs:ConvertToGrayscale="unknown"'].map((setting) =>
     readFileSync(look, "utf8").replace("crs:Name=", setting + " crs:Name="));
   for (const dir of dirs) {
     writeFileSync(join(dir, "global.xmp"), global);
+    writeFileSync(join(dir, "gray.xmp"), gray);
     writeFileSync(join(dir, "invalid.xmp"), invalid);
   }
-  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
-    ["classic", look, ["--engine", "classic", "--json"]]]) {
+  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["gray", "gray.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
+    ["nikon", join(root, "web/static/looks/Meadow.xmp"), ["--json"]], ["classic", look, ["--engine", "classic", "--json"]]]) {
     check("default engine", ["convert", input, "--to", "np3", "-o", "default-" + name + "/look.np3", ...flags],
       {outputDir: "default-" + name, stdout: true, files: ["look.np3"]});
   }
@@ -210,4 +211,29 @@ for(const args of [["convert",xmp,"--to","bad"],
   ["convert",xmp,"--to","xmp","--json"],["convert",np3,"-t","xmp","-f","bad","--json"],
   ["batch","none*.np3","-t","xmp"],["batch","input-*.np3","-p","1","--fail-fast","--json","--output-dir","np3","-t","xmp"],
   ["convert"],["inspect","missing.xmp"]]) check("other",args, {status: 1});
+// Paths and patterns as people type them. The JSON holds every path that was selected and written.
+for (const dir of dirs) {
+  mkdirSync(join(dir,"paths/sub/deep"),{recursive:true});
+  mkdirSync(join(dir,"paths/folder.xmp"));
+  for (const name of ["a.xmp","b.xmp","UP.XMP","café 📷.xmp",".xmp","sub/a.xmp","sub/deep/a.xmp"])
+    writeFileSync(join(dir,"paths",name),input(fixtures[names.indexOf(xmp)]));
+}
+const classic = ["-t","np3","--engine","classic","--overwrite","--json"];
+// The earlier runs left an NP3 beside each preset, so caf* finds two files with the same output.
+for (const [pattern,status] of [["paths/*.xmp",1],["./paths/?.xmp",0],["paths/*.XMP",0],["paths/**/a.xmp",0],["paths/s*/**/*.xmp",0],
+  ["paths/[^a].xmp",0],["paths/[!a].xmp",0],["paths/[a-b].xmp",0],["paths/sub/../?.xmp",0],["./paths//a.xmp",0],["paths/caf*.xmp",0],["paths/caf*",1],
+  ["paths/*/",1],["paths/[]a].xmp",1],["paths/[a.xmp",1],["paths/none*",1]]) {
+  // The backslash separates folders on Windows and escapes a character elsewhere.
+  for (const typed of new Set([pattern, pattern.replaceAll("/",sep)]))
+    check("paths",["batch",typed,"-p","1",...classic],{status});
+}
+for (const [i,name] of ["./x/../out","out//","."].entries()) {
+  check("paths",["batch","paths/sub/*.xmp","-p","1","--output-dir",name+"/paths"+i,...classic],{outputDir:i<2?"out/paths"+i:"paths"+i,files:["a.np3"],stdout:true});
+}
+for (const [name,status] of [["paths/.xmp",0],["paths/UP.XMP",0],["./paths/café 📷.xmp",0],["paths/folder.xmp",1],["paths/no/a.xmp",1]])
+  check("paths",["convert",name,...classic],{status,stdout:true});
+for (const [name,status] of [["paths",1],["paths/a.xmp/x.np3",1],["paths/new/x.np3",0]])
+  check("paths",["convert","paths/a.xmp","-o",name,...classic],{status,stdout:true});
+// The last value wins, and 1 means true.
+check("paths",["convert","paths/a.xmp","-t","xmp","--json=1",...classic],{stdout:true});
 console.log(Object.fromEntries(totals));

@@ -166,7 +166,10 @@ export function report(before: Settings, after: Settings, masks: boolean) {
 // Effects that depend on nearby pixels, so a color match can't include them.
 const local = ["Texture", "Grain", "Vignette", "Local masks"];
 
-async function matchColors(bytes: Uint8Array, engine: Engine) {
+async function matchColors(bytes: Uint8Array, engine: Engine, settings: Settings) {
+	// Recipe writes this profile when it turns an NP3 into an XMP. The sliders
+	// are then the camera's own, so copying them gives the look back.
+	if (settings.cameraProfileName === "Camera Flexible Color") return {};
 	let model: Uint8Array;
 	try {
 		model = await engine.loadModel();
@@ -189,7 +192,7 @@ async function matchColors(bytes: Uint8Array, engine: Engine) {
 export async function convert(preset: Preset, name: string, engine: Engine) {
 	const { bytes, source, target, settings, masks, file } = preset;
 	const match: { bytes?: Uint8Array; card?: Card; notice?: string } =
-		target === "np3" ? await matchColors(bytes, engine) : {};
+		target === "np3" ? await matchColors(bytes, engine, settings) : {};
 	const data = match.bytes ?? (await engine.convert(bytes, source, target));
 	const output: Settings = JSON.parse(await engine.extractFullRecipe(data, target));
 	const changes = report(settings, output, masks);

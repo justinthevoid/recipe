@@ -55,9 +55,13 @@ fn v5_synthetic() {
         let src = fs::read(format!("{root}/v5-{i}.xmp")).unwrap();
         let f = Features::parse(&src).unwrap();
         let step = (20. + (f.input.clarity as f64 / 5.).round()) as usize;
-        let y = e
-            .targets(&f.emulator_input().unwrap(), step, &model.clarity)
-            .unwrap();
+        // The reference charts have the color sliders where a black-and-white
+        // preset now puts its mix.
+        let mut a = f.emulator_input().unwrap();
+        for (a, c) in a[50..58].iter_mut().zip(f.input.colors()) {
+            *a = (c.luminance as f64 / 100.) as f32 as f64;
+        }
+        let y = e.targets(&a, step, &model.clarity).unwrap();
         let err = y
             .iter()
             .flatten()

@@ -1132,7 +1132,12 @@ func applyWhiteBalanceToColorGrading(recipe *models.UniversalRecipe, params *np3
 // applyVibranceToSaturation maps XMP Vibrance to NP3 Saturation.
 // Vibrance is a smart saturation that protects skin tones.
 // We approximate it with a gentler global Saturation boost (0.5x scale).
+// A black-and-white preset needs Saturation -100, the camera's only way to gray.
 func applyVibranceToSaturation(recipe *models.UniversalRecipe, params *np3Parameters) {
+	if recipe.IsGray() {
+		params.saturation = -100
+		return
+	}
 	if recipe.Vibrance != 0 {
 		params.saturation += int(float64(recipe.Vibrance) * 0.5)
 		if params.saturation > 100 {

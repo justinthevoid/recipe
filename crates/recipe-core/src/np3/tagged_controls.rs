@@ -235,7 +235,7 @@ fn without_controls(r: &UniversalRecipe) -> UniversalRecipe {
     r
 }
 
-fn refused(reason: &str) -> String {
+pub(super) fn refused(reason: &str) -> String {
     format!("generate NP3: unsupported native NP3 edit: {reason}")
 }
 

@@ -280,8 +280,17 @@ func (f *fit) choose(x []rgb, patches []v5.Patch, m *parameters, seed vector, ab
 	return answer, nil
 }
 
-func (m *parameters) inverse(x, y []rgb, initial vector, absolute bool) (Prediction, error) {
+func (m *parameters) inverse(x, y []rgb, initial vector, absolute, gray bool) (Prediction, error) {
+	if gray {
+		initial[5] = -100
+	}
 	f, patches := newFit(initial.cartesian(), y), place(x)
+	if gray {
+		// The networks leave color in black and white. Match the light only.
+		for i, t := range f.target {
+			f.target[i] = rgb{t[0]}
+		}
+	}
 	v, err := f.optimize(patches, sliders, f.prior.discrete(false), 18)
 	if err != nil {
 		return Prediction{}, err
@@ -302,5 +311,9 @@ func (m *parameters) inverse(x, y []rgb, initial vector, absolute bool) (Predict
 	if err != nil {
 		return Prediction{}, err
 	}
-	return f.choose(x, patches, m, seed, absolute)
+	answer, err := f.choose(x, patches, m, seed, absolute)
+	if gray {
+		answer.Controls[0] = -100
+	}
+	return answer, err
 }

@@ -45,6 +45,7 @@
     "luminance": 0,
     "saturation": 0
   },
+  "monochrome": true,
   "name": "Recipe synthetic fixture",
   "orange": {
     "hue": 0,

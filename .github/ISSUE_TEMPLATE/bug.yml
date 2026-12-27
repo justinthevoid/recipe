@@ -1,0 +1,19 @@
+name: Something else is broken
+description: The website or the command line tool doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the steps, and any error message as text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser and system, or command line version
+      description: For the command line, run `recipe --version`.
+      placeholder: Safari on iOS 27, or v3.0.0-beta.2 on Windows 11
+    validations:
+      required: true

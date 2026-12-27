@@ -27,6 +27,7 @@ const (
 
 	blackCurve  = "zero padding was read as an all-black tone curve"
 	saveChanged = "saving without edits changed the file"
+	grayPreset  = "a black-and-white preset became a color NP3"
 	synthetic   = "written for this fix: "
 )
 
@@ -36,6 +37,30 @@ var allowedChanges = map[string]struct {
 	now    results
 	reason string
 }{
+	"internal/converter/testdata/xmp/preset-1.xmp": {results{
+		"settings": "ef0ba392f203ff4b",
+		"np3":      "c92bb3e8e4fed8f4",
+	}, grayPreset},
+	"cmd/cli/testdata/xmp/preset-1.xmp": {results{
+		"settings": "ef0ba392f203ff4b",
+		"np3":      "c92bb3e8e4fed8f4",
+	}, grayPreset},
+	"internal/inspect/testdata/xmp/preset-1.xmp": {results{
+		"settings": "ef0ba392f203ff4b",
+		"np3":      "c92bb3e8e4fed8f4",
+	}, grayPreset},
+	"internal/formats/xmp/testdata/preset-1.xmp": {results{
+		"settings": "ef0ba392f203ff4b",
+		"np3":      "c92bb3e8e4fed8f4",
+	}, grayPreset},
+	"internal/converter/testdata/xmp/preset-3.xmp": {results{
+		"settings": "b2678d971cc52727",
+		"np3":      "09368a2e37f51e66",
+	}, grayPreset},
+	"internal/formats/xmp/testdata/preset-5.xmp": {results{
+		"settings": "b2678d971cc52727",
+		"np3":      "09368a2e37f51e66",
+	}, grayPreset},
 	"internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3": {results{
 		"settings": "c6823cbbdba5a929",
 		"xmp":      "5723c63d7064e9c9",

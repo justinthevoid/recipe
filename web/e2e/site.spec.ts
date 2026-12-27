@@ -74,6 +74,7 @@ for (const [width, height] of [
 
 for (const [source, target, input] of [
 	["xmp", "np3", "src/lib/harvest.xmp"],
+	["xmp", "np3", "../internal/reverse/testdata/v5-0.xmp"],
 	["xmp", "np3", "../cmd/goldengen/testdata/canonical.xmp"],
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
@@ -113,7 +114,11 @@ for (const [source, target, input] of [
 		}
 		await expect(
 			page.getByRole("heading", {
-				name: target === "np3" ? "Set these on your camera" : "Carried over",
+				// Harvest was made from an NP3, so it isn't matched.
+				name:
+					target === "np3" && !input.includes("harvest")
+						? "Set these on your camera"
+						: "Carried over",
 			}),
 		).toBeVisible();
 		await audit(page);

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/justinthevoid/recipe/internal/converter"
+	"github.com/justinthevoid/recipe/internal/formats/xmp"
 	"github.com/justinthevoid/recipe/internal/reverse"
 	"github.com/justinthevoid/recipe/models"
 )
@@ -17,6 +18,7 @@ const (
 	// engineClassic translates each setting on its own.
 	engineClassic = "classic"
 	classicNotice = "Color matching doesn't support this preset, so it was converted setting by setting. "
+	nikonNotice   = "This preset is for Nikon's Flexible Color profile, so it was converted setting by setting."
 	engineHelp    = "Conversion engine: default (color matching with camera settings for XMP→NP3, setting by setting for NP3→XMP), classic (setting by setting both ways), v5 (color matching only, or a Flexible Color NP3→XMP Look with lens corrections and noise reduction) or v3 (XMP→NP3 with --model)"
 )
 
@@ -39,6 +41,16 @@ func convertPreset(input []byte, from, to string, opts converter.ConvertOptions,
 	}
 	if !automatic {
 		return wrapConversion(converter.ConvertWithCard(input, from, to, opts, model))
+	}
+	// Recipe writes this profile when it turns an NP3 into an XMP. The sliders
+	// are then the camera's own, and matching would take them for changes to
+	// Adobe's colors.
+	if r, parseErr := xmp.Parse(input); parseErr == nil && r.CameraProfileName == "Camera Flexible Color" {
+		out, card, note, err := converter.ConvertWithCard(input, from, to, opts, nil)
+		if err == nil {
+			note = strings.TrimSuffix(nikonNotice+"\n"+note, "\n")
+		}
+		return wrapConversion(out, card, note, err)
 	}
 	if model, err = builtinModel(); err != nil {
 		return nil, nil, "", err

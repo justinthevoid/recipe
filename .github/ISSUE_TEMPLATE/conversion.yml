@@ -1,0 +1,47 @@
+name: A look came out wrong
+description: The converted preset looks different, won't load or loses settings
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Only attach presets and photos you're allowed to share. GitHub doesn't accept XMP or NP3 files directly, so put them in a ZIP first.
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Which way?
+      options:
+        - Lightroom to Nikon (XMP to NP3)
+        - Nikon to Lightroom (NP3 to XMP)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you convert it?
+      options:
+        - recipe.shuttercoach.app
+        - Command line
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Say what you expected and what you got. For color, a photo of each next to each other helps most.
+    validations:
+      required: true
+  - type: input
+    id: camera
+    attributes:
+      label: Camera
+      placeholder: Nikon Z f, firmware 2.00
+  - type: input
+    id: software
+    attributes:
+      label: Where did you look at the result?
+      placeholder: On the camera, NX Studio, Lightroom Classic
+  - type: textarea
+    id: files
+    attributes:
+      label: The preset
+      description: Attach the original in a ZIP, or say where it's from. If you got a recipe card, did you set those values on the camera?

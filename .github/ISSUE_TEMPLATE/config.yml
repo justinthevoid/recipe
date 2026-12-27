@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Loading a look onto a camera or into Lightroom
+    url: https://recipe.shuttercoach.app/guides/
+    about: Step-by-step guides and troubleshooting
+  - name: Will it work with my camera?
+    url: https://recipe.shuttercoach.app/camera-support/
+    about: Supported Nikon cameras and firmware
