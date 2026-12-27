@@ -111,3 +111,18 @@ fn flattened_curve_ends_in_two_points() {
     // Counting the first of the two gives -49.
     assert_eq!(np3::parse(&out).unwrap().contrast, -46);
 }
+
+#[test]
+fn camera_match_names_the_curve_it_cannot_use() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../models/reverse-v5.bin");
+    let model = recipe_core::reverse::Model::load(&std::fs::read(path).unwrap()).unwrap();
+    let file = settings("").replace(
+        "/></rdf:RDF>",
+        "><crs:ToneCurvePV2012Red><rdf:Seq><rdf:li>0, 0</rdf:li></rdf:Seq></crs:ToneCurvePV2012Red></rdf:Description></rdf:RDF>",
+    );
+    let result = model.convert(file.as_bytes());
+    assert_eq!(
+        result.err().unwrap(),
+        "curve 1: expected 2..256 curve points"
+    );
+}

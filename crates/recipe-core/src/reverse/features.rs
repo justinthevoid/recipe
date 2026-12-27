@@ -164,11 +164,12 @@ impl Features {
     pub fn parse(data: &[u8]) -> Result<Self, String> {
         let (r, extra) = xmp::predictor(data)?;
         let [k, tint, lens, blending, h, s, l] = extra.global;
+        let curve = |i: usize, p: &[_]| Curve::new(p).map_err(|e| format!("curve {i}: {e}"));
         let curves = [
-            Curve::new(&r.point_curve)?,
-            Curve::new(&r.point_curve_red)?,
-            Curve::new(&r.point_curve_green)?,
-            Curve::new(&r.point_curve_blue)?,
+            curve(0, &r.point_curve)?,
+            curve(1, &r.point_curve_red)?,
+            curve(2, &r.point_curve_green)?,
+            curve(3, &r.point_curve_blue)?,
         ];
         let transferred = np3::slider_transfer(&r)?;
         let prior = Box::new(Look::new(&transferred, None)?);
