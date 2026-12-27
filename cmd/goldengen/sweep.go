@@ -21,6 +21,15 @@ type sweep struct {
 	WhiteBalance grid           `json:"whiteBalance"`
 	Combinations []string       `json:"combinations"` // one hash for every 50 presets
 	V5           []string       `json:"v5"`           // one hash for each preset
+	Texts        texts          `json:"texts"`
+}
+
+// texts covers what has no range: names, descriptions, camera profiles and the
+// red, green and blue curves. Words are XML text and are joined at random.
+// Every hash covers 50 presets, each written as NP3 and as XMP.
+type texts struct {
+	Words  []string `json:"words"`
+	SHA256 []string `json:"sha256"`
 }
 
 type sweepSetting struct {
@@ -108,8 +117,10 @@ func (p *sweepPreset) xmp() []byte {
 }
 
 // convert returns the NP3, or the error text.
-func (p *sweepPreset) convert() ([]byte, bool) {
-	out, err := converter.Convert(p.xmp(), "xmp", "np3")
+func (p *sweepPreset) convert() ([]byte, bool) { return p.convertTo("np3") }
+
+func (p *sweepPreset) convertTo(format string) ([]byte, bool) {
+	out, err := converter.Convert(p.xmp(), "xmp", format)
 	if err != nil {
 		return []byte(err.Error() + "\n"), false
 	}
@@ -140,6 +151,31 @@ func (s *sequence) next(n int) int {
 	return int(uint64(*s) >> 33 % uint64(n))
 }
 
+// curve often sets a tone curve.
+func (s *sequence) curve(p *sweepPreset, name string) {
+	if s.next(2) == 0 {
+		var points strings.Builder
+		for input := 0; input < 256; input += 1 + s.next(120) {
+			fmt.Fprintf(&points, "<rdf:li>%d, %d</rdf:li>", input, s.next(256))
+		}
+		p.set(name, "<rdf:Seq>"+points.String()+"</rdf:Seq>", true)
+	}
+}
+
+// text joins up to seven words. It is an attribute, an element or a list with
+// two languages.
+func (s *sequence) text(p *sweepPreset, name string, words []string) {
+	value := ""
+	for range s.next(8) {
+		value += words[s.next(len(words))]
+	}
+	form := s.next(3)
+	if form == 2 {
+		value = `<rdf:Alt><rdf:li xml:lang="fr">Autre</rdf:li><rdf:li xml:lang="x-default">` + value + `</rdf:li></rdf:Alt>`
+	}
+	p.set(name, value, form > 0)
+}
+
 // preset sets about a quarter of the settings, and often a tone curve.
 func (s *sequence) preset(settings []sweepSetting) *sweepPreset {
 	p := &sweepPreset{}
@@ -149,17 +185,11 @@ func (s *sequence) preset(settings []sweepSetting) *sweepPreset {
 			p.set(setting.Name, setting.text(value), s.next(2) == 0)
 		}
 	}
-	if s.next(2) == 0 {
-		var points strings.Builder
-		for input := 0; input < 256; input += 1 + s.next(120) {
-			fmt.Fprintf(&points, "<rdf:li>%d, %d</rdf:li>", input, s.next(256))
-		}
-		p.set("ToneCurvePV2012", "<rdf:Seq>"+points.String()+"</rdf:Seq>", true)
-	}
+	s.curve(p, "ToneCurvePV2012")
 	return p
 }
 
-func runSweep(gridStep, combinations, v5 int) sweep {
+func runSweep(gridStep, combinations, v5, texts int) sweep {
 	slog.SetLogLoggerLevel(slog.LevelError) // As in main.
 	hash := func(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
 	result := sweep{Settings: sweepSettings(), WhiteBalance: grid{Step: gridStep}}
@@ -202,6 +232,30 @@ func runSweep(gridStep, combinations, v5 int) sweep {
 			out = packet
 		}
 		result.V5 = append(result.V5, hash(out))
+	}
+	// No literal line breaks: Go keeps one in an attribute value, but XML and
+	// Rust read it as a space.
+	result.Texts.Words = []string{
+		"Portra", "400 ", " ", "&#10;", "&#9;", "&#160;", "&amp;", "&lt;b>", "&quot;", "'", "/", "\u00e9", "e\u0301",
+		"\u65e5\u672c", "\U0001f600", "\u200b", "&#x7f;", "A long name that a Picture Control cannot hold",
+	}
+	random = sequence(3)
+	for i := range texts {
+		p := random.preset(result.Settings)
+		for _, name := range []string{"Name", "Description", "CameraProfile"} {
+			random.text(p, name, result.Texts.Words)
+		}
+		for _, color := range []string{"Red", "Green", "Blue"} {
+			random.curve(p, "ToneCurvePV2012"+color)
+		}
+		for _, format := range []string{"np3", "xmp"} {
+			out, _ := p.convertTo(format)
+			chunk = append(chunk, out...)
+		}
+		if (i+1)%sweepChunk == 0 {
+			result.Texts.SHA256 = append(result.Texts.SHA256, hash(chunk))
+			chunk = nil
+		}
 	}
 	return result
 }

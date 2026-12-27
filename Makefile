@@ -1,19 +1,13 @@
-.PHONY: cli cli-all clean wasm wasm-go web web-dev test
+.PHONY: cli cli-go clean wasm wasm-go web web-dev test
 
-# Version injection (git-based or override with VERSION=x.y.z)
-VERSION ?= $(shell git describe --tags --match "v[0-9]*" --always --dirty 2>/dev/null || echo "dev")
-
-# Build CLI for current platform
+# Build the command line tool for this computer
 cli:
-	go build -ldflags="-X main.version=$(VERSION)" -o recipe ./cmd/cli
+	cargo build --release --locked --manifest-path crates/Cargo.toml -p recipe-cli
 
-# Build CLI for all platforms
-cli-all:
+# The Go version, used as a test reference
+cli-go:
 	mkdir -p bin
-	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-linux-amd64 ./cmd/cli
-	GOOS=darwin GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-amd64 ./cmd/cli
-	GOOS=darwin GOARCH=arm64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-darwin-arm64 ./cmd/cli
-	GOOS=windows GOARCH=amd64 go build -ldflags="-X main.version=$(VERSION)" -o bin/recipe-windows-amd64.exe ./cmd/cli
+	go build -o bin/recipe-go ./cmd/cli
 
 # Rust browser bindings
 wasm:

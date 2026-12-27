@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Adobe Standard",
+    "settings": "crs:ConvertToGrayscale=\"True\" crs:CameraProfile=\"Adobe Standard\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "bd712cb8f4fe9a66338649a712df404f3c78205f97cd9e133df54dbd803ce844"
+  },
+  {
+    "name": "Adobe Color with a mix",
+    "settings": "crs:ConvertToGrayscale=\"True\" crs:CameraProfile=\"Adobe Color\" crs:GrayMixerRed=\"+25\" crs:GrayMixerBlue=\"-40\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "48a85ec5a6068922e956f4337b19af83365fb024e14ed753e4df6f56ab3416cd"
+  },
+  {
+    "name": "Adobe Monochrome",
+    "settings": "crs:ConvertToGrayscale=\"True\" crs:CameraProfile=\"Adobe Monochrome\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "48a85ec5a6068922e956f4337b19af83365fb024e14ed753e4df6f56ab3416cd"
+  },
+  {
+    "name": "monochrome profile without the switch",
+    "settings": "crs:CameraProfile=\"Camera Flat Monochrome\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "48a85ec5a6068922e956f4337b19af83365fb024e14ed753e4df6f56ab3416cd"
+  },
+  {
+    "name": "mix without the switch",
+    "settings": "crs:GrayMixerOrange=\"8\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "315e1c24e8429e0e355dee9829eb3cc4b5c5328532b2e6c717280f3b07b33c5f"
+  },
+  {
+    "name": "sepia",
+    "settings": "crs:ConvertToGrayscale=\"True\" crs:SplitToningShadowHue=\"35\" crs:SplitToningShadowSaturation=\"20\"",
+    "gray": true,
+    "classic": "bee41d988bd9995cb8b8a3307c3007eeddbd4a482421ca8b3fc1e9934fc58023",
+    "matched": "5fbe36ecd44b294e677fe860d4a0a853c66f29cc173abf9cbe192c128b25724b"
+  },
+  {
+    "name": "no saturation",
+    "settings": "crs:ConvertToGrayscale=\"False\" crs:Saturation=\"-100\" crs:Vibrance=\"40\"",
+    "gray": true,
+    "classic": "ccf3f6a8264cdf4360194c1bb07e1c9fead2348f259a9c0140f2ad23a7620e2a",
+    "matched": "d4c058442846d151f3b49becd70222a1fe587c5f3797777064da662b364c93a9"
+  },
+  {
+    "name": "eight color sliders",
+    "settings": "crs:ConvertToGrayscale=\"False\" crs:SaturationAdjustmentRed=\"-100\" crs:SaturationAdjustmentOrange=\"-100\" crs:SaturationAdjustmentYellow=\"-100\" crs:SaturationAdjustmentGreen=\"-100\" crs:SaturationAdjustmentAqua=\"-100\" crs:SaturationAdjustmentBlue=\"-100\" crs:SaturationAdjustmentPurple=\"-100\" crs:SaturationAdjustmentMagenta=\"-100\"",
+    "gray": true,
+    "classic": "e6272354c4f0dacaa053b5ba2a97b3e44b5b6ad99330acc701881a70c6fa86b4",
+    "matched": "637d8222449d0031a24b980a338258eac3771aa691b1b54b87e36b24ac97d913"
+  },
+  {
+    "name": "switch off with a mix",
+    "settings": "crs:ConvertToGrayscale=\"False\" crs:GrayMixerRed=\"25\"",
+    "gray": false,
+    "classic": "96790d1e6c00a9b6c42fa596163ec9fe17b9857732b1acbf7a111fdaab1a0b16",
+    "matched": "c94be8069403a2fc0bd36409d68ef8513196db4e034099d21c72af77f47b1bf9"
+  },
+  {
+    "name": "faded",
+    "settings": "crs:ConvertToGrayscale=\"False\" crs:Saturation=\"-60\"",
+    "gray": false,
+    "classic": "de6f8e58dcf912936b8d0e7a99139e7cfc513801332501fbd58d1dc2388bf75d",
+    "matched": "f72e2fe796c394218a8c4582c6235e0e061573159749784737b67543effcd881"
+  }
+]

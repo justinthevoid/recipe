@@ -198,6 +198,9 @@ pub(crate) fn cos(x: f64) -> f64 {
 }
 
 fn atan(x: f64) -> f64 {
+    if x == 0. {
+        return x; // Keep the sign of zero.
+    }
     use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
     let series = |x: f64| {
         let z = x * x;
@@ -298,6 +301,19 @@ mod tests {
         ] {
             let got = [sin(a), cos(b), atan2(a, b)].map(f64::to_bits);
             assert_eq!(got, [sine, cosine, angle], "{a} {b}");
+        }
+    }
+
+    /// A quotient that rounds to zero keeps its sign.
+    #[test]
+    fn atan2_of_tiny_values_matches_go() {
+        for (y, x, angle) in [
+            (-5e-324, 3., 0x8000000000000000),
+            (5e-324, 3., 0),
+            (-5e-324, -3., 0x400921fb54442d18),
+            (5e-324, -3., 0x400921fb54442d18),
+        ] {
+            assert_eq!(atan2(y, x).to_bits(), angle, "{y} {x}");
         }
     }
 }

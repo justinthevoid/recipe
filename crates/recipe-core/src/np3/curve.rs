@@ -153,7 +153,36 @@ mod tests {
         g[..13].copy_from_slice(&[b'I', b'0', 16, 239, 10, 245, 2, 0, 2, 0, 0, 255, 255]);
         let b = gamma_bank(&g).unwrap();
         assert_eq!([b[0], b[128], b[256]], [1285, 22638, 31482]);
-        g[11] = 0;
-        assert!(gamma_bank(&g).is_err());
+        // A stored bank has no influence.
+        g[64] = 255;
+        assert_eq!(gamma_bank(&g).unwrap(), b);
+        for (i, v) in [(0, 0), (3, 16), (5, 10), (6, 0), (8, 1), (8, 21), (11, 0)] {
+            let mut bad = g;
+            bad[i] = v;
+            assert!(gamma_bank(&bad).is_err(), "byte {i}");
+        }
+        assert!(gamma_bank(&g[..577]).is_err());
+    }
+    #[test]
+    fn banks_match_nikon_files() {
+        for (name, start) in [
+            ("tonecurve-black", 396),
+            ("tonecurve-white", 396),
+            ("tonecurve-noop", 396),
+            ("tonecurve-max-point", 396),
+            ("comment-a-tonecurve", 406),
+        ] {
+            let root = concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../internal/formats/np3/testdata/ssssota/"
+            );
+            let data = std::fs::read(format!("{root}{name}.NP3")).unwrap();
+            assert_eq!(data.len(), start + 578 + 4, "{name}");
+            let g = &data[start..start + 578];
+            let bank: Vec<_> = (gamma_bank(g).unwrap().iter())
+                .flat_map(|v| v.to_be_bytes())
+                .collect();
+            assert_eq!(bank, g[64..], "{name}");
+        }
     }
 }

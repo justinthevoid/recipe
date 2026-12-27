@@ -1,10 +1,12 @@
-use super::{CRS, META, RDF};
+use super::{CRS, Direction, META, RDF, quote, tag_end};
 use crate::models::{
-    COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
-    UniversalRecipe,
+    CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint, UniversalRecipe,
 };
 use roxmltree::{Document, Node};
-use std::{borrow::Cow, collections::BTreeMap};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, HashSet},
+};
 
 /// RDF containers directly inside an element.
 fn children<'a, 'b>(node: Node<'a, 'b>, name: &str) -> impl Iterator<Item = Node<'a, 'b>> {
@@ -212,7 +214,7 @@ const CANONICAL: [&str; 9] = [
 ];
 
 /// Resources that properties point at or describe.
-fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
+fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> HashSet<String> {
     rdf.flat_map(|rdf| rdf.children())
         .flat_map(|top| top.children())
         .flat_map(|property| property.descendants())
@@ -230,7 +232,7 @@ fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
 /// Whether a block holds the value of some property, such as the settings
 /// inside a look, and not the preset's own settings. An empty rdf:about is the
 /// file itself.
-fn is_shared(block: Node<'_, '_>, described: &[String]) -> bool {
+fn is_shared(block: Node<'_, '_>, described: &HashSet<String>) -> bool {
     let names = [("about", ""), ("ID", "#"), ("nodeID", "_:")];
     names.into_iter().any(|(kind, prefix)| {
         let id = block
@@ -241,13 +243,42 @@ fn is_shared(block: Node<'_, '_>, described: &[String]) -> bool {
 }
 
 /// No writer comes near this. Some of the code here and in Go is recursive.
-const MAX_DEPTH: usize = 256;
+const MAX_DEPTH: i64 = 256;
 
-fn nested_too_deeply(doc: &Document<'_>) -> bool {
-    doc.descendants()
-        .filter(Node::is_element)
-        // The document itself is one of the ancestors.
-        .any(|n| n.first_element_child().is_none() && n.ancestors().nth(MAX_DEPTH + 1).is_some())
+/// Checked before parsing, like Go, so that missing end tags do not matter.
+fn nested_too_deeply(xml: &str) -> bool {
+    let mut depth = 0;
+    let mut rest = xml;
+    while let Some(start) = rest.find('<') {
+        rest = &rest[start..];
+        let skipped = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")]
+            .into_iter()
+            .find(|(open, _)| rest.starts_with(open));
+        let end = if let Some((open, close)) = skipped {
+            rest[open.len()..]
+                .find(close)
+                .map(|at| open.len() + at + close.len())
+        } else if rest.starts_with("<!") {
+            None // The parser refuses document types.
+        } else {
+            tag_end(rest).map(|at| at + 1)
+        };
+        // The parser reports what is wrong with an unfinished tag.
+        let Some(end) = end else { return false };
+        if rest.starts_with("</") {
+            depth -= 1;
+        } else if skipped.is_none() {
+            depth += 1;
+            if depth > MAX_DEPTH {
+                return true;
+            }
+            if rest[..end].ends_with("/>") {
+                depth -= 1;
+            }
+        }
+        rest = &rest[end..];
+    }
+    false
 }
 
 /// Read a whole number like Go's strconv.Atoi.
@@ -258,8 +289,36 @@ fn atoi(s: &str) -> Result<i64, String> {
             PosOverflow | NegOverflow => "value out of range",
             _ => "invalid syntax",
         };
-        format!("strconv.Atoi: parsing {s:?}: {reason}")
+        format!("strconv.Atoi: parsing {}: {reason}", quote(s))
     })
+}
+
+/// The wheels as written, or None without any wheel setting.
+fn color_grading<'a>(
+    attr: &impl Fn(&str) -> &'a str,
+    int: &impl Fn(&str) -> Result<i64, String>,
+) -> Result<Option<ColorGrading>, String> {
+    let present = ["Highlight", "Midtone", "Shadow", "Global"]
+        .iter()
+        .flat_map(|zone| ["Hue", "Sat", "Lum"].map(|kind| format!("ColorGrade{zone}{kind}")))
+        .any(|key| !attr(&key).is_empty());
+    if !present && attr("ColorGradeBlending").is_empty() {
+        return Ok(None);
+    }
+    let zone = |name: &str| -> Result<ColorGradingZone, String> {
+        Ok(ColorGradingZone {
+            hue: int(&format!("ColorGrade{name}Hue"))?,
+            chroma: int(&format!("ColorGrade{name}Sat"))?,
+            brightness: int(&format!("ColorGrade{name}Lum"))?,
+        })
+    };
+    Ok(Some(ColorGrading {
+        highlights: zone("Highlight")?,
+        midtone: zone("Midtone")?,
+        shadows: zone("Shadow")?,
+        blending: int("ColorGradeBlending")?,
+        balance: 0,
+    }))
 }
 
 /// Parse Lightroom CRS settings and PV2012 sequences from an XMP packet.
@@ -270,16 +329,45 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     packet(input, canonical, None)
 }
 
+/// Reads the black-and-white switch. A file without one is black and white
+/// when it has a monochrome profile or a black-and-white mix, which Lightroom
+/// writes only for black and white.
+fn monochrome<'a>(attr: &impl Fn(&str) -> &'a str) -> bool {
+    match attr("ConvertToGrayscale").trim().to_lowercase().as_str() {
+        "true" | "1" => true,
+        "false" | "0" => false,
+        _ => {
+            attr("CameraProfile").to_lowercase().contains("monochrome")
+                || [
+                    "GrayMixerRed",
+                    "GrayMixerOrange",
+                    "GrayMixerYellow",
+                    "GrayMixerGreen",
+                    "GrayMixerAqua",
+                    "GrayMixerBlue",
+                    "GrayMixerPurple",
+                    "GrayMixerMagenta",
+                ]
+                .iter()
+                .any(|k| {
+                    attr(k)
+                        .parse::<f64>()
+                        .is_ok_and(|v| v.is_finite() && v != 0.)
+                })
+        }
+    }
+}
+
 // Additional global settings needed before ordinary WB and blend defaults.
 #[derive(Debug)]
 pub(crate) struct PredictorFields {
     pub global: [i64; 7],
-    pub emulator: Result<[f64; 8], String>,
+    pub emulator: Result<[f64; 16], String>,
 }
 pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, PredictorFields), String> {
     let mut fields = PredictorFields {
         global: [0; 7],
-        emulator: Ok([0.; 8]),
+        emulator: Ok([0.; 16]),
     };
     Ok((packet(input, false, Some(&mut fields))?, fields))
 }
@@ -289,9 +377,9 @@ fn packet(
     extra: Option<&mut PredictorFields>,
 ) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
-    if !xml.contains('<') || !xml.contains('>') {
+    let (Some(start), Some(end)) = (xml.find('<'), xml.rfind('>')) else {
         return Err("parse xmp: invalid XML: no XML tags found".into());
-    }
+    };
     for (ns, label) in [
         (META, META),
         (
@@ -304,12 +392,14 @@ fn packet(
             return Err(format!("parse xmp: missing required namespace: {label}"));
         }
     }
-    let doc = Document::parse(xml).map_err(|e| e.to_string())?;
-    if nested_too_deeply(&doc) {
+    // Go skips a blank line or other text around the document, such as padding.
+    let xml = xml.get(start..=end).unwrap_or(xml);
+    if nested_too_deeply(xml) {
         return Err(format!(
             "parse xmp: elements are nested more than {MAX_DEPTH} levels deep"
         ));
     }
+    let doc = Document::parse(xml).map_err(|e| e.to_string())?;
     let root = doc.root_element();
     if !root.has_tag_name("xmpmeta") {
         return Err("missing xmpmeta".into());
@@ -339,7 +429,7 @@ fn packet(
     let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| match value {
         "" => Ok(0),
-        s => atoi(s).map_err(|e| format!("parse xmp ({key}): invalid value {s:?}: {e}")),
+        s => atoi(s).map_err(|e| format!("parse xmp ({key}): invalid value {}: {e}", quote(s))),
     };
     let int = |key: &str| integer(key, attr(key));
     let float = |key: &str| match attr(key) {
@@ -347,77 +437,16 @@ fn packet(
         s => match s.parse::<f64>() {
             Ok(n) if n.is_finite() => Ok(n),
             Ok(_) => Err(format!(
-                "parse xmp ({key}): invalid value {s:?}: not a finite number"
+                "parse xmp ({key}): invalid value {}: not a finite number",
+                quote(s)
             )),
             Err(_) => Err(format!(
-                "parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax"
+                "parse xmp ({key}): invalid value {0}: strconv.ParseFloat: parsing {0}: invalid syntax",
+                quote(s)
             )),
         },
     };
-    let mut r = UniversalRecipe {
-        source_format: "xmp".into(),
-        name: settings.name.clone(),
-        description: settings.description.clone(),
-        exposure: float("Exposure2012")?,
-        sharpness_radius: float("SharpenRadius")?,
-        contrast: int("Contrast2012")?,
-        highlights: int("Highlights2012")?,
-        shadows: int("Shadows2012")?,
-        whites: int("Whites2012")?,
-        blacks: int("Blacks2012")?,
-        saturation: int("Saturation")?,
-        vibrance: int("Vibrance")?,
-        clarity: int("Clarity2012")?,
-        sharpness: int("Sharpness")?,
-        tint: int("Tint")?,
-        tone_curve_shadows: int("ParametricShadows")?,
-        tone_curve_darks: int("ParametricDarks")?,
-        tone_curve_lights: int("ParametricLights")?,
-        tone_curve_highlights: int("ParametricHighlights")?,
-        tone_curve_shadow_split: int("ParametricShadowSplit")?,
-        tone_curve_midtone_split: int("ParametricMidtoneSplit")?,
-        tone_curve_highlight_split: int("ParametricHighlightSplit")?,
-        grain_amount: int("GrainAmount")?,
-        grain_size: int("GrainSize")?,
-        grain_roughness: int("GrainFrequency")?,
-        split_shadow_hue: int("SplitToningShadowHue")?,
-        split_shadow_saturation: int("SplitToningShadowSaturation")?,
-        split_highlight_hue: int("SplitToningHighlightHue")?,
-        split_highlight_saturation: int("SplitToningHighlightSaturation")?,
-        split_balance: int("SplitToningBalance")?,
-        texture: int("Texture")?,
-        dehaze: int("Dehaze")?,
-        incremental_tint: int("IncrementalTint")?,
-        incremental_temperature: int("IncrementalTemperature")?,
-        sharpness_detail: int("SharpenDetail")?,
-        sharpness_masking: int("SharpenEdgeMasking")?,
-        vignette_amount: int("PostCropVignetteAmount")?,
-        vignette_midpoint: int("PostCropVignetteMidpoint")?,
-        vignette_feather: int("PostCropVignetteFeather")?,
-        vignette_roundness: int("PostCropVignetteRoundness")?,
-        camera_profile_name: attr("CameraProfile").into(),
-        camera_profile: CameraProfile {
-            red_hue: int("RedHue")?,
-            red_saturation: int("RedSaturation")?,
-            green_hue: int("GreenHue")?,
-            green_saturation: int("GreenSaturation")?,
-            blue_hue: int("BlueHue")?,
-            blue_saturation: int("BlueSaturation")?,
-        },
-        point_curve: curve(&settings, "ToneCurvePV2012")?,
-        point_curve_red: curve(&settings, "ToneCurvePV2012Red")?,
-        point_curve_green: curve(&settings, "ToneCurvePV2012Green")?,
-        point_curve_blue: curve(&settings, "ToneCurvePV2012Blue")?,
-        ..Default::default()
-    };
-    int("ShadowTint")?;
-    let temp = int("Temperature")?;
-    if !attr("IncrementalTemperature").is_empty() || !attr("IncrementalTint").is_empty() {
-        r.tint = r.incremental_tint;
-    } else if temp != 0 {
-        r.temperature = Some(temp)
-    }
-    for (name, c) in COLORS.into_iter().zip(r.colors_mut()) {
+    let color = |name: &str| -> Result<_, String> {
         let value = |kind: &str| {
             let key = format!("{kind}Adjustment{name}");
             let source = if attr(&key).is_empty() {
@@ -427,55 +456,99 @@ fn packet(
             };
             integer(&format!("{name}{kind}"), attr(&source))
         };
-        *c = ColorAdjustment {
+        Ok(ColorAdjustment {
             hue: value("Hue")?,
             saturation: value("Saturation")?,
             luminance: value("Luminance")?,
-        };
-    }
-    if [
-        "ColorGradeBlending",
-        "ColorGradeHighlightHue",
-        "ColorGradeHighlightSat",
-        "ColorGradeHighlightLum",
-        "ColorGradeShadowHue",
-        "ColorGradeShadowSat",
-        "ColorGradeShadowLum",
-        "ColorGradeMidtoneHue",
-        "ColorGradeMidtoneSat",
-        "ColorGradeMidtoneLum",
-        "ColorGradeGlobalHue",
-        "ColorGradeGlobalSat",
-        "ColorGradeGlobalLum",
-    ]
-    .into_iter()
-    .any(|key| !attr(key).is_empty())
-    {
-        let zone = |name: &str| -> Result<ColorGradingZone, String> {
-            Ok(ColorGradingZone {
-                hue: int(&format!("ColorGrade{name}Hue"))?,
-                chroma: int(&format!("ColorGrade{name}Sat"))?,
-                brightness: int(&format!("ColorGrade{name}Lum"))?,
-            })
-        };
-        r.color_grading = Some(ColorGrading {
-            highlights: zone("Highlight")?,
-            midtone: zone("Midtone")?,
-            shadows: zone("Shadow")?,
-            blending: int("ColorGradeBlending")?,
-            balance: 0,
-        });
-    }
-    if !attr("CurveRefineSaturation").is_empty() {
-        let value = int("CurveRefineSaturation")?;
-        if !(0..=100).contains(&value) {
-            return Err(format!(
-                "validate xmp (CurveRefineSaturation): value {value} out of range [0, 100]"
-            ));
+        })
+    };
+    let refinement = match attr("CurveRefineSaturation") {
+        "" => None,
+        _ => {
+            let value = int("CurveRefineSaturation")?;
+            if !(0..=100).contains(&value) {
+                return Err(format!(
+                    "validate xmp (CurveRefineSaturation): value {value} out of range [0, 100]"
+                ));
+            }
+            Some(value)
         }
-        r.xmp_point_curve_refine_saturation = Some(value)
+    };
+    // Read in Go's order. The first bad value is the one reported.
+    let mut r = UniversalRecipe {
+        source_format: "xmp".into(),
+        name: settings.name.clone(),
+        description: settings.description.clone(),
+        camera_profile_name: attr("CameraProfile").into(),
+        xmp_point_curve_refine_saturation: refinement,
+        exposure: float("Exposure2012")?,
+        contrast: int("Contrast2012")?,
+        highlights: int("Highlights2012")?,
+        shadows: int("Shadows2012")?,
+        whites: int("Whites2012")?,
+        blacks: int("Blacks2012")?,
+        saturation: int("Saturation")?,
+        vibrance: int("Vibrance")?,
+        monochrome: monochrome(&attr),
+        clarity: int("Clarity2012")?,
+        sharpness: int("Sharpness")?,
+        temperature: Some(int("Temperature")?).filter(|t| *t != 0),
+        tint: int("Tint")?,
+        incremental_temperature: int("IncrementalTemperature")?,
+        incremental_tint: int("IncrementalTint")?,
+        texture: int("Texture")?,
+        dehaze: int("Dehaze")?,
+        sharpness_radius: float("SharpenRadius")?,
+        sharpness_detail: int("SharpenDetail")?,
+        sharpness_masking: int("SharpenEdgeMasking")?,
+        vignette_amount: int("PostCropVignetteAmount")?,
+        vignette_midpoint: int("PostCropVignetteMidpoint")?,
+        vignette_feather: int("PostCropVignetteFeather")?,
+        vignette_roundness: int("PostCropVignetteRoundness")?,
+        grain_amount: int("GrainAmount")?,
+        grain_size: int("GrainSize")?,
+        grain_roughness: int("GrainFrequency")?,
+        red: color("Red")?,
+        orange: color("Orange")?,
+        yellow: color("Yellow")?,
+        green: color("Green")?,
+        aqua: color("Aqua")?,
+        blue: color("Blue")?,
+        purple: color("Purple")?,
+        magenta: color("Magenta")?,
+        split_shadow_hue: int("SplitToningShadowHue")?,
+        split_shadow_saturation: int("SplitToningShadowSaturation")?,
+        split_highlight_hue: int("SplitToningHighlightHue")?,
+        split_highlight_saturation: int("SplitToningHighlightSaturation")?,
+        split_balance: int("SplitToningBalance")?,
+        color_grading: color_grading(&attr, &int)?,
+        tone_curve_shadows: int("ParametricShadows")?,
+        tone_curve_darks: int("ParametricDarks")?,
+        tone_curve_lights: int("ParametricLights")?,
+        tone_curve_highlights: int("ParametricHighlights")?,
+        tone_curve_shadow_split: int("ParametricShadowSplit")?,
+        tone_curve_midtone_split: int("ParametricMidtoneSplit")?,
+        tone_curve_highlight_split: int("ParametricHighlightSplit")?,
+        point_curve: curve(&settings, "ToneCurvePV2012")?,
+        point_curve_red: curve(&settings, "ToneCurvePV2012Red")?,
+        point_curve_green: curve(&settings, "ToneCurvePV2012Green")?,
+        point_curve_blue: curve(&settings, "ToneCurvePV2012Blue")?,
+        camera_profile: CameraProfile {
+            red_hue: int("RedHue")?,
+            red_saturation: int("RedSaturation")?,
+            green_hue: int("GreenHue")?,
+            green_saturation: int("GreenSaturation")?,
+            blue_hue: int("BlueHue")?,
+            blue_saturation: int("BlueSaturation")?,
+        },
+        ..Default::default()
+    };
+    int("ShadowTint")?;
+    if !attr("IncrementalTemperature").is_empty() || !attr("IncrementalTint").is_empty() {
+        r.tint = r.incremental_tint;
+        r.temperature = None;
     }
-    super::validate_settings(&r)?;
+    super::validate_settings(&r, Direction::Import)?;
     let bounded = |key: &str, lo, hi| {
         let n = int(key)?;
         if !(lo..=hi).contains(&n) {
@@ -586,7 +659,8 @@ fn packet(
         extra.global = [kelvin, tint, lens, blend, h, s, l];
         // V5-only settings. Preserve the v3 parser's acceptance of unknown fields.
         extra.emulator = (|| {
-            let mut out = [0.25, 0.5, 0.75, 0., 0., 0., 1., 0.];
+            let mut out = [0.; 16];
+            out[..8].copy_from_slice(&[0.25, 0.5, 0.75, 0., 0., 0., 1., 0.]);
             for (i, k) in [
                 "ParametricShadowSplit",
                 "ParametricMidtoneSplit",
@@ -620,18 +694,15 @@ fn packet(
                         out[5] = (v < 8.) as u8 as f64;
                         out[6] = (v >= 14.) as u8 as f64
                     }
-                    _ if v != 0. => out[4] = 1.,
-                    _ => (),
+                    _ => out[2 + i] = v / 100.,
                 }
             }
-            // Preserve the trained mixer proxy only when the switch is absent.
-            if let Some(raw) = settings.values.get("ConvertToGrayscale") {
-                out[4] = match raw.trim().to_ascii_lowercase().as_str() {
-                    "true" | "1" => 1.,
-                    "false" | "0" => 0.,
-                    _ => return Err("invalid ConvertToGrayscale".into()),
-                };
+            if let Some(raw) = settings.values.get("ConvertToGrayscale")
+                && !["true", "1", "false", "0"].contains(&raw.trim().to_lowercase().as_str())
+            {
+                return Err("invalid ConvertToGrayscale".into());
             }
+            out[4] = r.monochrome as u8 as f64;
             Ok(out)
         })();
     }

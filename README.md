@@ -1,202 +1,79 @@
 # Recipe
 
-[![Go](https://img.shields.io/badge/Go-1.25+-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Cloudflare Pages](https://img.shields.io/badge/Deployed-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://recipe.shuttercoach.app)
-[![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?logo=webassembly&logoColor=white)](https://webassembly.org)
-[![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
+Recipe converts presets between Lightroom (XMP) and Nikon Picture Control (NP3), so you can shoot with your Lightroom look on a Nikon, or edit with your Nikon look in Lightroom.
 
-Convert photo presets between Nikon NP3 and Adobe Lightroom XMP formats.
+**[Use it in your browser at recipe.shuttercoach.app](https://recipe.shuttercoach.app)**. There's nothing to install, and your files stay on your device.
 
-All processing happens locally on your device. Files are never uploaded to any server.
+[![The Recipe website, with a before and after photo and a button to choose a preset](web/docs/screenshots/convert-1440.png)](https://recipe.shuttercoach.app)
 
-**Web app:** [recipe.shuttercoach.app](https://recipe.shuttercoach.app) -- no install needed, runs entirely in your browser via WebAssembly.
+- **Both directions.** Drop in an XMP or an NP3 and Recipe works out which way to go.
+- **Matches the whole look.** Going to Nikon, Recipe fits the Picture Control to the colors of the whole preset. It also gives you a recipe card with the white balance, exposure compensation and Active D-Lighting to set on the camera, because an NP3 can't store them.
+- **Private.** Conversion runs on your computer or phone. Nothing is uploaded.
+- **Free looks.** [Eight looks](https://recipe.shuttercoach.app/looks/) to download, each as an NP3 and an XMP.
 
-## Features
+Version 3 is in beta. Converted looks are close, not identical, so take a test shot before you rely on one.
 
-- **Privacy-first** -- all conversions run client-side (WebAssembly in browser, or local CLI)
-- **Fast** -- NP3 to XMP takes under a millisecond. Lightroom to NP3 color matching takes a few seconds per preset.
-- **Measured** -- Lightroom to NP3 is a close match, not the same picture. On 20 presets and 4 photos kept out of training, NX Studio's colors differed from Camera Raw's by 2.5 on average (CIEDE2000, where a difference below 1 is hard to see). [How it was measured](docs/reverse-model.md#v5-training-and-accuracy)
-- **Web + CLI** -- browser-based converter and command-line tool for scripting/batch workflows
+## Will it work with my camera?
 
-## Quick Start
+Recipe's NP3 files need a Nikon with **Flexible Color**: Z5II, Z5IIC, Z6III, Z8, Z9, Z50II, Z70, Z f or ZR. The Z8, Z9 and Z f need recent firmware. See [camera support](https://recipe.shuttercoach.app/camera-support/) for versions and card slots, and the [guides](https://recipe.shuttercoach.app/guides/) for getting a look onto the camera or into Lightroom.
 
-### Web
+## How close is it?
 
-Visit [recipe.shuttercoach.app](https://recipe.shuttercoach.app), drag and drop your preset files, and download the converted output.
+The scores are CIEDE2000, a measure of color difference. Below 1 is hard to see.
 
-### CLI
+| Direction | Average difference | Tested on |
+| --- | ---: | --- |
+| Lightroom to Nikon | 2.5 | 20 presets and 4 Nikon Z f photos kept out of training, NX Studio against Camera Raw |
+| Nikon to Lightroom, with `--engine v5` | 1.06 | Our 8 free looks on raw files from 5 Nikon cameras, Camera Raw against NX Studio |
 
-Download a pre-built binary from [GitHub Releases](https://github.com/justinthevoid/recipe/releases), or build from source. Version 3 is in beta, so GitHub still marks an older version as "Latest".
+The website and the default command convert Nikon to Lightroom setting by setting, which isn't part of the second row. [How it was measured](docs/reverse-model.md#v5-training-and-accuracy), and [what doesn't carry over](docs/known-conversion-limitations.md).
 
-```bash
-make cli
-./recipe convert portrait.xmp --to np3
-./recipe convert preset.np3 --to xmp
-./recipe batch *.xmp --to np3
-```
+## Command line
 
-### Lightroom to Nikon recipe cards
-
-Converting a Lightroom preset to NP3 fits every Picture Control setting to the
-whole look. It also prints a recipe card with white balance, exposure
-compensation and Active D-Lighting. Set those on the camera too, because an NP3
-can't store them. The match is close, not exact. It was tuned and tested with
-Nikon Zf photos.
-
-Presets the [model](docs/reverse-model.md) can't handle, such as those with a
-setting it can't read, are converted setting by setting and the CLI says so.
-`--engine classic` always converts that way. It has no card and is much
-faster for large batches.
+Download the tool for Windows, macOS or Linux from [Releases](https://github.com/justinthevoid/recipe/releases). While version 3 is in beta, GitHub marks an older version as "Latest", so pick the newest one at the top of the list.
 
 ```sh
-./recipe convert input.xmp --to np3 -o look.np3 --json
-./recipe batch *.xmp --to np3 --engine classic
+recipe convert portrait.xmp --to np3
+recipe convert preset.np3 --to xmp
+recipe batch "*.xmp" --to np3
 ```
 
-### Experimental forward color engine
+Matching a Lightroom preset takes a few seconds. Add `--engine classic` for a quick setting-by-setting conversion without a recipe card. [Setup and all options](docs/command-line.md)
 
-```bash
-./recipe convert preset.np3 --to xmp --engine v5
-```
+## Building from source
 
-Use v5 with a Flexible Color NCP0310 preset. It combines the tone curve,
-Color Blender, saturation and grading in a fixed-strength 32³ sRGB Look.
-The corresponding Lightroom sliders are reset. Converting this XMP back
-to NP3 will lose the Look. Keep the original NP3 for editing.
+You need stable [Rust](https://rustup.rs). The website also needs [Bun](https://bun.sh) and Node.js 24.
 
-The preset selects Camera Flexible Color, As Shot white balance, lens
-profile correction, lateral chromatic aberration correction and noise
-reduction (30 luminance, 25 color). It maps Clarity, sharpening and
-texture separately. With our eight free looks on raw files from five Nikon
-cameras, Camera Raw's colors differed from NX Studio's by 1.06 on average
-(CIEDE2000, 95th percentile 1.97). Use this option alone. Without it, NP3 to XMP converts setting
-by setting, as the website does. Both CLIs support `--engine v5`.
+```sh
+# The command line tool, in crates/target/release
+cargo build --release --locked --manifest-path crates/Cargo.toml -p recipe-cli
 
-#### Export from an editable recipe
-
-These opt-in calls write a Flexible Color NP3 in memory, then convert
-those exact bytes to a v5 Look. Both WASM calls return a
-`Promise<Uint8Array>` containing the finished XMP.
-
-| Input | Go | Rust | WASM |
-| --- | --- | --- | --- |
-| UniversalRecipe | `converter.GenerateV5(r)` | `recipe_core::generate_v5(&r)` | `generateV5(JSON.stringify(recipe))` |
-| Canonical XMP bytes | `converter.GenerateV5FromCanonicalXMP(data)` | `recipe_core::generate_v5_from_canonical_xmp(data)` | `generateV5FromCanonicalXMP(bytes)` |
-| NP3 bytes | `converter.ConvertWithOptions` with `EngineV5` | `convert_with_options` with `engine: "v5"` | `convert(bytes, "np3", "xmp", false, false, "v5")` |
-
-Canonical XMP must include all four `SplitToning` shadow and highlight
-hue and saturation attributes, even when zero. Conflicting legacy aliases
-are rejected. For recipe JSON with three grading wheels, set
-`xmpCanonicalColorGrading: true` and supply `colorGrading` to preserve
-luminance and hue when chroma is zero. Use recipe JSON to supply
-`midRangeSharpening` directly. Canonical XMP has no equivalent field and
-its `Texture` value does not set Nikon Mid-Range Sharpening.
-
-Keep the editable source. The calls return bytes or an error and do
-not report individual field losses. The NP3 step has these limits.
-
-- **Omitted** — Exposure, absolute Temperature and Tint, Texture, grain,
-  vignette, sharpening radius/detail/masking, the Adobe profile name,
-  parametric curve controls and splits, individual RGB curves and curve
-  saturation refinement. Output white balance is As Shot. Output Texture
-  comes from Mid-Range Sharpening. Extra metadata and the NP3 description
-  do not appear in the Look.
-- **Approximated** — Vibrance changes saturation, Dehaze changes contrast
-  and blacks, incremental temperature/tint change grading, and camera
-  calibration primaries change the Color Blender. Independent split toning
-  shares the shadow and highlight wheels.
-- **Quantized** — The writer limits the name to 19 UTF-8 bytes and stores
-  sharpening, Clarity and Mid-Range Sharpening in quarter steps. A custom
-  master curve has at most 20 graph points and replaces Contrast,
-  Highlights, Shadows, Whites, Blacks and the Dehaze approximation.
-  The model projects its 257 stored samples to at most eight points.
-  A full linear diagonal keeps the tone sliders.
-
-### Tone curve options (NP3 ↔ XMP)
-
-**XMP → NP3** writes the Lightroom master point curve and a matching 257-sample bank. A linear (default) curve is not written, so the tone sliders carry over unchanged. Curves with more than 20 points are simplified with a warning. In Nikon curve mode the master curve replaces Contrast, Highlights, Shadows, Whites and Blacks. Recipe warns when it drops those adjustments or the Dehaze approximation. Saturation remains independent. Parametric sliders and separate red, green and blue curves also produce warnings and are omitted.
-
-**NP3 → XMP** offers two optional ways to handle the differences between Nikon and Lightroom rendering.
-
-```bash
-# Flatten an NP3 tone curve into approximate basic parameters
-# (Contrast / Highlights / Shadows / Whites / Blacks) in the output XMP.
-./recipe convert preset.np3 --to xmp --flatten-curves
-
-# Pre-bake a monotonic-cubic spline into the XMP tone curve so Lightroom's
-# linear-segment renderer approximates NX Studio's smooth-spline shape.
-./recipe convert preset.np3 --to xmp --densify-curves
-```
-
-Both flags are off by default, apply only to NP3→XMP, and are mutually exclusive (flatten wins when both are set). The website uses the default options.
-
-NP3→XMP uses Camera Flexible Color and adjusts tone and color automatically. For the previous direct parameter mapping, use `--xmp-raw-stat-transfer` with `convert` or `batch`. With `convert`, add `--preserve-native-curve-points` to keep all 2–16 authored points from a tagged NCP0310 curve. The separate gamma samples and range controls have no XMP mapping.
-
-Preset conversion does not guarantee matching rendered photos.
-
-## Building from Source
-
-The CLI requires Go 1.25.1+. The website uses Bun, Node.js 24 and stable Rust. See [web/README.md](web/README.md) for browser tests.
-
-```bash
-# CLI
-make cli
-
-# Build the website, including Rust WASM
+# The website, on a local address
 rustup target add wasm32-unknown-unknown
 bun install --frozen-lockfile
-bun run build
-
-# Web dev server (hot reload)
 bun run dev
 ```
 
-## How It Works
+The command line tool and the website run the same Rust converter, in `crates/recipe-core`. An earlier Go version in `internal/` stays as a check: every change is run through both, and their output must match byte for byte. [How it fits together](docs/architecture.md)
 
-Recipe uses a hub-and-spoke conversion pattern with a `UniversalRecipe` intermediate representation:
+## Documentation
 
-```
-NP3 --Parse--> UniversalRecipe --Generate--> XMP
-XMP --Parse--> UniversalRecipe --Generate--> NP3
-```
+- [Command line](docs/command-line.md)
+- [What doesn't carry over](docs/known-conversion-limitations.md)
+- [How settings are mapped](docs/parameter-mapping.md)
+- [How Lightroom looks are matched](docs/reverse-model.md)
+- [The NP3 file format](docs/np3-format-specification.md)
+- [Reading what a preset contains](docs/preset-inspection.md)
+- [Changelog](CHANGELOG.md)
 
-The CLI uses Go in `internal/converter`. The browser runs `crates/recipe-core` through Rust WebAssembly bindings. CI compares both implementations against shared golden files.
+## Help and contributing
 
-## Supported Formats
+If a look comes out wrong, [open an issue](https://github.com/justinthevoid/recipe/issues/new/choose) and say which camera and preset you used. To work on the code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| Format | Extension | Used In            | Direction   |
-| ------ | --------- | ------------------ | ----------- |
-| NP3    | .np3      | Nikon Z cameras    | NP3 <-> XMP |
-| XMP    | .xmp      | Adobe Lightroom CC | XMP <-> NP3 |
-
-### Known Limitations
-
-NP3 is a compact binary format with fewer parameters than XMP. Some XMP features cannot be represented in NP3:
-
-- Vibrance, Temperature/Tint, Grain, Vignette, Parametric Tone Curves
-
-See [docs/known-conversion-limitations.md](docs/known-conversion-limitations.md) for the full list.
-
-## Archived VS Code extension
-
-The final extension source is available at [vscode-extension-final](https://github.com/justinthevoid/recipe/tree/vscode-extension-final/extension).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
-
-## Legal
-
-The NP3 format was analyzed through clean-room methods for interoperability purposes, protected under DMCA Section 1201(f).
-
-## Support
-
-If you find Recipe useful, consider supporting development:
-
-[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?logo=github)](https://github.com/sponsors/justinthevoid)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/justinthevoid)
+Recipe is free. If it's useful to you, you can support it on [GitHub Sponsors](https://github.com/sponsors/justinthevoid) or [Ko-fi](https://ko-fi.com/joltik).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Some of the Rust code is adapted from Go and carries its [BSD license](crates/recipe-core/GO-LICENSE).
+
+The NP3 format was analyzed through clean-room methods for interoperability purposes, protected under DMCA Section 1201(f). Recipe isn't affiliated with or endorsed by Nikon or Adobe.

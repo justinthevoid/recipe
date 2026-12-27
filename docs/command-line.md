@@ -1,0 +1,105 @@
+# Command line
+
+The `recipe` command converts, compares and inspects presets on your computer. It never connects to the internet.
+
+## Install
+
+Download the file for your computer from [Releases](https://github.com/justinthevoid/recipe/releases). It's a single program with nothing to install.
+
+| Computer | File |
+| --- | --- |
+| Windows | `recipe-windows-amd64.exe` |
+| Windows on ARM | `recipe-windows-arm64.exe` |
+| Mac with Apple silicon | `recipe-darwin-arm64` |
+| Mac with an Intel chip | `recipe-darwin-amd64` |
+| Linux | `recipe-linux-amd64` |
+| Linux on ARM | `recipe-linux-arm64` |
+
+Rename it to `recipe` (`recipe.exe` on Windows) and put it in a folder on your `PATH`, or run it from the folder it's in as `./recipe`.
+
+The programs aren't signed with an Apple or Microsoft certificate, so your computer may warn you the first time. On a Mac or Linux, make the file executable. On a Mac, also clear the download flag:
+
+```sh
+chmod +x recipe
+xattr -d com.apple.quarantine recipe
+```
+
+To check that a download is the file GitHub built from this repository, use the [GitHub CLI](https://cli.github.com). This works for releases after 3.0.0-beta.1.
+
+```sh
+gh attestation verify recipe-darwin-arm64 --repo justinthevoid/recipe
+```
+
+## Convert
+
+```sh
+recipe convert portrait.xmp --to np3
+recipe convert preset.np3 --to xmp --output edited.xmp
+```
+
+The result goes next to the original unless you use `--output`. Existing files are kept unless you add `--overwrite`.
+
+### Lightroom to Nikon
+
+Recipe fits every Picture Control setting to the whole look, and prints a recipe card with white balance, exposure compensation and Active D-Lighting. Set those on the camera too. An NP3 can't store them, and they are part of the look. It was tuned and tested with Nikon Z f photos.
+
+A preset on Nikon's Camera Flexible Color profile, such as one that Recipe made from an NP3, is converted setting by setting, so it goes back to nearly the same settings. See [what still changes](known-conversion-limitations.md#going-there-and-back).
+
+Presets it can't match this way, such as those with a setting it can't read, are converted setting by setting, and the tool says so.
+
+| `--engine` | What it does |
+| --- | --- |
+| `default` | Matches the whole look, and falls back to setting by setting |
+| `v5` | Matches the whole look, and stops with an error if it can't |
+| `classic` | Converts setting by setting. No recipe card, and much faster for large batches |
+| `v3` | An earlier matching method. Needs `--model models/reverse-v3.bin` |
+
+### Nikon to Lightroom
+
+By default Recipe converts setting by setting, selects the Camera Flexible Color profile and adjusts tone and color to allow for the differences between the two programs. The website does the same.
+
+| Option | What it does |
+| --- | --- |
+| `--flatten-curves` | Turns the tone curve into Contrast, Highlights, Shadows, Whites and Blacks |
+| `--densify-curves` | Adds points to the tone curve, so Lightroom's straight segments follow Nikon's smooth curve. Ignored with `--flatten-curves` |
+| `--xmp-raw-stat-transfer` | Copies the settings across without adjusting tone and color |
+| `--preserve-native-curve-points` | With the option above, keeps all 2 to 16 points of a Flexible Color curve |
+
+### Experimental: a Lightroom look from an NP3
+
+```sh
+recipe convert preset.np3 --to xmp --engine v5
+```
+
+This works with Flexible Color presets (NCP0310). It puts the tone curve, Color Blender, saturation and color grading in a 32×32×32 color table, embedded as a Look with a fixed strength, and resets the matching Lightroom sliders. The preset also turns on lens profile correction, chromatic aberration correction and noise reduction (30 luminance, 25 color), and leaves white balance As Shot. Clarity, sharpening and texture are set separately.
+
+Keep the original NP3 for editing. Converting this XMP back to NP3 loses the Look. The option can't be combined with the others above.
+
+## Convert many files
+
+```sh
+recipe batch "*.xmp" --to np3
+recipe batch "presets/*/*.xmp" --to np3 --output-dir converted
+```
+
+Keep the quotes, so that Recipe expands the pattern and not your shell. Each `*` covers one folder level, so the second line takes the presets in every folder inside `presets`. Files are converted in parallel, and `--parallel` sets how many at a time. One bad file doesn't stop the rest unless you add `--fail-fast`. When two files would get the same output name, the first is converted and the other is reported.
+
+## Inspect and compare
+
+```sh
+recipe inspect preset.np3
+recipe inspect preset.np3 --binary
+recipe diff original.np3 converted.xmp
+```
+
+`inspect` lists the settings as JSON. `--binary` shows an annotated hex dump of an NP3. `diff` lists the settings that differ between two presets of either format, and `--unified` shows the ones that match too.
+
+## In scripts
+
+Add `--json` for JSON on standard output, with the recipe card included. Messages go to standard error. The exit code is 0 when it worked.
+
+```sh
+recipe convert input.xmp --to np3 --output look.np3 --json
+```
+
+`recipe completion` writes completions for bash, zsh, fish and PowerShell. `recipe help convert` lists every option.

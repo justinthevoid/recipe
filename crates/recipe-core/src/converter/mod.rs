@@ -73,17 +73,31 @@ pub fn convert_with_options_report(
                 to.name()
             ));
         }
+        "v3" => {
+            return Err(format!(
+                "validate {}: engine v3 requires ConvertWithCard and a reverse model",
+                to.name()
+            ));
+        }
         other => return Err(format!("validate {}: unknown engine {other:?}", to.name())),
     }
-    if !export
-        && (o.xmp_auto_lateral_ca.is_some()
-            || o.xmp_lens_profile_enable.is_some()
-            || o.xmp_canonical_grading_export)
-    {
-        return Err("optics and canonical export require NP3 to XMP".into());
+    if !export && (o.xmp_auto_lateral_ca.is_some() || o.xmp_lens_profile_enable.is_some()) {
+        return Err(format!(
+            "validate {}: explicit Adobe optical corrections require NP3→XMP output",
+            to.name()
+        ));
     }
     if o.xmp_canonical_grading_import && !(from == Format::Xmp && to == Format::Np3) {
-        return Err("canonical import requires XMP to NP3".into());
+        return Err(format!(
+            "validate {}: canonical Adobe color-grading import requires XMP→NP3",
+            to.name()
+        ));
+    }
+    if o.xmp_canonical_grading_export && !export {
+        return Err(format!(
+            "validate {}: canonical Adobe color-grading export requires NP3→XMP",
+            to.name()
+        ));
     }
     if o.disable_xmp_visual_calibration
         && (o.apply_xmp_visual_calibration || !o.xmp_visual_calibration_mode.is_empty())
@@ -111,7 +125,7 @@ pub fn convert_with_options_report(
         return Ok((bytes, String::new()));
     }
     if o.preserve_native_curve_points {
-        let native = np3::inspect_native_curve(input)?;
+        let native = np3::inspect_native_curve(input).map_err(|e| format!("parse np3: {e}"))?;
         if !native.as_ref().is_some_and(|c| {
             (2..=16).contains(&c.point_count) && usize::from(c.point_count) == r.point_curve.len()
         }) || r.parametric() != [0; 4]
@@ -161,8 +175,10 @@ pub fn convert_with_options_report(
         },
     )
     .map_err(|e| format!("generate xmp: {e}"))?;
-    if o.preserve_native_curve_points && xmp::parse(&result)?.point_curve != r.point_curve {
-        return Err("reference point verification failed".into());
+    if o.preserve_native_curve_points
+        && !xmp::parse(&result).is_ok_and(|actual| actual.point_curve == r.point_curve)
+    {
+        return Err("verify xmp: source-curve reference output did not preserve every authored graphical point".into());
     }
     if o.xmp_canonical_grading_export {
         let mut note="Experimental canonical Adobe color-grading export; rendered Nikon/Adobe parity is not established.".to_string();

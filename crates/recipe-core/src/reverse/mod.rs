@@ -90,7 +90,9 @@ impl Model {
         } else {
             self.chart(&f)
         };
-        let (v, menu) = self.inverse(&x, &y, f.origin(), f.z[1] > 0., pool).await?;
+        let (v, menu) = self
+            .inverse(&x, &y, f.origin(), f.z[1] > 0., f.gray(), pool)
+            .await?;
         let mut out = recipe(&v);
         out.name = name(&f.input.name);
         out.description = f.input.description;
@@ -124,5 +126,20 @@ impl Model {
             },
         };
         Ok((np3::generate(&out)?, card))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn names_fit_the_nineteen_stored_bytes() {
+    for (title, want) in [
+        ("  Late \t sun ", "Late sun"),
+        (" ", "Recipe"),
+        ("Eighteen letters  and more", "Eighteen letters an"),
+        ("Eighteen letters a b", "Eighteen letters a"),
+        // Three bytes for each character, so the seventh does not fit.
+        ("秋風の夕焼けの長い名前", "秋風の夕焼け"),
+    ] {
+        assert_eq!(name(title), want);
     }
 }

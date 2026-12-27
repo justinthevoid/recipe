@@ -216,9 +216,10 @@ name = "test-windows"
 runner = "windows"
 timeout = "30m"
 on = ["push:main", "pull_request:main"]
-paths = ["internal/**", "cmd/**", ".fleet/pipeline.toml"]
+paths = ["crates/**", "internal/**", "cmd/**", "testdata/**", ".fleet/pipeline.toml"]
 # Use the Go version in go.mod, as actions/setup-go did (the PC's own Go is newer).
-env = { GOTOOLCHAIN = "go1.25.1" }
+# The PC's cargo settings use sccache through a WinGet link, which Fleet's process can't follow.
+env = { GOTOOLCHAIN = "go1.25.1", RUSTC_WRAPPER = "" }
 
 [[job.step]]
 name = "Build CLI"
@@ -231,6 +232,11 @@ run = "./recipe.exe --help"
 [[job.step]]
 name = "Run Go tests"
 run = "go test -count=1 ./..."
+
+# The downloads are built from Rust.
+[[job.step]]
+name = "Run Rust tests"
+run = "cargo test --locked --manifest-path crates/Cargo.toml"
 
 # Website build, checks and browser tests (deploy-workers.yml). Its Cloudflare Workers deploy step
 # is dropped: it needed a token this repo never had. Cloudflare Pages' Git integration serves the site.

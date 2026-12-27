@@ -42,6 +42,10 @@ type ColorGrading struct {
 	Balance    int              `json:"balance,omitempty" xml:"balance,omitempty"`       // Balance: -100 to +100 (shifts overall color balance)
 }
 
+// IsGray says whether every color comes out gray. Vibrance can't bring
+// color back at Saturation -100.
+func (r *UniversalRecipe) IsGray() bool { return r.Monochrome || r.Saturation <= -100 }
+
 // CameraProfile represents camera calibration settings.
 type CameraProfile struct {
 	RedHue          int `json:"redHue,omitempty" xml:"redHue,omitempty"`                   // Red hue adjustment
@@ -78,6 +82,8 @@ type UniversalRecipe struct {
 	Dehaze     int `json:"dehaze,omitempty" xml:"dehaze,omitempty"`         // Dehaze: -100 to +100
 	Vibrance   int `json:"vibrance,omitempty" xml:"vibrance,omitempty"`     // Vibrance: -100 to +100
 	Saturation int `json:"saturation,omitempty" xml:"saturation,omitempty"` // Saturation: -100 to +100
+
+	Monochrome bool `json:"monochrome,omitempty" xml:"monochrome,omitempty"` // Black and white in Lightroom
 
 	// Sharpening
 	Sharpness          int     `json:"sharpness,omitempty" xml:"sharpness,omitempty"`                   // Sharpness amount: 0-150

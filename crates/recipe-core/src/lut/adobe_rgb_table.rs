@@ -14,7 +14,9 @@ pub fn compress_and_encode(samples: &[u8]) -> Result<(String, String), String> {
             let v = f32::from_le_bytes(samples[i..i + 4].try_into().map_err(|_| "invalid sample")?)
                 as f64;
             if !(0.0..=1.0).contains(&v) {
-                return Err("invalid SDR sample".into());
+                return Err(format!(
+                    "RGBTable sample ({r},{g},{b}) channel {channel} is not finite SDR [0,1]"
+                ));
             }
             *code = (v * 65535. + 0.5).floor() as u16;
         }
@@ -73,4 +75,89 @@ fn encode(
         return Err("RGBTable contains unsafe XML attribute bytes".into());
     }
     Ok((id, text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(text: &str) -> Vec<u8> {
+        (text.as_bytes().chunks(5))
+            .flat_map(|digits| {
+                let digit = |c| ALPHABET.iter().position(|&a| a == c).unwrap() as u32;
+                (digits.iter().rev())
+                    .fold(0, |n, &c| n * 85 + digit(c))
+                    .to_le_bytes()
+            })
+            .collect()
+    }
+
+    /// Different axes and scales for each channel expose a swapped order.
+    fn cube() -> Vec<u8> {
+        let mut data = Vec::new();
+        for b in 0..32 {
+            for g in 0..32 {
+                for r in 0..32 {
+                    for v in [b as f32, r as f32 * 0.5, g as f32 * 0.25] {
+                        data.extend((v / 31.).to_le_bytes())
+                    }
+                }
+            }
+        }
+        data
+    }
+
+    // Ported from internal/lut/adobe_rgb_table_test.go. The sweep compares the
+    // compressed text with Go. The stream itself is checked here.
+    #[test]
+    fn envelope_is_padded_and_named_after_the_stream() {
+        let (id, text) = compress_and_encode(&cube()).unwrap();
+        assert_eq!(text.len() % 5, 0);
+        let data = words(&text);
+        let mut stream = Vec::new();
+        for v in [1u32, 1, 3, 32] {
+            stream.extend(v.to_le_bytes())
+        }
+        for r in 0..32usize {
+            for g in 0..32usize {
+                for b in 0..32usize {
+                    for (v, at) in [(b as f64, r), (r as f64 * 0.5, g), (g as f64 * 0.25, b)] {
+                        let v = (v as f32 / 31.) as f64;
+                        let q = (v * 65535. + 0.5).floor() as u16;
+                        let identity = ((at * 65535 + 16) / 31) as u16;
+                        stream.extend(q.wrapping_sub(identity).to_le_bytes())
+                    }
+                }
+            }
+        }
+        for v in [0u32, 1, 0] {
+            stream.extend(v.to_le_bytes())
+        }
+        stream.extend(0f64.to_le_bytes());
+        stream.extend(2f64.to_le_bytes());
+        assert_eq!(data[..4], (stream.len() as u32).to_le_bytes());
+        assert_eq!(id, format!("{:X}", Md5::digest(&stream)));
+    }
+
+    #[test]
+    fn refuse_wrong_sizes_and_samples() {
+        let good = cube();
+        for bad in [
+            &good[..0],
+            &good[..good.len() - 1],
+            &[&good[..], &[0]].concat(),
+        ] {
+            assert!(compress_and_encode(bad).is_err())
+        }
+        for v in [-1., 2., f32::INFINITY, f32::NAN] {
+            let mut bad = good.clone();
+            // The second sample of texel (1, 1, 0) in Adobe's order.
+            bad[(33 * 12 + 4)..][..4].copy_from_slice(&v.to_le_bytes());
+            assert_eq!(
+                compress_and_encode(&bad).unwrap_err(),
+                "RGBTable sample (1,1,0) channel 1 is not finite SDR [0,1]"
+            );
+        }
+        assert!(fixed_look(&[[0; 3]; 10]).is_err());
+    }
 }

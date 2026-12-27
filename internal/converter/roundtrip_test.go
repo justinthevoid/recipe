@@ -286,7 +286,11 @@ func compareRecipesNP3Limited(t *testing.T, orig, final *models.UniversalRecipe,
 	}
 
 	// Saturation: Use wider tolerance (±20) due to Vibrance interaction and quantization
-	if diff := orig.Saturation - final.Saturation; diff < -20 || diff > 20 {
+	if orig.IsGray() {
+		if final.Saturation != -100 {
+			t.Errorf("black and white came back with Saturation %d", final.Saturation)
+		}
+	} else if diff := orig.Saturation - final.Saturation; diff < -20 || diff > 20 {
 		t.Errorf("Saturation mismatch: orig=%d, final=%d (diff=%d, tolerance=20)",
 			orig.Saturation, final.Saturation, diff)
 	}

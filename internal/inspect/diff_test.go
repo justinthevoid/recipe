@@ -1,8 +1,11 @@
 package inspect
 
 import (
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/justinthevoid/recipe/internal/formats/np3"
 	"github.com/justinthevoid/recipe/internal/models"
 )
 
@@ -390,6 +393,34 @@ func TestDiff_StringComparison(t *testing.T) {
 
 	if !nameResult.Significant {
 		t.Error("String changes should always be significant")
+	}
+}
+
+// The bytes kept from an NP3 are not a setting. They used to fill the terminal.
+func TestDiff_IgnoresSourceBytes(t *testing.T) {
+	data, err := os.ReadFile("../formats/np3/testdata/curve_tests/CLI_synthetic_look.np3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	preset, err := np3.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(preset.FormatSpecificBinary) == 0 {
+		t.Fatal("the fixture should keep its source bytes")
+	}
+	same := *preset
+	same.FormatSpecificBinary = nil
+	if results, err := Diff(preset, &same, 0.001); err != nil || len(results) != 0 {
+		t.Fatalf("source bytes reported as a difference: %v %v", results, err)
+	}
+	same.Contrast += 10
+	results, err := Diff(preset, &same, 0.001)
+	if err != nil || len(results) != 1 || results[0].Field != "Contrast" {
+		t.Fatalf("want only Contrast, got %v %v", results, err)
+	}
+	if text := FormatDiff(results, true, false); strings.Contains(text, "FormatSpecificBinary") || !strings.Contains(text, "Summary: 1 modified") {
+		t.Fatalf("unexpected text: %s", text)
 	}
 }
 

@@ -127,7 +127,12 @@ func (f *Features) emulatorInput() (emulatorInput, error) {
 	copy(a[62:], f.vignette[:])
 	a[64], a[65], a[66] = meta[3], meta[4], unit(r.GrainAmount)
 	copy(a[67:], f.profile[:])
-	copy(a[71:], meta[5:])
+	copy(a[71:], meta[5:8])
+	if r.Monochrome {
+		// The black-and-white mix lightens and darkens the same eight
+		// colors, in place of the color luminance sliders.
+		copy(a[50:], meta[8:])
+	}
 	for i, c := range f.curves {
 		for j := range 257 {
 			u := float64(j) / 256

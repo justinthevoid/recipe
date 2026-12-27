@@ -1,5 +1,4 @@
 use super::{UniversalRecipe, debug, detect, read, wire};
-use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{fmt::Write, io::IsTerminal, path::Path};
@@ -22,20 +21,9 @@ struct Report<'a> {
     differences: Option<&'a [Change]>,
 }
 
-fn binary(r: &UniversalRecipe) -> Value {
-    if r.format_specific_binary.is_empty() {
-        return Value::Null;
-    }
-    Value::Object(
-        r.format_specific_binary
-            .iter()
-            .map(|(k, v)| (k.clone(), STANDARD.encode(v).into()))
-            .collect(),
-    )
-}
-
-// Compare in declaration order. Go's reflect-based diff sees zero values and
-// retained binary data that are absent from the exported recipe JSON.
+// Compare in declaration order. Go's reflect-based diff sees zero values that
+// are absent from the exported recipe JSON. Both skip format_specific_binary:
+// the retained source bytes are not settings.
 fn changes(a: &UniversalRecipe, b: &UniversalRecipe, tolerance: f64) -> Vec<Change> {
     let mut changes = vec![];
     let mut add = |field, old_value: Value, new_value: Value, pointer: bool| {
@@ -155,9 +143,6 @@ fn changes(a: &UniversalRecipe, b: &UniversalRecipe, tolerance: f64) -> Vec<Chan
     check!(np3_raw_params, "NP3RawParams", list);
     check!(np3_tone_curve_raw, "NP3ToneCurveRaw", list);
     check!(metadata, "Metadata");
-    if a.format_specific_binary != b.format_specific_binary {
-        add("FormatSpecificBinary", binary(a), binary(b), false);
-    }
     changes
 }
 
@@ -180,24 +165,8 @@ fn display(field: &str, v: &Value) -> String {
                 .collect::<Vec<_>>()
                 .join(" ")
         ),
-        Value::Null if field == "FormatSpecificBinary" => "map[]".into(),
         Value::Null => "[]".into(),
-        Value::Object(obj) => match field {
-            "FormatSpecificBinary" => {
-                let pairs = obj
-                    .iter()
-                    .map(|(key, encoded)| {
-                        let bytes = STANDARD.decode(encoded.as_str().unwrap()).unwrap();
-                        let values = bytes
-                            .iter()
-                            .map(u8::to_string)
-                            .collect::<Vec<_>>()
-                            .join(" ");
-                        format!("{key}:[{values}]")
-                    })
-                    .collect::<Vec<_>>();
-                format!("map[{}]", pairs.join(" "))
-            }
+        Value::Object(_) => match field {
             "CameraProfile" => tuple(
                 v,
                 &[
@@ -302,11 +271,11 @@ pub fn run(
         }
     }
     let parse = |file: &str| -> Result<UniversalRecipe, String> {
-        debug(verbose, &format!("reading file={file}"));
+        debug(verbose, "reading file", &[("file", file)]);
         let f = detect(file).map_err(|e| {
             format!("unable to detect format for {file}: {e}\nSupported formats: .np3, .xmp")
         })?;
-        f.parse(&read(file)?).map_err(|e|format!("failed to parse {file}: {e}\nFile may be corrupted. Try re-exporting from source application."))
+        f.parse(&read(file).map_err(|e| format!("failed to read {file}: {e}"))?).map_err(|e|format!("failed to parse {file}: {e}\nFile may be corrupted. Try re-exporting from source application."))
     };
     let rows = changes(&parse(file1)?, &parse(file2)?, tolerance);
     if format == "json" {
@@ -318,12 +287,74 @@ pub fn run(
             fields_compared: rows.len(),
             differences: (!rows.is_empty()).then_some(&rows),
         };
-        println!("{}", wire::json(&report, true)?);
+        out!("{}", wire::json(&report, true)?);
         return Ok(true);
     }
     let color = !no_color
         && std::env::var_os("NO_COLOR").is_none_or(|s| s.is_empty())
         && std::io::stdout().is_terminal();
-    println!("{}", text(&rows, unified, color));
+    out!("{}", text(&rows, unified, color));
     Ok(rows.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn five_percent_is_significant() {
+        for (old, new, want) in [
+            (0, 15, true),
+            (10, 20, true),
+            (100, 106, true),
+            (100, 105, false),
+            (100, 102, false),
+            (-50, -45, true),
+        ] {
+            let [a, b] = [old, new].map(|contrast| UniversalRecipe {
+                contrast,
+                ..Default::default()
+            });
+            let rows = changes(&a, &b, 0.001);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].significant, want, "{old} {new}");
+        }
+    }
+
+    #[test]
+    fn floats_use_the_tolerance() {
+        for (new, tolerance, want) in [
+            (0.5, 0.001, 0),
+            (0.5009, 0.001, 0),
+            (0.502, 0.001, 1),
+            (0.51, 0.02, 0),
+        ] {
+            let [a, b] = [0.5, new].map(|exposure| UniversalRecipe {
+                exposure,
+                ..Default::default()
+            });
+            assert_eq!(changes(&a, &b, tolerance).len(), want, "{new}");
+        }
+    }
+
+    #[test]
+    fn added_removed_and_nested_values() {
+        let plain = UniversalRecipe::default();
+        let mut warm = UniversalRecipe {
+            temperature: Some(5500),
+            name: "Warm".into(),
+            ..Default::default()
+        };
+        warm.red.hue = 10;
+        assert_eq!(
+            text(&changes(&plain, &warm, 0.001), false, false),
+            "MODIFIED:\n  Name:  → Warm                  *significant\n  Red: {0 0 0} → {10 0 0}                  *significant\n\nADDED (only in file 2):\n  Temperature: 5500\n\nSummary: 2 modified (2 significant), 1 added, 0 removed"
+        );
+        let removed = text(&changes(&warm, &plain, 0.001), true, true);
+        assert!(
+            removed.contains("REMOVED (only in file 1):\n\x1b[31m  Temperature: 5500\x1b[0m\n")
+        );
+        assert!(removed.contains("\x1b[33m\x1b[1m  Name: Warm → "));
+        assert!(removed.ends_with("1 removed, 0 unchanged"));
+    }
 }

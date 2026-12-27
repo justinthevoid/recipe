@@ -53,8 +53,15 @@ The networks learned one monochrome flag from the presence of nonzero
 `GrayMixer*` adjustments. Reverse v5 maps an explicit `ConvertToGrayscale`
 switch to that flag, so a neutral mixer can still select monochrome and
 a disabled switch keeps the look in color. When the switch is absent,
-v5 uses the original mixer rule. Individual mixer strengths are not
-model inputs.
+a profile named monochrome or a nonzero mixer selects monochrome. The
+mixer strengths replace the HSL luminance inputs.
+
+The flag alone leaves color in the predicted chart. For a monochrome
+preset, one with Saturation -100, or one with all eight HSL saturations at
+-100, the fit keeps only the predicted lightness and holds NP3 Saturation
+at -100. The camera applies Saturation after color grading, so a tint is
+lost. Against Camera Raw, the lightness of one test preset in NX Studio
+was off by 2.7 L* on average over six photos, in blocks of 16 pixels.
 
 The grading inputs are the shadow, midtone and highlight wheels. The Global
 wheel is added to all three, as a chroma vector and a luminance. Global hue

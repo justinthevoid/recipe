@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a camera, a format or a feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Describe what you're trying to do with your photos, and what gets in the way today.
+    validations:
+      required: true

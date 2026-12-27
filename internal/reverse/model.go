@@ -254,8 +254,8 @@ func (m *parameters) Predict(f *Features) (Prediction, error) {
 		if err != nil {
 			return Prediction{}, err
 		}
-		return m.inverse(m.emulator.x, y, origin(f.transferred), f.input.Kelvin > 0)
+		return m.inverse(m.emulator.x, y, origin(f.transferred), f.input.Kelvin > 0, f.gray())
 	}
 	x, y := m.chart(f)
-	return m.inverse(x, y, origin(f.transferred), f.input.Kelvin > 0)
+	return m.inverse(x, y, origin(f.transferred), f.input.Kelvin > 0, f.gray())
 }
