@@ -1,8 +1,8 @@
-use super::{Common, Format, debug, detect, read, wire, write};
+use super::{Common, Format, debug, detect, log, paths, read, reason, wire, write};
 use recipe_core::reverse;
 use recipe_core::{ConvertOptions, convert_with_options_report};
 use serde::Serialize;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::{
     path::Path,
     sync::{
@@ -45,7 +45,8 @@ fn duration(ms: u128) -> String {
     if ms < 1000 {
         format!("{ms}ms")
     } else {
-        format!("{:.2}s", ms as f64 / 1000.)
+        // Add like Go's Duration.Seconds, so that ties round the same way.
+        format!("{:.2}s", (ms / 1000) as f64 + (ms % 1000) as f64 / 1000.)
     }
 }
 fn size(n: usize) -> String {
@@ -100,7 +101,13 @@ fn engine(
                     file.take(reverse::MAX_BYTES as u64 + 1)
                         .read_to_end(&mut blob)
                 })
-                .map_err(|e| format!("open {path}: {e}"))?;
+                .map_err(|e| {
+                    if Path::new(path).is_dir() {
+                        format!("read {path}: {}", super::READ_FOLDER)
+                    } else {
+                        format!("open {path}: {}", reason(&e))
+                    }
+                })?;
             loaded = reverse::Model::load(&blob)?;
             &loaded
         };
@@ -184,14 +191,14 @@ fn convert(
                 .map_err(|e| format!("invalid source format: {e}"))?
         };
         r.source_format = from.name().into();
-        let base = Path::new(input).with_extension(target.name());
         r.output = match out {
             Output::File(Some(ref path), _) if !path.is_empty() => path.clone(),
-            Output::Dir(Some(dir)) if !dir.is_empty() => Path::new(dir)
-                .join(base.file_name().unwrap_or_default())
-                .to_string_lossy()
-                .into_owned(),
-            _ => base.to_string_lossy().into_owned(),
+            Output::Dir(Some(dir)) if !dir.is_empty() => {
+                let name = Path::new(input).file_name().unwrap_or_default();
+                let name = paths::with_format(&name.to_string_lossy(), target.name());
+                paths::join(dir, &name)
+            }
+            _ => paths::with_format(input, target.name()),
         };
         if !c.overwrite && Path::new(&r.output).exists() {
             return Err(if batch {
@@ -203,15 +210,22 @@ fn convert(
                 )
             });
         }
-        debug(verbose, &format!("reading input file={input}"));
+        debug(
+            verbose,
+            "detected format",
+            &[("format", from.name()), ("file", input)],
+        );
+        debug(verbose, "reading input", &[("file", input)]);
         let data = read(input).map_err(|e| format!("failed to read input file: {e}"))?;
         debug(
             verbose,
-            &format!(
-                "converting formats from={} to={}",
-                from.name(),
-                target.name()
-            ),
+            "parsing file",
+            &[("format", from.name()), ("file", input)],
+        );
+        debug(
+            verbose,
+            "converting formats",
+            &[("from", from.name()), ("to", target.name())],
         );
         let path = match out {
             Output::File(_, model) => model,
@@ -223,9 +237,10 @@ fn convert(
         } else if card.is_some() || batch || note.starts_with(CLASSIC_NOTICE) {
             r.warnings = note.lines().map(String::from).collect()
         } else if !note.is_empty() {
-            eprintln!("{note}")
+            err!("{note}")
         }
-        debug(verbose, &format!("writing output file={}", r.output));
+        debug(verbose, "generating output", &[("format", target.name())]);
+        debug(verbose, "writing output", &[("file", &r.output)]);
         write(&r.output, &bytes)?;
         r.file_size_bytes = bytes.len();
         r.card = card;
@@ -236,6 +251,19 @@ fn convert(
         Err(e) => r.error = e,
     }
     r.duration_ms = start.elapsed().as_millis();
+    if r.success {
+        log(
+            verbose,
+            "INFO",
+            "conversion completed",
+            &[
+                ("file", &r.output),
+                ("duration_ms", &r.duration_ms.to_string()),
+                ("from", &r.source_format),
+                ("to", &r.target_format),
+            ],
+        )
+    }
     r
 }
 pub fn single(
@@ -255,9 +283,9 @@ pub fn single(
         verbose,
     );
     if json {
-        println!("{}", wire::json(&r, true)?)
+        out!("{}", wire::json(&r, true)?)
     } else if r.success {
-        println!(
+        out!(
             "✓ Converted {} → {} ({}, {})",
             r.input,
             r.output,
@@ -266,62 +294,54 @@ pub fn single(
         );
         if let Some(c) = &r.card {
             let (wb, ev) = settings(c);
-            println!(
+            out!(
                 "Recipe card — {}\n  White balance  {wb}\n  Exposure compensation  {ev} EV\n  Active D-Lighting  {}",
-                c.name, c.active_d_lighting
+                c.name,
+                c.active_d_lighting
             );
         }
         if !r.warnings.is_empty() {
-            eprintln!("⚠ {} warning(s):", r.warnings.len());
+            err!("⚠ {} warning(s):", r.warnings.len());
             for warning in &r.warnings {
-                eprintln!("  - {warning}")
+                err!("  - {warning}")
             }
         }
     } else {
-        eprintln!("✗ Error converting {}: {}", r.input, r.error)
+        err!("✗ Error converting {}: {}", r.input, r.error)
     }
     if r.success { Ok(()) } else { Err(r.error) }
+}
+/// Zero and below mean one worker per CPU. Workers are never more than the files,
+/// or than 256, because these are system threads and starting too many can fail.
+fn worker_count(parallel: i64, files: usize) -> usize {
+    let workers = if parallel > 0 {
+        parallel.min(256) as usize
+    } else {
+        std::thread::available_parallelism().map_or(1, usize::from)
+    };
+    workers.min(files)
 }
 pub fn batch(
     c: &Common,
     dir: Option<String>,
-    parallel: i32,
+    parallel: i64,
     fail_fast: bool,
     json: bool,
     verbose: bool,
     engine: &str,
 ) -> Result<(), String> {
     let target = c.to.parse()?;
-    // filepath.Glob treats repeated stars as a single wildcard within a
-    // component. Rust's glob would otherwise recurse into subdirectories.
-    let mut pattern = c.input.clone();
-    while pattern.contains("**") {
-        pattern = pattern.replace("**", "*");
-    }
-    let files: Vec<_> = glob::glob_with(
-        &pattern,
-        glob::MatchOptions {
-            require_literal_separator: true,
-            ..Default::default()
-        },
-    )
-    .map_err(|_| "invalid glob pattern: syntax error in pattern")?
-    .filter_map(Result::ok)
-    .collect();
+    let files = paths::glob(&c.input)
+        .map_err(|()| "invalid glob pattern: syntax error in pattern".to_owned())?;
     if files.is_empty() {
         return Err(format!("no files match pattern: {}", c.input));
     }
     let start = Instant::now();
-    let workers = if parallel > 0 {
-        parallel as usize
-    } else {
-        std::thread::available_parallelism().map_or(1, usize::from)
-    };
     let index = AtomicUsize::new(0);
     let (tx, rx) = std::sync::mpsc::channel();
     let mut results = Vec::with_capacity(files.len());
     std::thread::scope(|scope| {
-        for _ in 0..workers.min(files.len()) {
+        for _ in 0..worker_count(parallel, files.len()) {
             let tx = tx.clone();
             let files = &files;
             let dir = &dir;
@@ -330,7 +350,7 @@ pub fn batch(
                 while let Some(path) = files.get(index.fetch_add(1, Ordering::Relaxed)) {
                     let result = convert(
                         c,
-                        &path.to_string_lossy(),
+                        path,
                         target,
                         Output::Dir(dir.as_deref()),
                         ConvertOptions {
@@ -351,12 +371,17 @@ pub fn batch(
         for r in rx {
             results.push(r);
             if !json {
-                eprint!("\rProcessing {}/{} files...", results.len(), files.len())
+                let _ = write!(
+                    std::io::stderr(),
+                    "\rProcessing {}/{} files...",
+                    results.len(),
+                    files.len()
+                );
             }
         }
     });
     if !json {
-        eprint!("\r\x1b[K")
+        let _ = write!(std::io::stderr(), "\r\x1b[K");
     }
     let total = results.len();
     let success_count = results.iter().filter(|r| r.success).count();
@@ -364,11 +389,11 @@ pub fn batch(
     let duration_ms = start.elapsed().as_millis();
     for r in &results {
         for warning in &r.warnings {
-            eprintln!("{}: {warning}", r.input)
+            err!("{}: {warning}", r.input)
         }
     }
     if json {
-        println!(
+        out!(
             "{}",
             wire::json(
                 &Batch {
@@ -383,26 +408,27 @@ pub fn batch(
             )?
         )
     } else {
-        println!(
+        out!(
             "✓ Converted {total} files: {success_count} success, {error_count} errors ({} total)",
             duration(duration_ms)
         );
         let mut heading = "Recipe cards. Set these on the camera too:\n";
         for r in &results {
             if let Some(c) = &r.card {
-                print!("{heading}");
+                let _ = write!(std::io::stdout(), "{heading}");
                 heading = "";
                 let (wb, ev) = settings(c);
-                println!(
+                out!(
                     "  {}: white balance {wb}, exposure compensation {ev} EV, Active D-Lighting {}",
-                    r.output, c.active_d_lighting
+                    r.output,
+                    c.active_d_lighting
                 )
             }
         }
         if error_count > 0 {
-            eprintln!("\nErrors:");
+            err!("\nErrors:");
             for r in results.iter().filter(|r| !r.success) {
-                eprintln!("  - {}: {}", r.input, r.error)
+                err!("  - {}: {}", r.input, r.error)
             }
         }
     }
@@ -410,5 +436,45 @@ pub fn batch(
         Err(format!("batch completed with {error_count} errors"))
     } else {
         Ok(())
+    }
+}
+
+#[test]
+fn sizes_and_durations() {
+    for (bytes, want) in [
+        (0, "0 B"),
+        (1023, "1023 B"),
+        (1024, "1.0 KB"),
+        (1234, "1.2 KB"),
+        (1048576, "1.0 MB"),
+        (1572864, "1.5 MB"),
+    ] {
+        assert_eq!(size(bytes), want);
+    }
+    for (ms, want) in [
+        (0, "0ms"),
+        (999, "999ms"),
+        (1000, "1.00s"),
+        (1500, "1.50s"),
+        (2345, "2.34s"),
+    ] {
+        assert_eq!(duration(ms), want);
+    }
+}
+
+#[test]
+fn workers_never_outnumber_files() {
+    let cpus = std::thread::available_parallelism().map_or(1, usize::from);
+    for (parallel, files, want) in [
+        (1, 20, 1),
+        (4, 20, 4),
+        (8, 3, 3),
+        (i64::MAX, 3, 3),
+        (i64::MAX, 1000, 256),
+        (0, cpus + 1, cpus),
+        (-5, cpus + 1, cpus),
+        (0, 1, 1),
+    ] {
+        assert_eq!(worker_count(parallel, files), want, "{parallel} {files}");
     }
 }
