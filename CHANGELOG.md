@@ -38,7 +38,13 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 ### Changed
 - The command line tool is now the Rust version, the same converter the website runs. Commands, options and converted files are the same as in the Go version, matching a Lightroom look is faster and the download is smaller. The Go version stays in the repository as a test check.
 - Each download is run on the system it is for before a release is published, and can be checked with `gh attestation verify`. See [docs/command-line.md](docs/command-line.md).
+- `recipe diff` compares settings only. It used to print the raw bytes of the files too.
 - The README and docs are rewritten for version 3.
+
+### Fixed
+- `recipe batch` with `--output-dir` lost files when two folders had a preset with the same name, and reported both as converted. The first is now converted and the other is reported.
+- `recipe batch` no longer runs out of memory with a very large `--parallel`.
+- The Rust converter gives the same result or message as the Go version in several rare cases, such as presets with unusual characters in the name or a `>` in the camera profile (#23).
 
 ## [3.0.0-beta.1] - 2026-12-26
 

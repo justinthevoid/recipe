@@ -77,10 +77,10 @@ Keep the original NP3 for editing. Converting this XMP back to NP3 loses the Loo
 
 ```sh
 recipe batch "*.xmp" --to np3
-recipe batch "presets/**/*.xmp" --to np3 --output-dir converted
+recipe batch "presets/*/*.xmp" --to np3 --output-dir converted
 ```
 
-Keep the quotes, so that Recipe expands the pattern and not your shell. Files are converted in parallel, and `--parallel` sets how many at a time. One bad file doesn't stop the rest unless you add `--fail-fast`.
+Keep the quotes, so that Recipe expands the pattern and not your shell. Each `*` covers one folder level, so the second line takes the presets in every folder inside `presets`. Files are converted in parallel, and `--parallel` sets how many at a time. One bad file doesn't stop the rest unless you add `--fail-fast`. When two files would get the same output name, the first is converted and the other is reported.
 
 ## Inspect and compare
 
