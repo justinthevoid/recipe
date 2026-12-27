@@ -5,7 +5,10 @@ use crate::models::{
 };
 use crate::utils::go_quote;
 use roxmltree::{Document, Node};
-use std::{borrow::Cow, collections::BTreeMap};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, HashSet},
+};
 
 /// RDF containers directly inside an element.
 fn children<'a, 'b>(node: Node<'a, 'b>, name: &str) -> impl Iterator<Item = Node<'a, 'b>> {
@@ -213,7 +216,7 @@ const CANONICAL: [&str; 9] = [
 ];
 
 /// Resources that properties point at or describe.
-fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
+fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> HashSet<String> {
     rdf.flat_map(|rdf| rdf.children())
         .flat_map(|top| top.children())
         .flat_map(|property| property.descendants())
@@ -231,7 +234,7 @@ fn described<'a>(rdf: impl Iterator<Item = Node<'a, 'a>>) -> Vec<String> {
 /// Whether a block holds the value of some property, such as the settings
 /// inside a look, and not the preset's own settings. An empty rdf:about is the
 /// file itself.
-fn is_shared(block: Node<'_, '_>, described: &[String]) -> bool {
+fn is_shared(block: Node<'_, '_>, described: &HashSet<String>) -> bool {
     let names = [("about", ""), ("ID", "#"), ("nodeID", "_:")];
     names.into_iter().any(|(kind, prefix)| {
         let id = block
