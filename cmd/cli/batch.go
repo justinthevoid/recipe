@@ -129,10 +129,7 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 		"target", flags.To)
 
 	// Determine worker pool size
-	numWorkers := runtime.NumCPU()
-	if flags.Parallel > 0 {
-		numWorkers = flags.Parallel
-	}
+	numWorkers := workerCount(flags.Parallel, len(files))
 	logger.Debug("worker pool configured", "workers", numWorkers)
 
 	// Channels for work distribution
@@ -173,6 +170,15 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 		"duration_ms", result.DurationMs)
 
 	return result, nil
+}
+
+// workerCount returns the number of workers for a batch. Zero and below mean
+// one per CPU. More workers than files would only use memory.
+func workerCount(parallel, files int) int {
+	if parallel <= 0 {
+		parallel = runtime.NumCPU()
+	}
+	return min(parallel, files)
 }
 
 // worker processes files from the jobs channel

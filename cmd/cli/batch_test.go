@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -254,6 +255,24 @@ func TestParallelWorkerCount(t *testing.T) {
 
 			t.Logf("%s: processed 20 files in %v", tt.name, elapsed)
 		})
+	}
+}
+
+// A huge --parallel used to start that many goroutines and use up all memory.
+func TestWorkerCount(t *testing.T) {
+	cpus := runtime.NumCPU()
+	for _, tt := range []struct{ parallel, files, want int }{
+		{1, 20, 1},
+		{4, 20, 4},
+		{8, 3, 3},
+		{math.MaxInt, 3, 3},
+		{0, cpus + 1, cpus},
+		{-5, cpus + 1, cpus},
+		{0, 1, 1},
+	} {
+		if got := workerCount(tt.parallel, tt.files); got != tt.want {
+			t.Errorf("workerCount(%d, %d) = %d, want %d", tt.parallel, tt.files, got, tt.want)
+		}
 	}
 }
 
