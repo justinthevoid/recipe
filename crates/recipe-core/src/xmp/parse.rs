@@ -377,9 +377,9 @@ fn packet(
     extra: Option<&mut PredictorFields>,
 ) -> Result<UniversalRecipe, String> {
     let xml = std::str::from_utf8(input).map_err(|e| e.to_string())?;
-    if !xml.contains('<') || !xml.contains('>') {
+    let (Some(start), Some(end)) = (xml.find('<'), xml.rfind('>')) else {
         return Err("parse xmp: invalid XML: no XML tags found".into());
-    }
+    };
     for (ns, label) in [
         (META, META),
         (
@@ -392,6 +392,8 @@ fn packet(
             return Err(format!("parse xmp: missing required namespace: {label}"));
         }
     }
+    // Go skips a blank line or other text around the document, such as padding.
+    let xml = xml.get(start..=end).unwrap_or(xml);
     if nested_too_deeply(xml) {
         return Err(format!(
             "parse xmp: elements are nested more than {MAX_DEPTH} levels deep"
