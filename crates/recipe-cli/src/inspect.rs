@@ -16,7 +16,7 @@ struct Inspection<'a> {
 }
 
 pub fn run(file: &str, output: Option<String>, binary: bool, verbose: bool) -> Result<(), String> {
-    debug(verbose, &format!("reading input file={file}"));
+    debug(verbose, "reading input", &[("file", file)]);
     let data = read(file).map_err(|e| format!("failed to read file: {file}: {e}"))?;
     let format = detect(file).map_err(|_| {
         format!("unable to detect format for '{file}'\nSupported formats: .np3, .xmp")
@@ -51,12 +51,9 @@ pub fn run(file: &str, output: Option<String>, binary: bool, verbose: bool) -> R
     if let Some(path) = output.filter(|s| !s.is_empty()) {
         write(&path, &bytes)?;
         let label = if binary { "Binary dump saved" } else { "Saved" };
-        eprintln!("✓ {label} to {path}")
+        err!("✓ {label} to {path}")
     } else {
-        std::io::stdout()
-            .lock()
-            .write_all(&bytes)
-            .map_err(|e| e.to_string())?
+        super::print(&bytes)?
     }
     Ok(())
 }
