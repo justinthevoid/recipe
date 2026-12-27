@@ -130,21 +130,267 @@ pub(super) fn apply(r: &mut UniversalRecipe, requested: &str, notices: &mut Vec<
             "XMP visual calibration skipped: unknown mode {mode:?}"
         )),
     }
-    if !stage
-        || r.parametric() != [0; 4]
-        || !r.point_curve_red.is_empty()
-        || !r.point_curve_green.is_empty()
-        || !r.point_curve_blue.is_empty()
-    {
+    if !stage {
         return false;
     }
-    if r.point_curve.is_empty() && tone(r) > 0 {
+    let plain = r.parametric() == [0; 4]
+        && r.point_curve_red.is_empty()
+        && r.point_curve_green.is_empty()
+        && r.point_curve_blue.is_empty();
+    if plain && r.point_curve.is_empty() && tone(r) > 0 {
         for c in r.colors_mut() {
             c.hue = scale(c.hue, 0.5)
         }
         if requested == "color-stage-balanced" {
             luma(r, 0.5)
         }
+        return false;
     }
-    tone(r) == 0 && r.point_curve.len() >= 2 && r.point_curve.iter().any(|p| p.input != p.output)
+    let refine = plain
+        && tone(r) == 0
+        && r.point_curve.len() >= 2
+        && r.point_curve.iter().any(|p| p.input != p.output);
+    if !refine {
+        notices.push(
+            "XMP color-stage-soft selector did not match; current auto calibration retained".into(),
+        )
+    }
+    refine
+}
+
+// Ported from internal/converter/converter_test.go and color_stage_test.go.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::*;
+
+    fn hsl(hue: i64, saturation: i64, luminance: i64) -> ColorAdjustment {
+        ColorAdjustment {
+            hue,
+            saturation,
+            luminance,
+        }
+    }
+    fn curve(points: &[(i64, i64)]) -> Vec<ToneCurvePoint> {
+        points
+            .iter()
+            .map(|&(input, output)| ToneCurvePoint { input, output })
+            .collect()
+    }
+    fn run(r: &mut UniversalRecipe, mode: &str) -> (bool, String) {
+        let mut notices = Vec::new();
+        let refine = apply(r, mode, &mut notices);
+        (refine, notices.join("|"))
+    }
+
+    #[test]
+    fn modes_scale_only_their_settings() {
+        // Mode, exposure, contrast, red and blue luminance, blue hue, grading
+        // hue, blending, then one point of the curve.
+        for (mode, exposure, rest, point) in [
+            ("basic-soft", 0., [20, -30, 25, -7, 10, 25], (128, 122)),
+            ("tone-hsl-soft", 0., [20, -24, 20, -7, 10, 25], (128, 122)),
+            ("tone-soft", 0., [20, -30, 25, -7, 10, 25], (128, 122)),
+            ("hsl-luma-soft", 0., [25, -26, 21, -7, 10, 25], (128, 122)),
+            ("hsl-luma-strong", 0., [25, -23, 19, -7, 10, 25], (128, 122)),
+            ("pointcurve-soft", 0., [25, -30, 25, -7, 10, 25], (192, 201)),
+            (
+                "heavy-flexible-color",
+                -0.24,
+                [11, -27, 23, -17, 65, 100],
+                (128, 122),
+            ),
+        ] {
+            let mut r = UniversalRecipe {
+                contrast: 25,
+                highlights: -30,
+                shadows: 40,
+                whites: 10,
+                blacks: -15,
+                red: hsl(5, 12, -30),
+                blue: hsl(-7, -10, 25),
+                yellow: hsl(0, 95, -40),
+                green: hsl(0, 85, 20),
+                aqua: hsl(0, 75, -15),
+                point_curve: curve(&[
+                    (0, 0),
+                    (16, 4),
+                    (32, 12),
+                    (48, 24),
+                    (64, 46),
+                    (80, 65),
+                    (96, 83),
+                    (112, 101),
+                    (128, 122),
+                    (160, 166),
+                    (192, 210),
+                    (224, 242),
+                    (255, 255),
+                ]),
+                color_grading: Some(ColorGrading {
+                    highlights: ColorGradingZone {
+                        hue: 10,
+                        chroma: 8,
+                        brightness: -20,
+                    },
+                    blending: 25,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            };
+            assert_eq!(run(&mut r, mode), (false, String::new()), "{mode}");
+            let cg = r.color_grading.unwrap();
+            assert_eq!(r.exposure, exposure, "{mode}");
+            assert_eq!(
+                [
+                    r.contrast,
+                    r.red.luminance,
+                    r.blue.luminance,
+                    r.blue.hue,
+                    cg.highlights.hue,
+                    cg.blending
+                ],
+                rest,
+                "{mode}"
+            );
+            assert_eq!(
+                (r.red.hue, r.red.saturation, r.blue.saturation),
+                (5, 12, -10)
+            );
+            assert_eq!(cg.midtone, ColorGradingZone::default());
+            let at = r.point_curve.iter().find(|p| p.input == point.0).unwrap();
+            assert_eq!(at.output, point.1, "{mode}");
+        }
+    }
+
+    #[test]
+    fn color_restore_needs_a_flat_saturated_look() {
+        let mut r = UniversalRecipe {
+            orange: hsl(0, 34, 0),
+            yellow: hsl(-68, 35, 2),
+            green: hsl(-94, 25, 0),
+            blue: hsl(0, 9, 0),
+            color_grading: Some(ColorGrading {
+                blending: 50,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(run(&mut r, "hsl-color-restore").1, "");
+        assert_eq!((r.exposure, r.saturation), (-0.18, 12));
+        assert_eq!(
+            [r.orange, r.yellow, r.green].map(|c| c.saturation),
+            [39, 40, 29]
+        );
+
+        let miss = UniversalRecipe {
+            orange: hsl(0, 34, 40),
+            ..Default::default()
+        };
+        let mut r = miss.clone();
+        assert!(
+            run(&mut r, "hsl-color-restore")
+                .1
+                .contains("selector did not match")
+        );
+        assert_eq!(r, miss);
+    }
+
+    #[test]
+    fn color_stage_keeps_unsupported_curves() {
+        let lifted = curve(&[(0, 8), (255, 255)]);
+        let master = UniversalRecipe {
+            point_curve: lifted.clone(),
+            ..Default::default()
+        };
+        assert_eq!(
+            run(&mut master.clone(), "color-stage-soft"),
+            (true, String::new())
+        );
+        let miss = "XMP color-stage-soft selector did not match; current auto calibration retained";
+        for r in [
+            UniversalRecipe {
+                point_curve: curve(&[(0, 0), (255, 255)]),
+                ..Default::default()
+            },
+            UniversalRecipe {
+                point_curve_red: lifted.clone(),
+                ..master.clone()
+            },
+            UniversalRecipe {
+                contrast: 20,
+                ..master.clone()
+            },
+            UniversalRecipe {
+                tone_curve_shadows: 10,
+                ..master.clone()
+            },
+            UniversalRecipe::default(),
+        ] {
+            for mode in ["color-stage-soft", "color-stage-balanced"] {
+                assert_eq!(run(&mut r.clone(), mode), (false, miss.into()));
+            }
+        }
+    }
+
+    // An old parser bug dropped the first native point.
+    #[test]
+    fn auto_sees_every_native_point() {
+        for (points, count) in [
+            (
+                &[
+                    (1, 8),
+                    (40, 30),
+                    (80, 76),
+                    (120, 130),
+                    (180, 187),
+                    (255, 255),
+                ][..],
+                6,
+            ),
+            (
+                &[
+                    (0, 5),
+                    (24, 14),
+                    (48, 25),
+                    (76, 60),
+                    (98, 90),
+                    (123, 130),
+                    (154, 170),
+                    (220, 236),
+                    (255, 255),
+                ],
+                9,
+            ),
+        ] {
+            let r = |points: &[(i64, i64)]| {
+                let mut r = UniversalRecipe {
+                    point_curve: curve(points),
+                    red: hsl(0, 110, 0),
+                    ..Default::default()
+                };
+                if count == 9 {
+                    r.red = hsl(0, 80, 50);
+                    r.color_grading = Some(ColorGrading {
+                        shadows: ColorGradingZone {
+                            hue: 200,
+                            chroma: 10,
+                            brightness: 0,
+                        },
+                        ..Default::default()
+                    });
+                }
+                r
+            };
+            let same = |points: &[(i64, i64)], mode: &str| {
+                let (mut auto, mut named) = (r(points), r(points));
+                run(&mut auto, "auto");
+                run(&mut named, mode);
+                auto == named
+            };
+            assert_eq!(points.len(), count);
+            assert!(same(points, "tone-hsl-soft"), "{count} points");
+            assert!(same(&points[1..], "pointcurve-soft"), "{count} points");
+        }
+    }
 }

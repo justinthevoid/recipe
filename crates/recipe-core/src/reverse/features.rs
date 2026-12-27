@@ -164,11 +164,12 @@ impl Features {
     pub fn parse(data: &[u8]) -> Result<Self, String> {
         let (r, extra) = xmp::predictor(data)?;
         let [k, tint, lens, blending, h, s, l] = extra.global;
+        let curve = |i, p: &[_]| Curve::new(p).map_err(|e| format!("curve {i}: {e}"));
         let curves = [
-            Curve::new(&r.point_curve)?,
-            Curve::new(&r.point_curve_red)?,
-            Curve::new(&r.point_curve_green)?,
-            Curve::new(&r.point_curve_blue)?,
+            curve(0, &r.point_curve)?,
+            curve(1, &r.point_curve_red)?,
+            curve(2, &r.point_curve_green)?,
+            curve(3, &r.point_curve_blue)?,
         ];
         let transferred = np3::slider_transfer(&r)?;
         let prior = Box::new(Look::new(&transferred, None)?);
@@ -526,5 +527,160 @@ mod tests {
             .is_err()
         );
         Features::parse(&packet(r#"crs:ColorGradeShadowHue="360" crs:ColorGradeShadowSat="100" crs:ColorGradeShadowLum="-100" crs:ColorGradeMidtoneLum="100""#)).unwrap();
+    }
+
+    #[test]
+    fn curves_interpolate_without_overshoot() {
+        let c = |points: &[(i64, i64)]| {
+            let points: Vec<_> = (points.iter())
+                .map(|&(input, output)| ToneCurvePoint { input, output })
+                .collect();
+            Curve::new(&points)
+        };
+        let bent = c(&[(20, 10), (100, 90), (180, 50)]).unwrap();
+        // Unequal signed secants. The middle derivative is zero.
+        for (x, y) in [
+            (0., 10.),
+            (60., 67.5),
+            (100., 90.),
+            (140., 82.5),
+            (255., 50.),
+        ] {
+            assert!((255. * bent.at(x / 255.) - y).abs() < 1e-12, "{x}");
+        }
+        assert_eq!(c(&[]).unwrap().at(0.3), 0.3);
+        assert!(c(&[(0, 0)]).is_err());
+        assert!(c(&[(0, 0), (0, 1)]).is_err());
+    }
+
+    #[test]
+    fn unusable_inputs_are_refused() {
+        let curve = |channel: &str, points: &str| {
+            let data = String::from_utf8(packet("")).unwrap();
+            let node = format!(
+                "<rdf:Description><crs:ToneCurvePV2012{channel}><rdf:Seq>{points}</rdf:Seq></crs:ToneCurvePV2012{channel}></rdf:Description>"
+            );
+            data.replace("<rdf:Description />", &node).into_bytes()
+        };
+        let same = "<rdf:li>0, 0</rdf:li><rdf:li>0, 1</rdf:li>";
+        for (data, want) in [
+            (
+                curve("", same),
+                "curve 0: curve inputs must strictly increase",
+            ),
+            (
+                curve("Blue", same),
+                "curve 3: curve inputs must strictly increase",
+            ),
+            (
+                curve("Red", "<rdf:li>0, 0</rdf:li>"),
+                "curve 1: expected 2..256 curve points",
+            ),
+        ] {
+            assert_eq!(Features::parse(&data).err().unwrap(), want);
+        }
+        for attrs in [
+            r#"crs:Exposure2012="NaN""#,
+            r#"crs:ColorGradeGlobalLum="bad""#,
+        ] {
+            assert!(Features::parse(&packet(attrs)).is_err());
+        }
+        // An inherited white balance is not a fixed one.
+        for attrs in [
+            r#"crs:WhiteBalance="As Shot""#,
+            r#"crs:WhiteBalance="Custom" crs:IncrementalTemperature="+5" crs:IncrementalTint="-1""#,
+        ] {
+            assert_eq!(Features::parse(&packet(attrs)).unwrap().z[1..4], [0.; 3]);
+        }
+    }
+
+    #[test]
+    fn preset_columns() {
+        let attrs = r#"crs:Temperature="6150" crs:Tint="-15" crs:Exposure2012="+0.5" crs:CameraProfile="Adobe Standard"
+            crs:Contrast2012="-40" crs:Blacks2012="+50" crs:ParametricLights="+8" crs:Dehaze="10" crs:PostCropVignetteAmount="-5" crs:VignetteAmount="15"
+            crs:Vibrance="40" crs:Saturation="-30" crs:RedHue="12" crs:BlueSaturation="-20" crs:HueAdjustmentGreen="-30"
+            crs:SaturationAdjustmentPurple="50" crs:LuminanceAdjustmentMagenta="-10"
+            crs:SplitToningShadowHue="90" crs:SplitToningShadowSaturation="10" crs:ColorGradeMidtoneLum="10"
+            crs:SplitToningHighlightHue="180" crs:SplitToningHighlightSaturation="35" crs:ColorGradeGlobalHue="270" crs:ColorGradeGlobalSat="50""#;
+        let data = String::from_utf8(packet(attrs)).unwrap();
+        let data = data.replace("/></rdf:RDF>", "><crs:ToneCurvePV2012Red><rdf:Seq><rdf:li>0, 255</rdf:li><rdf:li>255, 0</rdf:li></rdf:Seq></crs:ToneCurvePV2012Red></rdf:Description></rdf:RDF>");
+        let f = Features::parse(data.as_bytes()).unwrap();
+        let mut want = vec![0.; f.z.len()];
+        for (i, v) in [
+            (0, 2.),
+            (1, 2.4),
+            (2, 0.5),
+            (3, -0.5),
+            (4, 1.5),
+            (7, 1.),
+            (9, -0.8),
+            (13, 1.),
+            (16, 0.08),
+            (19, 0.14),
+            (21, -0.05),
+            (22, 0.15),
+            (63, -0.6),
+            (64, 0.8),
+            (65, 0.12),
+            (70, -0.2),
+            (74, -0.144),
+            (85, 0.24),
+            (94, -0.048),
+            (96, 0.2),
+            (100, 0.12),
+            (101, -0.7),
+            (105, -1.),
+        ] {
+            want[i] = v
+        }
+        // An inverted red curve.
+        for i in 0..10 {
+            want[33 + i] = 5. * (1. - 2. * (0.025 + 0.95 * i as f64 / 9.))
+        }
+        for (i, (got, want)) in f.z.iter().zip(want).enumerate() {
+            assert!((got - want).abs() < 1e-12, "column {i}: {got} {want}");
+        }
+        let row = [
+            0.1, 0.2, 0.3, 0.25, 0.25, 0.25, 0.5, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6,
+        ];
+        let g = f.row(row);
+        for (i, want) in [
+            (0, 0.06),
+            (1, 0.015),
+            (12, 0.0225),
+            (18, 0.015),
+            (30, 0.025),
+            (33, 0.05),
+            (38, -0.0192),
+            (97, -0.00075),
+            (100, 0.00225),
+            (108, 0.5),
+            (111, 0.5),
+            (237, 0.),
+        ] {
+            assert!((g[i] - want).abs() < 1e-12, "column {i}: {} {want}", g[i]);
+        }
+        assert_ne!(g[238..], [0.; 3], "missing prior");
+    }
+
+    #[test]
+    fn v5_monochrome_elements() {
+        for (body, want) in [
+            ("<crs:ConvertToGrayscale>true</crs:ConvertToGrayscale>", 1.),
+            // Settings inside a mask belong to the mask.
+            (
+                r#"<crs:Mask><rdf:Description crs:ConvertToGrayscale="True" crs:ColorGradeGlobalSat="12"/></crs:Mask>"#,
+                0.,
+            ),
+        ] {
+            let data = String::from_utf8(packet("")).unwrap();
+            let data = data.replace(
+                "<rdf:Description />",
+                &format!("<rdf:Description>{body}</rdf:Description>"),
+            );
+            assert!(data.contains(body));
+            let f = Features::parse(data.as_bytes()).unwrap();
+            assert_eq!(f.emulator_input().unwrap()[65], want, "{body}");
+        }
     }
 }
