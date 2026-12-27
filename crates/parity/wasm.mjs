@@ -170,6 +170,16 @@ if (!process.argv.includes("--v5-only")) {
     assert.deepEqual(await candidate.convert(...args, full), serial);
     assert.equal(attempts, 2);
     assert.equal(terminated, 1);
+    // A worker script that fails to load reports it after construction.
+    terminated = 0;
+    globalThis.Worker = class {
+      postMessage(data) {
+        if (!data.module) queueMicrotask(() => this.onerror({ message: "" }));
+      }
+      terminate() { terminated++; }
+    };
+    assert.deepEqual(await candidate.convert(...args, full), serial);
+    assert.equal(terminated, 4);
     globalThis.Worker = BrowserWorker;
     assert.deepEqual(await candidate.convert(...args, full), serial);
     assert(BrowserWorker.count > 1);
@@ -334,7 +344,7 @@ for (const levels of [256, 257, 20000]) {
   const result = await compare("nested " + levels, "convert", new TextEncoder().encode(xml), "xmp", "np3");
   assert.equal(result?.length > 0, levels === 256);
 }
-for (const bad of ["", "{", "{bad}", "not json", "[]", "42", '{"contrast":null,"pointCurve":null}', '{"contrast":"bad"}', '{"xmpCanonicalColorGrading":true}']) {
+for (const bad of ["", "{", "{bad}", "not json", "[]", "42", '{"contrast":null,"pointCurve":null}', '{"red":{"hue":null,"saturation":5}}', '{"pointCurve":[null,{"input":null,"output":3}],"colorGrading":{"midtone":{"hue":9,"chroma":null},"blending":null}}', '{"contrast":"bad"}', '{"xmpCanonicalColorGrading":true}']) {
   await compare("invalid", "generate", bad);
   await compare("invalid", "generateLUT", bad, 9);
 }

@@ -286,4 +286,55 @@ mod tests {
             assert!((got - (2. + 0.18 * 3.8 + extra)).abs() < 1e-12, "{got}");
         }
     }
+
+    #[test]
+    fn camera_field_order() {
+        // Each signed EV response is measured at two thirds of a stop.
+        // Code 6 occupies the last row because code 5 is not a choice.
+        let menu = |kelvin, tint, thirds, adl| Menu {
+            kelvin,
+            tint,
+            thirds,
+            adl,
+        };
+        for (menu, set) in [
+            (menu(0, 0, 0, 0), &[][..]),
+            (menu(4200, 0, -1, 1), &[(1, 1.), (8, 0.5), (10, 1.)]),
+            (menu(7000, 0, 2, 6), &[(5, 1.), (9, 1.), (14, 1.)]),
+            (menu(5600, -3, 0, 2), &[(7, 1.), (11, 1.)]),
+            (menu(5600, 3, 0, 4), &[(6, 1.), (13, 1.)]),
+        ] {
+            let mut want = [0.; 15];
+            for &(i, v) in set {
+                want[i] = v
+            }
+            assert_eq!(menu.weights(), want, "{menu:?}");
+        }
+        // White balance is interpolated in reciprocal kelvin.
+        let w = menu(5300, 0, 0, 0).weights();
+        assert!((w[2] + w[3] - 1.).abs() < 1e-14);
+        assert!((w[2] / 5000. + w[3] / 5600. - 1. / 5300.).abs() < 1e-16);
+    }
+
+    #[test]
+    fn camera_response() {
+        let mut model = Model::load(include_bytes!(
+            "../../../../internal/reverse/testdata/mini.bin"
+        ))
+        .unwrap();
+        model.stops = vec![[[0.; 3]; 15]; 2];
+        // One positive third selects half the measured log shift.
+        model.stops[1][9] = [4_f64.ln(), 0.25_f64.ln(), 4_f64.ln()];
+        let x = [[0.1, 0.2, 0.3], [0.4, 0., 0.7]];
+        let menu = Menu {
+            thirds: 1,
+            ..Default::default()
+        };
+        let got = model.adjust(&x, menu, [1, 0].into_iter());
+        for (got, want) in got.into_iter().zip([[0.85, 0., 1.], x[0]]) {
+            for (a, b) in got.into_iter().zip(want) {
+                assert!((a - b).abs() < 1e-14, "{got:?}");
+            }
+        }
+    }
 }

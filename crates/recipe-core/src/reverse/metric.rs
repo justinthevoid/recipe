@@ -111,3 +111,17 @@ fn interpolated_hue_terms() {
         }
     }
 }
+
+#[cfg(test)]
+#[test]
+fn published_color_differences() {
+    // Pairs from Sharma, Wu and Dalal's CIEDE2000 test data.
+    for (a, b, want) in [
+        ([50., 2.6772, -79.7751], [50., 0., -82.7485], 2.0425),
+        ([50., 0., 0.], [50., -1., 2.], 2.3669),
+        ([50., 2.49, -0.001], [50., -2.49, 0.0009], 7.1792),
+    ] {
+        let got = norm(residual(a, b)).sqrt();
+        assert!((got - want).abs() < 5e-5, "{got} {want}");
+    }
+}
