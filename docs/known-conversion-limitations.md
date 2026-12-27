@@ -45,7 +45,12 @@ An NP3 curve has at most 20 points. Longer ones are simplified, with a warning. 
 
 ## Going there and back
 
-NP3 to XMP and back isn't a way to store a preset. Lightroom to Nikon chooses new settings to match the look, and Nikon to Lightroom adjusts tone and color. `--xmp-raw-stat-transfer` followed by `--engine classic` keeps the most settings unchanged.
+NP3 to XMP and back isn't a way to store a preset, so keep the NP3. Recipe recognizes the Camera Flexible Color profile it writes and copies those settings back instead of matching colors. Two things still change:
+
+- **Color Blender brightness** can come back weaker. Nikon to Lightroom often lowers it to 80% to look right there, and the XMP doesn't say so. 39 comes back as 31, and 100 as 80. The tone sliders can be lowered the same way.
+- **Mid-Range Sharpening** comes back as 0, because the XMP has no setting for it.
+
+`--xmp-raw-stat-transfer` followed by `--engine classic` keeps the most settings unchanged.
 
 ## Found something else?
 

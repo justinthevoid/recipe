@@ -218,7 +218,8 @@ timeout = "30m"
 on = ["push:main", "pull_request:main"]
 paths = ["crates/**", "internal/**", "cmd/**", "testdata/**", ".fleet/pipeline.toml"]
 # Use the Go version in go.mod, as actions/setup-go did (the PC's own Go is newer).
-env = { GOTOOLCHAIN = "go1.25.1" }
+# The PC's cargo settings use sccache through a WinGet link, which Fleet's process can't follow.
+env = { GOTOOLCHAIN = "go1.25.1", RUSTC_WRAPPER = "" }
 
 [[job.step]]
 name = "Build CLI"
