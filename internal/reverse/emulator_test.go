@@ -85,6 +85,11 @@ func TestV5Synthetic(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// The reference charts have the color sliders where a black-and-white
+		// preset now puts its mix.
+		for j, v := range f.hsl[2] {
+			a[50+j] = float64(float32(v))
+		}
 		y, err := m.emulate(&a, int(math.Round(float64(f.input.Clarity)/5)))
 		if err != nil {
 			t.Fatal(err)

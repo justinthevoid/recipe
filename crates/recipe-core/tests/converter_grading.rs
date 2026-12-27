@@ -298,7 +298,11 @@ fn xmp_presets_keep_what_np3_can_store() {
         // Tolerances of the Go test.
         let near = |a: i64, b: i64, limit: i64| assert!((a - b).abs() <= limit, "{a} {b}");
         assert_eq!(last.exposure, 0.);
-        near(first.saturation, last.saturation, 20);
+        if first.is_gray() {
+            assert_eq!(last.saturation, -100);
+        } else {
+            near(first.saturation, last.saturation, 20);
+        }
         if first.clarity.abs() <= 70 {
             near(first.clarity, last.clarity, 3)
         }
