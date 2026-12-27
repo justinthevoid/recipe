@@ -50,7 +50,7 @@ export const groups: Group[] = [
 			{ name: "Golden Hour", photo: "pond", scores: [4.45, 3.66, 2.92, 2.71, 2.6, 2.97] },
 			{ name: "Clean Bright", photo: "bee", scores: [4.81, 3.35, 3.6, 1.71, 1.96, 1.59] },
 			{ name: "Teal Street", photo: "dusk", scores: [6.14, 6.86, 6.73, 6.28, 6.21, 4.87] },
-			{ name: "Plain Mono", photo: "tracks", scores: [18.67, 10.23, 8.09, 6.28, 11.83, 6.97] },
+			{ name: "Plain Mono", photo: "tracks", scores: [1.98, 3.46, 2.79, 0.84, 1.3, 1.03] },
 		],
 	},
 	{
