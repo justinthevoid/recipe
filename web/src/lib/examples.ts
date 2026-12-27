@@ -1,5 +1,6 @@
 // Real renders of our own raw files. Scores are mean CIEDE2000 differences on 16-pixel blocks
-// between Camera Raw and NX Studio, in the order of `photos`. Each look's photo was chosen before scoring.
+// between Camera Raw and NX Studio, in the order of `photos`. Each look's photo was chosen before scoring,
+// and the Lightroom edits were finished before any was converted.
 export type Direction = { from: "lr" | "nx"; to: "lr" | "nx"; unedited: boolean };
 type Group = Direction & {
 	id: string;
@@ -39,17 +40,18 @@ export const groups: Group[] = [
 		id: "to-nikon",
 		title: "Lightroom preset to Nikon",
 		about:
-			"Six Lightroom presets in common styles, converted to NP3 the way the website does it by default.",
+			"Six Lightroom edits, each made for the photo it’s shown on, plus a black-and-white preset. All were converted to NP3 the way the website does it by default.",
 		labels: ["Lightroom", "Nikon"],
 		from: "lr",
 		to: "nx",
 		unedited: true,
 		looks: [
-			{ name: "Soft Film", photo: "statehouse", scores: [5.0, 3.35, 3.38, 2.58, 3.28, 2.25] },
-			{ name: "Moody Forest", photo: "river", scores: [5.26, 5.96, 6.15, 5.59, 5.37, 4.65] },
-			{ name: "Golden Hour", photo: "pond", scores: [4.45, 3.66, 2.92, 2.71, 2.6, 2.97] },
-			{ name: "Clean Bright", photo: "bee", scores: [4.81, 3.35, 3.6, 1.71, 1.96, 1.59] },
-			{ name: "Teal Street", photo: "dusk", scores: [6.14, 6.86, 6.73, 6.28, 6.21, 4.87] },
+			{ name: "Copper Leaves", photo: "tracks", scores: [4.95, 3.11, 2.48, 1.83, 2.49, 1.86] },
+			{ name: "Pollen", photo: "bee", scores: [3.43, 3.1, 2.57, 1.39, 2.4, 1.11] },
+			{ name: "Deep Autumn", photo: "pond", scores: [4.24, 6.23, 5.61, 2.6, 4.11, 2.99] },
+			{ name: "Soft Dusk", photo: "dusk", scores: [5.13, 3.55, 3.53, 2.23, 2.31, 2.1] },
+			{ name: "River Rust", photo: "river", scores: [5.03, 4.65, 4.06, 2.48, 2.98, 2.47] },
+			{ name: "Old Brick", photo: "statehouse", scores: [4.34, 5.07, 5.01, 2.37, 2.88, 2.13] },
 			{ name: "Plain Mono", photo: "tracks", scores: [1.98, 3.46, 2.79, 0.84, 1.3, 1.03] },
 		],
 	},

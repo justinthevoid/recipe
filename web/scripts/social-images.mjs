@@ -19,8 +19,8 @@ const names = [
 	"statehouse-harvest",
 	"ceiling-harvest",
 	"bee-silver",
-	"examples/pond-before",
-	"examples/pond-golden-hour-nx",
+	"examples/tracks-before",
+	"examples/tracks-copper-leaves-nx",
 ];
 const p = Object.fromEntries(
 	await Promise.all(names.map(async (name) => [name, await photo(name)])),
@@ -28,7 +28,7 @@ const p = Object.fromEntries(
 const scenes = {
 	default: [p["tracks-before"], p["tracks-harvest"]],
 	"camera-support": [p["coneflowers-bloom"]],
-	examples: [p["examples/pond-before"], p["examples/pond-golden-hour-nx"]],
+	examples: [p["examples/tracks-before"], p["examples/tracks-copper-leaves-nx"]],
 	guides: [p["statehouse-marquee"]],
 	"open-source": [p["bee-silver"]],
 	studio: [p["tracks-harvest"], p["statehouse-harvest"], p["ceiling-harvest"]],

@@ -41,7 +41,7 @@ const sections = await Promise.all(groups.map(async (group) => {
   <div class="intro">
     <h1>How close is the match?</h1>
     <p class="lead">Each photo below is one raw file with the original look on the left and the converted look on the right. Drag the line to compare them.</p>
-    <p>Lightroom presets are rendered in Adobe Camera Raw and Nikon Picture Controls in NX Studio. We decided which look goes on which photo before we saw any results, so these are ordinary matches and not the best ones. The furthest match in each direction is here too.</p>
+    <p>Lightroom presets are rendered in Adobe Camera Raw and Nikon Picture Controls in NX Studio. We finished each Lightroom edit and chose the photo for every look before we saw any results, so these are ordinary matches and not the best ones. The furthest match in each direction is here too.</p>
     <p>The number under each photo is the average color difference (CIEDE2000). Below 1 is hard to see. Around 2 to 3 you can see it side by side.</p>
   </div>
   {sections.map((group) => <section aria-labelledby={group.id}>
@@ -74,7 +74,7 @@ const sections = await Promise.all(groups.map(async (group) => {
     <ul>
       <li>There are no people in these photos, so check skin tones on your own pictures.</li>
       <li>All six photos come from one camera, the Nikon Z f. The converter was trained on that camera’s raw files, including the State House, tracks and dusk road photos. Give the bee, pond and river results more weight.</li>
-      <li>The Lightroom presets were written for this page. In a larger check with 51 other presets that were kept out of training, the average difference was 3.0. <a class="link" href="https://github.com/justinthevoid/recipe/blob/main/docs/reverse-model.md#v5-training-and-accuracy">How we measured it</a></li>
+      <li>The Lightroom presets were made for this page. The table also tries each one on the photos it wasn’t made for. In a larger check with 51 other presets that were kept out of training, the average difference was 3.0. <a class="link" href="https://github.com/justinthevoid/recipe/blob/main/docs/reverse-model.md#v5-training-and-accuracy">How we measured it</a></li>
       <li>Our first renders for this page showed black-and-white presets coming out in color. We fixed that using Plain Mono, so its scores aren’t an independent test. Tints such as sepia are left out of the Nikon look.</li>
       <li>NX Studio stands in for the camera here. We set the exposure, white balance and Active D-Lighting that Recipe lists with each converted look.</li>
       <li>Grain, masks and other Lightroom effects have no Nikon version. <a class="link" href="/open-source/#differences">What changes in conversion?</a></li>
