@@ -27,3 +27,14 @@ fn color_stage_that_does_not_apply_is_reported() {
     }
     assert_eq!(convert(0, "auto"), "");
 }
+
+/// Contrast below -100 takes black past white, and unset sliders leave it there.
+#[test]
+fn preview_of_extreme_contrast() {
+    let recipe = UniversalRecipe {
+        contrast: -223,
+        ..Default::default()
+    };
+    let cube = recipe_core::lut::preview(&recipe, 2).unwrap();
+    assert_eq!(cube[..4], 1.115f32.to_le_bytes());
+}

@@ -57,16 +57,16 @@ fn tone_curve(r: &UniversalRecipe, mut l: f64) -> f64 {
     } else if c < 0. {
         l += (0.5 - l) * (-c)
     }
-    if l > 0.5 {
+    if r.highlights != 0 && l > 0.5 {
         l = (l + r.highlights as f64 / 100. * ((l - 0.5) * 2.) * 0.5).clamp(0., 1.)
     }
-    if l < 0.5 {
+    if r.shadows != 0 && l < 0.5 {
         l = (l + r.shadows as f64 / 100. * ((0.5 - l) * 2.) * 0.5).clamp(0., 1.)
     }
-    if l > 0.7 {
+    if r.whites != 0 && l > 0.7 {
         l = (l + r.whites as f64 / 100. * ((l - 0.7) / 0.3) * 0.8).clamp(0., 1.)
     }
-    if l < 0.3 {
+    if r.blacks != 0 && l < 0.3 {
         l = (l + r.blacks as f64 / 100. * ((0.3 - l) / 0.3) * 0.8).clamp(0., 1.)
     }
     l
