@@ -1,5 +1,6 @@
 //! Strict tagged NCP0310 documents. Graphical points and the sampled bank
 //! are independent and neither may be rewritten by a scalar edit.
+use super::tagged_controls::refused;
 use crate::models::{ToneCurvePoint, UniversalRecipe};
 use std::collections::BTreeMap;
 
@@ -96,11 +97,6 @@ impl<'a> Document<'a> {
 
     pub(super) fn generate(&self, r: &UniversalRecipe) -> Result<Vec<u8>, String> {
         let mut baseline = self.parameters()?;
-        if let Some(samples) = r.format_specific_binary.get(GAMMA_KEY)
-            && samples != &self.records[&GAMMA][64..]
-        {
-            return Err("unsupported native NP3 edit: sampled gamma".into());
-        }
         let mut patches = BTreeMap::new();
         for (tag, old, new, min, max, encoded) in [
             (
@@ -178,12 +174,19 @@ impl<'a> Document<'a> {
         ] {
             if old != new {
                 if !(min..=max).contains(&new) {
-                    return Err("native scalar out of range".into());
+                    let field = match tag {
+                        0x600 => "sharpness".into(),
+                        0x700 => "clarity".into(),
+                        0x1600 => "mid-range sharpening".into(),
+                        _ => format!("scalar tag {tag:#x}"),
+                    };
+                    return Err(format!("generate NP3: native {field} outside {min}..{max}"));
                 }
-                let original = self
-                    .records
-                    .get(&tag)
-                    .ok_or("unsupported native NP3 edit: missing tag")?;
+                let original = self.records.get(&tag).ok_or_else(|| {
+                    refused(&format!(
+                        "scalar tag {tag:#x} has no supported two-byte representation"
+                    ))
+                })?;
                 patches.insert(tag, vec![encoded, original[1]]);
             }
         }
@@ -197,12 +200,34 @@ impl<'a> Document<'a> {
         baseline.clarity = r.clarity;
         baseline.mid_range_sharpening = r.mid_range_sharpening;
         baseline.skip_curve_simplification = r.skip_curve_simplification;
+        if let Some(samples) = r.format_specific_binary.get(GAMMA_KEY)
+            && samples != &self.records[&GAMMA][64..]
+        {
+            return Err(refused("sampled gamma edits are unsupported"));
+        }
+        let edited = UniversalRecipe {
+            name: baseline.name.clone(),
+            description: baseline.description.clone(),
+            format_specific_binary: baseline.format_specific_binary.clone(),
+            ..r.clone()
+        };
+        if baseline != edited {
+            return Err(refused(
+                "curve, color or other unsupported changes cannot be saved safely",
+            ));
+        }
         if r.name != baseline.name {
-            if r.name.len() > 19 || !r.name.bytes().all(|b| (32..=126).contains(&b)) {
-                return Err("invalid native text edit".into());
+            if r.name.len() > 19 {
+                return Err("generate NP3: native text exceeds 19 bytes".into());
+            }
+            if !r.name.bytes().all(|b| (32..=126).contains(&b)) {
+                return Err(
+                    "generate NP3: native text edits currently require printable ASCII without NUL"
+                        .into(),
+                );
             }
             if self.records.get(&NAME).map(|b| b.len()) != Some(20) {
-                return Err("missing native name slot".into());
+                return Err(refused("name field is not a 20-byte slot"));
             }
             let mut buf = r.name.as_bytes().to_vec();
             buf.resize(20, 0);
@@ -213,14 +238,6 @@ impl<'a> Document<'a> {
                 DESCRIPTION,
                 super::generate::comment_payload(&r.description)?,
             );
-        }
-        baseline.name.clone_from(&r.name);
-        baseline.description.clone_from(&r.description);
-        baseline
-            .format_specific_binary
-            .clone_from(&r.format_specific_binary);
-        if baseline != *r {
-            return Err("unsupported native NP3 edit: curve, color or other changes".into());
         }
         let mut order = self.order.clone();
         if patches.contains_key(&DESCRIPTION) && !self.records.contains_key(&DESCRIPTION) {

@@ -290,3 +290,60 @@ impl UniversalRecipe {
         ]
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn grading_limits() {
+        let zone = |hue, chroma, brightness| ColorGradingZone {
+            hue,
+            chroma,
+            brightness,
+        };
+        let check = |z| {
+            let g = ColorGrading {
+                midtone: z,
+                ..Default::default()
+            };
+            g.validate_for_lut()
+        };
+        for z in [zone(0, 0, -100), zone(360, 100, 100)] {
+            assert_eq!(check(z), Ok(()));
+        }
+        for (z, want) in [
+            (zone(-1, 0, 0), "hue must be 0-360, got -1"),
+            (zone(361, 0, 0), "hue must be 0-360, got 361"),
+            (zone(0, -1, 0), "saturation must be 0-100, got -1"),
+            (zone(0, 101, 0), "saturation must be 0-100, got 101"),
+            (zone(0, 0, -101), "brightness must be -100 to 100, got -101"),
+            (zone(0, 0, 101), "brightness must be -100 to 100, got 101"),
+        ] {
+            assert_eq!(check(z), Err(format!("midtone: color grading {want}")));
+        }
+        for (blending, balance, want) in [
+            (100, -100, None),
+            (-1, 0, Some("blending must be 0-100, got -1")),
+            (101, 0, Some("blending must be 0-100, got 101")),
+            (0, -101, Some("balance must be -100 to 100, got -101")),
+            (0, 101, Some("balance must be -100 to 100, got 101")),
+        ] {
+            let g = ColorGrading {
+                blending,
+                balance,
+                ..Default::default()
+            };
+            let want = want.map(|w| format!("color grading {w}"));
+            assert_eq!(g.validate_for_lut().err(), want);
+        }
+        // Split Toning has the same limits.
+        let r = UniversalRecipe {
+            split_shadow_saturation: 101,
+            ..Default::default()
+        };
+        assert_eq!(
+            r.validate_grading_for_lut().unwrap_err(),
+            "shadows: color grading saturation must be 0-100, got 101"
+        );
+    }
+}
