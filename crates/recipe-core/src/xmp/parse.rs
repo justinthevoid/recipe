@@ -3,6 +3,7 @@ use crate::models::{
     COLORS, CameraProfile, ColorAdjustment, ColorGrading, ColorGradingZone, ToneCurvePoint,
     UniversalRecipe,
 };
+use crate::utils::go_quote;
 use roxmltree::{Document, Node};
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -258,7 +259,7 @@ fn atoi(s: &str) -> Result<i64, String> {
             PosOverflow | NegOverflow => "value out of range",
             _ => "invalid syntax",
         };
-        format!("strconv.Atoi: parsing {s:?}: {reason}")
+        format!("strconv.Atoi: parsing {}: {reason}", go_quote(s))
     })
 }
 
@@ -339,7 +340,7 @@ fn packet(
     let attr = |key: &str| settings.get(key);
     let integer = |key: &str, value: &str| match value {
         "" => Ok(0),
-        s => atoi(s).map_err(|e| format!("parse xmp ({key}): invalid value {s:?}: {e}")),
+        s => atoi(s).map_err(|e| format!("parse xmp ({key}): invalid value {}: {e}", go_quote(s))),
     };
     let int = |key: &str| integer(key, attr(key));
     let float = |key: &str| match attr(key) {
@@ -347,10 +348,12 @@ fn packet(
         s => match s.parse::<f64>() {
             Ok(n) if n.is_finite() => Ok(n),
             Ok(_) => Err(format!(
-                "parse xmp ({key}): invalid value {s:?}: not a finite number"
+                "parse xmp ({key}): invalid value {}: not a finite number",
+                go_quote(s)
             )),
             Err(_) => Err(format!(
-                "parse xmp ({key}): invalid value {s:?}: strconv.ParseFloat: parsing {s:?}: invalid syntax"
+                "parse xmp ({key}): invalid value {0}: strconv.ParseFloat: parsing {0}: invalid syntax",
+                go_quote(s)
             )),
         },
     };

@@ -1,5 +1,5 @@
 use super::{CRS, META, RDF, generate::escape};
-use crate::{UniversalRecipe, lut, models::ColorGrading};
+use crate::{UniversalRecipe, lut, models::ColorGrading, utils::go_quote};
 use sha2::{Digest, Sha256};
 
 pub(super) struct Table {
@@ -10,7 +10,7 @@ pub(super) struct Table {
 impl Table {
     fn new(r: &UniversalRecipe, base: &str, temperature: &str) -> Result<Self, String> {
         let (id, encoded) = lut::compress_and_encode(&lut::generate_3d_lut(r))?;
-        let payload = format!("{:?}|{base:?}|{id:?}|{temperature:?}", r.name);
+        let payload = [&r.name, base, &id, temperature].map(go_quote).join("|");
         let uuid = format!("{:X}", Sha256::digest(payload))[..32].to_owned();
         let attributes = format!(
             r#" crs:RGBTable="{id}" crs:Table_{id}="{encoded}" crs:CameraModelRestriction="""#

@@ -2,7 +2,31 @@
 //! Every expected value is what Go gives.
 #![forbid(unsafe_code)]
 
-use recipe_core::{ConvertOptions, Format, UniversalRecipe, convert_with_options_report, np3};
+use recipe_core::{ConvertOptions, Format, UniversalRecipe, convert_with_options_report, np3, xmp};
+
+fn settings(attributes: &str) -> String {
+    format!(
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" {attributes}/></rdf:RDF></x:xmpmeta>"#
+    )
+}
+
+#[test]
+fn values_in_errors_are_quoted_like_go() {
+    for (value, quoted) in [
+        ("\u{200f}5", r"\u200f5"),
+        ("٧\u{301}", "٧\u{301}"),
+        ("❤\u{fe0f}", "❤\u{fe0f}"),
+        ("\u{a0}1", r"\u00a01"),
+        ("\u{e0041}", r"\U000e0041"),
+        ("\u{7f}'", r"\x7f'"),
+    ] {
+        let file = settings(&format!("crs:Contrast2012=\"{value}\""));
+        let expected = format!(
+            r#"parse xmp (Contrast2012): invalid value "{quoted}": strconv.Atoi: parsing "{quoted}": invalid syntax"#
+        );
+        assert_eq!(xmp::parse(file.as_bytes()).unwrap_err(), expected);
+    }
+}
 
 /// The diagnostics say when the color stage changed nothing.
 #[test]
