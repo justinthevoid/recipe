@@ -143,7 +143,6 @@ func shape(text []byte) string {
 var namedSetting = regexp.MustCompile(`(?:parse|validate) xmp \(([\w:]+)\)(?:: invalid value ("(?:[^"\\]|\\.)*"))?`)
 var lineBreakEntity = regexp.MustCompile(`&#x[9AD];|\\[nrt]`)
 var emptyPrefix = regexp.MustCompile(`[\s<]:\w`)
-var lineBreak = regexp.MustCompile(`\\[nrt]`)
 var xmlSyntaxError = regexp.MustCompile(`\(xml unmarshal\)| at \d+:\d+|with DTD detected|root node|invalid utf-8 sequence|incomplete utf-8`)
 
 // badSetting is the setting an error complains about, with its value.
@@ -214,7 +213,9 @@ func compare(operation byte, input []byte, want, got result) string {
 			return ""
 		}
 		// XML makes line breaks and tabs in an attribute spaces. Go does not.
-		if lineBreak.ReplaceAllString(string(want.bytes), " ") == string(got.bytes) {
+		// A number just too large with a stray character after it has two faults.
+		same := strings.NewReplacer("\\n", " ", "\\r", " ", "\\t", " ", "value out of range", "invalid syntax")
+		if same.Replace(string(want.bytes)) == same.Replace(string(got.bytes)) {
 			return ""
 		}
 	}
@@ -285,6 +286,7 @@ func kinds() []kind {
 	}
 	// Every length of every file, cut short or padded with zeros.
 	lengths := func(_ *rand.Rand, number int) []byte {
+		number = number * 7919 % (len(np3s) * 1500) // Spread out, and all of them after that many cases.
 		file, n := np3s[number%len(np3s)], number/len(np3s)
 		return append(slices.Clone(file[:min(n, len(file))]), make([]byte, max(0, n-len(file)))...)
 	}
