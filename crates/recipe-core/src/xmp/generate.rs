@@ -113,8 +113,11 @@ pub(super) fn render(
         .curve_refine_saturation
         .or(r.xmp_point_curve_refine_saturation)
     {
-        if !master || !(0..=100).contains(&v) {
+        if !(0..=100).contains(&v) {
             return Err("invalid curve refinement".into());
+        }
+        if !master {
+            return Err("generate xmp: curve refinement requires a master point curve".into());
         }
         attr("CurveRefineSaturation", &v.to_string())
     }

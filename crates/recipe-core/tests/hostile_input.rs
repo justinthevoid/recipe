@@ -28,6 +28,16 @@ fn values_in_errors_are_quoted_like_go() {
     }
 }
 
+#[test]
+fn curve_refinement_without_a_curve_says_why() {
+    let file = settings(r#"crs:CurveRefineSaturation="7""#);
+    let recipe = xmp::parse(file.as_bytes()).unwrap();
+    assert_eq!(
+        xmp::generate(&recipe).unwrap_err(),
+        "generate xmp: curve refinement requires a master point curve"
+    );
+}
+
 /// The diagnostics say when the color stage changed nothing.
 #[test]
 fn color_stage_that_does_not_apply_is_reported() {
