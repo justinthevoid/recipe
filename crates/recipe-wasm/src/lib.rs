@@ -273,6 +273,26 @@ fn syntax_error(s: &str, e: serde_json::Error) -> String {
     format!("invalid character '{ch}' {why}")
 }
 
+/// Go leaves a null field at its zero value, at any depth.
+fn drop_nulls(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            fields.retain(|_, v| !v.is_null());
+            fields.values_mut().for_each(drop_nulls)
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                if item.is_null() {
+                    *item = json!({})
+                } else {
+                    drop_nulls(item)
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 fn decode(s: &str) -> Result<UniversalRecipe, String> {
     if s.trim() == "null" {
         return Ok(Default::default());
@@ -286,9 +306,14 @@ fn decode(s: &str) -> Result<UniversalRecipe, String> {
     }
     let detail = match serde_json::from_str::<serde_json::Value>(s) {
         Ok(mut value) => {
-            // Null scalar and slice fields decode to the zero value in Go.
             if let Some(obj) = value.as_object_mut() {
                 obj.retain(|_, v| !v.is_null());
+                // The free-form maps keep their nulls.
+                for (key, v) in obj.iter_mut() {
+                    if key != "metadata" && !key.starts_with("np3") {
+                        drop_nulls(v)
+                    }
+                }
                 if let Ok(recipe) = serde_json::from_value(value.clone()) {
                     return Ok(recipe);
                 }
@@ -324,4 +349,43 @@ pub fn generate_lut(s: &str, size: i32) -> Result<Vec<u8>, String> {
 #[wasm_bindgen(js_name=getVersion)]
 pub fn version() -> String {
     "1.0.0-wasm".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use recipe_core::models::ToneCurvePoint;
+
+    #[test]
+    fn nulls_are_zero_values_at_any_depth() {
+        let r = decode(
+            r#"{"contrast":null,"red":{"hue":null,"saturation":5},"blue":null,
+            "colorGrading":{"highlights":null,"midtone":{"hue":9,"chroma":null},"blending":null,"balance":4},
+            "pointCurve":[{"input":null,"output":3},null,{"input":255,"output":255}],
+            "metadata":{"a":{"b":null}}}"#,
+        )
+        .unwrap();
+        let grade = r.color_grading.unwrap();
+        assert_eq!((r.contrast, r.red.hue, r.red.saturation), (0, 0, 5));
+        assert_eq!((grade.midtone.hue, grade.midtone.chroma), (9, 0));
+        assert_eq!((grade.blending, grade.balance), (0, 4));
+        let point = |input, output| ToneCurvePoint { input, output };
+        assert_eq!(r.point_curve, [point(0, 3), point(0, 0), point(255, 255)]);
+        assert_eq!(json!(r.metadata), json!({"a":{"b":null}}));
+    }
+
+    #[test]
+    fn nulls_do_not_hide_wrong_types() {
+        assert_eq!(decode(" null ").unwrap(), UniversalRecipe::default());
+        for bad in [
+            r#"{"red":{"hue":"a","saturation":null}}"#,
+            r#"{"red":{"hue":null},"contrast":"x"}"#,
+            r#"{"red":[null]}"#,
+            r#"{"pointCurve":{"input":null}}"#,
+            r#"{"red":{"hue":null}"#,
+        ] {
+            let e = decode(bad).unwrap_err();
+            assert!(e.starts_with("JSON decode failed: "), "{e}");
+        }
+    }
 }
