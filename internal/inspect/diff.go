@@ -48,8 +48,8 @@ func Diff(recipe1, recipe2 *models.UniversalRecipe, tolerance float64) ([]DiffRe
 	for i := 0; i < v1.NumField(); i++ {
 		field := t.Field(i)
 
-		// Skip unexported fields
-		if !field.IsExported() {
+		// Skip unexported fields, and the retained source bytes, which are not settings.
+		if !field.IsExported() || field.Name == "FormatSpecificBinary" {
 			continue
 		}
 
