@@ -198,6 +198,9 @@ pub(crate) fn cos(x: f64) -> f64 {
 }
 
 fn atan(x: f64) -> f64 {
+    if x == 0. {
+        return x; // Keep the sign of zero.
+    }
     use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
     let series = |x: f64| {
         let z = x * x;

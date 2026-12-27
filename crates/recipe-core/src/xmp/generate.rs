@@ -1,4 +1,4 @@
-use super::{CRS, META, RDF, validate};
+use super::{CRS, Direction, META, RDF, check_range, validate};
 use crate::models::{COLORS, ColorGradingZone, ToneCurvePoint as Point, UniversalRecipe};
 
 pub(super) fn escape(s: &str) -> String {
@@ -45,13 +45,17 @@ pub(super) fn render(
     validate(r)?;
     let master = r.parametric() == [0; 4] && valid(&r.point_curve);
     let mut canonical;
+    let refinement = opts
+        .curve_refine_saturation
+        .or(r.xmp_point_curve_refine_saturation);
+    if let Some(v) = refinement {
+        check_range(Direction::Export, "CurveRefineSaturation", v, 0, 100)?;
+    }
     if opts.canonical_color_grading {
-        super::check_split(r)?;
-        let cg = r.color_grading.ok_or("missing grading")?;
-        super::check_grading(cg, "generate")?;
-        if r.split_balance != 0 && r.split_balance != cg.balance {
-            return Err("conflicting split balance".into());
-        }
+        check_canonical_export(r)?;
+    }
+    if refinement.is_some() && !master {
+        return Err("generate xmp: curve refinement requires a master point curve".into());
     }
     let r = if let Some(cg) = r.color_grading.filter(|_| table.is_none()) {
         canonical = r.clone();
@@ -109,13 +113,7 @@ pub(super) fn render(
     attr("CameraProfile", &escape(profile));
     if look.is_some() {
         attr("CurveRefineSaturation", "0");
-    } else if let Some(v) = opts
-        .curve_refine_saturation
-        .or(r.xmp_point_curve_refine_saturation)
-    {
-        if !master || !(0..=100).contains(&v) {
-            return Err("invalid curve refinement".into());
-        }
+    } else if let Some(v) = refinement {
         attr("CurveRefineSaturation", &v.to_string())
     }
     attr("Exposure2012", &format!("{:.2}", r.exposure));
@@ -251,6 +249,43 @@ pub(super) fn render(
         out.push('\n')
     }
     Ok(out.into_bytes())
+}
+
+/// The three-way grade must fit Adobe's ranges and agree with any Split Toning.
+fn check_canonical_export(r: &UniversalRecipe) -> Result<(), String> {
+    let cg = r
+        .color_grading
+        .ok_or("generate xmp (ColorGrading): explicit canonical grading requires ColorGrading")?;
+    super::check_grading(cg, "generate")?;
+    let fields = [
+        ("HighlightHue", r.split_highlight_hue, cg.highlights.hue),
+        (
+            "HighlightSaturation",
+            r.split_highlight_saturation,
+            cg.highlights.chroma,
+        ),
+        ("ShadowHue", r.split_shadow_hue, cg.shadows.hue),
+        (
+            "ShadowSaturation",
+            r.split_shadow_saturation,
+            cg.shadows.chroma,
+        ),
+    ];
+    // Four zeros mean that Split Toning is not used.
+    if fields.iter().any(|(_, split, _)| *split != 0)
+        && let Some((name, split, grade)) = fields.into_iter().find(|(_, a, b)| a != b)
+    {
+        return Err(format!(
+            "generate xmp (SplitToning{name}): independent SplitToning value {split} conflicts with canonical ColorGrading value {grade}"
+        ));
+    }
+    if r.split_balance != 0 && r.split_balance != cg.balance {
+        return Err(
+            "generate xmp (SplitToningBalance): independent balance conflicts with ColorGrading"
+                .into(),
+        );
+    }
+    Ok(())
 }
 
 fn valid(points: &[Point]) -> bool {
