@@ -966,5 +966,49 @@
     "b447977ff61c8661859f6579df8e50c5b78629f623aeabff8bc36b7a9b4ab28e",
     "dbd45d405a112f9a8a96d910aaa81c2bb26401ef3ed96ad8bedba3c005009d5b",
     "c6c3a3604d77c1b475ea119ffe8d1f14eaf6c9bd0d767971b145ce366aa959d0"
-  ]
+  ],
+  "texts": {
+    "words": [
+      "Portra",
+      "400 ",
+      " ",
+      "\u0026#10;",
+      "\u0026#9;",
+      "\u0026#160;",
+      "\u0026amp;",
+      "\u0026lt;b\u003e",
+      "\u0026quot;",
+      "'",
+      "/",
+      "é",
+      "é",
+      "日本",
+      "😀",
+      "​",
+      "\u0026#x7f;",
+      "A long name that a Picture Control cannot hold"
+    ],
+    "sha256": [
+      "1ca94b54d1d6e15bbb9e85ed5cbf86ef58e5010f38182376d47ccd3d26ec6b4f",
+      "55cb15b97fb8179eb5f01f767b0572eef3695d15f177c06e74b7d5342c46a560",
+      "15897cec1d90ec8f9b21323db477676b99d79786ec9b916dd7e0fdfc3b16c3f0",
+      "5d280b3a24545a4cf89ce0e1cae83c57c0484a1a85507d6c5b0211b244dfe240",
+      "9d4bd629e3dc64d44c319a9f6699dbc42bdbf9e33f58fbb3e5d0f7ef6ada846c",
+      "a30ca132865f07d71ad630293bfe2485d0bd1faaa805ec6ed65660f87203bfae",
+      "3855285b6ad22f1f431234d71bc4f40af8488b5235471f157e7221252fec0ccc",
+      "ca6e0fc8188bab9c0d88ffded33b8919700e0bb38556ef0929052e669b542dac",
+      "8337c5bd98f84d3f2a39561c15aa58deec53b8b489da9df4751d077f8c71e2f7",
+      "6c5a2b90d57ce57fc5430d323d918c6f7c785b2424985115b82a962902c2cc0d",
+      "9d49b4a393632ee61aa7de66bf5048e8379e296ae3063ea91e9bed6df76972db",
+      "2d0e3bec75b93c5394e75c9d8029e11640c294a97dd8f18cf0ca43081b68ee8b",
+      "30269fdd5bb79dae4d4462e0e181472510b6b0d223aa6567c46254b7108f5ede",
+      "83f27c96125fa47751350a2aeb601902ea7ecfc7123fbb577d0b4687bc3299a8",
+      "9ac6df326061349f5b5590f550eb767405ee5c374285d8a635f5d471cf18760f",
+      "6e5c1c5a41d19515c5408270838c73534005d08e560849ce1a909b3cc66c951f",
+      "2fbfd76be868c261cb5f9e22dd35de6566f66af09cf8b12b2060168cbb0c87b0",
+      "9ebcf2ba67c1500564d53d5c2fb4e36f5579d88efce75ce8fdff50be1ffabd8a",
+      "87508dce736c4e811a7c5580d76c52dfe52af5cb823b2b312fd5d70b5553fe29",
+      "e3e26be33f04656214702201f41325747b2f7ccc0f295c5b2ef17eaa8a9d864c"
+    ]
+  }
 }
