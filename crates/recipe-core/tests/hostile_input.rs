@@ -10,6 +10,28 @@ fn settings(attributes: &str) -> String {
     )
 }
 
+/// A blank first line, or the padding of a file cut out of a photo.
+#[test]
+fn text_around_the_document() {
+    let document = settings(r#"crs:Contrast2012="12""#);
+    for (before, after) in [
+        ("\n<?xml version=\"1.0\"?>\n", ""),
+        (
+            "\u{feff}\r\n <?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+            "\n",
+        ),
+        ("", "\0\0\0\0"),
+        ("preset: ", " end"),
+    ] {
+        let file = format!("{before}{document}{after}");
+        let recipe = xmp::parse(file.as_bytes());
+        assert_eq!(recipe.map(|r| r.contrast), Ok(12), "{file:?}");
+    }
+    // Only the document itself is read, but it must be whole.
+    let cut = &document[..document.len() - 1];
+    assert!(xmp::parse(cut.as_bytes()).is_err());
+}
+
 #[test]
 fn values_in_errors_are_quoted_like_go() {
     for (value, quoted) in [
