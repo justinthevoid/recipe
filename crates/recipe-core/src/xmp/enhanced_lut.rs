@@ -1,5 +1,5 @@
 use super::{CRS, META, RDF, generate::escape};
-use crate::{UniversalRecipe, lut, models::ColorGrading, utils::go_quote};
+use crate::{UniversalRecipe, lut, models::ColorGrading};
 use sha2::{Digest, Sha256};
 
 pub(super) struct Table {
@@ -10,7 +10,9 @@ pub(super) struct Table {
 impl Table {
     fn new(r: &UniversalRecipe, base: &str, temperature: &str) -> Result<Self, String> {
         let (id, encoded) = lut::compress_and_encode(&lut::generate_3d_lut(r))?;
-        let payload = [&r.name, base, &id, temperature].map(go_quote).join("|");
+        let payload = [&r.name, base, &id, temperature]
+            .map(super::quote)
+            .join("|");
         let uuid = format!("{:X}", Sha256::digest(payload))[..32].to_owned();
         let attributes = format!(
             r#" crs:RGBTable="{id}" crs:Table_{id}="{encoded}" crs:CameraModelRestriction="""#
@@ -141,7 +143,7 @@ pub fn generate_profile_with_lut(
     } else {
         let n = r.temperature.unwrap_or(5500).saturating_add(offset);
         if !(2000..=50000).contains(&n) {
-            return Err("profile temperature outside 2000..50000".into());
+            return Err("generate xmp-profile (Temperature): explicit offset gives temperature outside [2000,50000]".into());
         }
         n.to_string()
     };

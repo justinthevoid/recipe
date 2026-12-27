@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -257,6 +258,24 @@ func TestParallelWorkerCount(t *testing.T) {
 	}
 }
 
+// A huge --parallel used to start that many goroutines and use up all memory.
+func TestWorkerCount(t *testing.T) {
+	cpus := runtime.NumCPU()
+	for _, tt := range []struct{ parallel, files, want int }{
+		{1, 20, 1},
+		{4, 20, 4},
+		{8, 3, 3},
+		{math.MaxInt, 3, 3},
+		{0, cpus + 1, cpus},
+		{-5, cpus + 1, cpus},
+		{0, 1, 1},
+	} {
+		if got := workerCount(tt.parallel, tt.files); got != tt.want {
+			t.Errorf("workerCount(%d, %d) = %d, want %d", tt.parallel, tt.files, got, tt.want)
+		}
+	}
+}
+
 // TestResultAggregation tests batch result aggregation
 func TestResultAggregation(t *testing.T) {
 	tmpDir := t.TempDir()
@@ -364,5 +383,34 @@ func createInvalidFile(t *testing.T, path string) {
 	content := "invalid content"
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatalf("failed to create invalid file %s: %v", path, err)
+	}
+}
+
+// Two files with one output used to overwrite each other and both report success.
+func TestBatchSameOutput(t *testing.T) {
+	dir := t.TempDir()
+	one, two := filepath.Join(dir, "one", "a.xmp"), filepath.Join(dir, "two", "a.xmp")
+	image := filepath.Join(dir, "one", "a.jpg")
+	for _, file := range []string{one, two} {
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		createValidXMPFile(t, file)
+	}
+	createInvalidFile(t, image)
+	flags := BatchFlags{To: "np3", OutputDir: filepath.Join(dir, "out"), Parallel: 8, Engine: "classic", Overwrite: true, JSON: true}
+	for range 10 {
+		result, err := processBatch([]string{image, one, two}, flags)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range result.Results {
+			if r.Success != (r.Input == one) {
+				t.Errorf("%s: success %v, error %q", r.Input, r.Success, r.Error)
+			}
+			if want := one + " has the same output file"; r.Input == two && r.Error != want {
+				t.Errorf("got %q, want %q", r.Error, want)
+			}
+		}
 	}
 }

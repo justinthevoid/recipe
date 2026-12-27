@@ -19,6 +19,12 @@ struct Sweep {
     white_balance: Grid,
     combinations: Vec<String>,
     v5: Vec<String>,
+    texts: Texts,
+}
+#[derive(Deserialize)]
+struct Texts {
+    words: Vec<String>,
+    sha256: Vec<String>,
 }
 #[derive(Deserialize)]
 struct Setting {
@@ -71,11 +77,14 @@ impl Preset {
         }
     }
     fn convert(&self) -> Result<Vec<u8>, String> {
+        self.convert_to(Format::Np3)
+    }
+    fn convert_to(&self, format: Format) -> Result<Vec<u8>, String> {
         let xmp = format!(
             r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"{}>{}</rdf:Description></rdf:RDF></x:xmpmeta>"#,
             self.attributes, self.elements
         );
-        convert(xmp.as_bytes(), Format::Xmp, Format::Np3)
+        convert(xmp.as_bytes(), Format::Xmp, format)
     }
 }
 
@@ -106,6 +115,11 @@ fn random_preset(random: &mut Sequence) -> Preset {
             p.set(&s.name, &s.text(value), random.next(2) == 0);
         }
     }
+    random_curve(random, &mut p, "ToneCurvePV2012");
+    p
+}
+
+fn random_curve(random: &mut Sequence, p: &mut Preset, name: &str) {
     if random.next(2) == 0 {
         let mut points = String::from("<rdf:Seq>");
         let mut input = 0;
@@ -114,9 +128,23 @@ fn random_preset(random: &mut Sequence) -> Preset {
             write!(points, "<rdf:li>{input}, {output}</rdf:li>").unwrap();
             input += 1 + random.next(120);
         }
-        p.set("ToneCurvePV2012", &(points + "</rdf:Seq>"), true);
+        p.set(name, &(points + "</rdf:Seq>"), true);
     }
-    p
+}
+
+/// An attribute, an element or a list with two languages.
+fn random_text(random: &mut Sequence, p: &mut Preset, name: &str) {
+    let words = &SWEEP.texts.words;
+    let mut value: String = (0..random.next(8))
+        .map(|_| words[random.next(words.len() as i64) as usize].as_str())
+        .collect();
+    let form = random.next(3);
+    if form == 2 {
+        value = format!(
+            r#"<rdf:Alt><rdf:li xml:lang="fr">Autre</rdf:li><rdf:li xml:lang="x-default">{value}</rdf:li></rdf:Alt>"#
+        );
+    }
+    p.set(name, &value, form > 0);
 }
 
 fn check(failed: &mut Vec<String>, what: String, data: &[u8], sha256: &str) {
@@ -174,6 +202,31 @@ fn random_combinations() {
         let all: Vec<u8> = (0..50)
             .flat_map(|_| bytes(random_preset(&mut random).convert()))
             .collect();
+        check(&mut failed, format!("group {i}"), &all, sha256);
+    }
+    assert!(failed.is_empty(), "Go and Rust differ for {failed:?}");
+}
+
+/// Names, descriptions, camera profiles and red, green and blue curves, each
+/// preset written as NP3 and as XMP.
+#[test]
+fn texts_and_color_curves() {
+    let mut failed = vec![];
+    let mut random = Sequence(3);
+    for (i, sha256) in SWEEP.texts.sha256.iter().enumerate() {
+        let mut all = vec![];
+        for _ in 0..50 {
+            let mut p = random_preset(&mut random);
+            for name in ["Name", "Description", "CameraProfile"] {
+                random_text(&mut random, &mut p, name);
+            }
+            for color in ["Red", "Green", "Blue"] {
+                random_curve(&mut random, &mut p, &format!("ToneCurvePV2012{color}"));
+            }
+            for format in [Format::Np3, Format::Xmp] {
+                all.extend(bytes(p.convert_to(format)));
+            }
+        }
         check(&mut failed, format!("group {i}"), &all, sha256);
     }
     assert!(failed.is_empty(), "Go and Rust differ for {failed:?}");

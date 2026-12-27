@@ -1,84 +1,78 @@
 # Contributing to Recipe
 
-Thanks for your interest in contributing to Recipe! This guide will help you get started.
+Thanks for helping. Bug reports with a preset that converts badly are as useful as code.
 
-## Reporting Issues
+## Reporting a problem
 
-- **Bugs**: Open a [GitHub Issue](https://github.com/justinthevoid/recipe/issues) with steps to reproduce, expected vs actual behavior, and your OS/browser version.
-- **Feature requests**: Open a GitHub Issue describing your use case and the desired behavior.
+[Open an issue](https://github.com/justinthevoid/recipe/issues/new/choose) and pick the form that fits. Only attach presets and photos you're allowed to share, because issues are public. For a security problem, see [SECURITY.md](SECURITY.md).
 
-## Development Setup
+## Setup
 
-**Prerequisites:**
-- Go 1.25.1+
-- Bun (for workspace dependency management)
-- Node.js 24 and stable Rust (for the website)
+You need:
 
-```bash
-# Clone the repo
+- stable Rust, with the `wasm32-unknown-unknown` target for the website
+- Go, for the comparison tests. CI uses 1.27.4 for them, because other versions can compress XMP tables differently
+- Bun and Node.js 24, for the website and the comparison scripts
+
+```sh
 git clone https://github.com/justinthevoid/recipe.git
 cd recipe
-
-# Install dependencies
-bun install --frozen-lockfile
 rustup target add wasm32-unknown-unknown
-
-# Run tests (uses committed fixtures, no external data needed)
-go test ./...
-
-# Build the CLI
-make cli
-
-# Start the web dev server
-bun run dev
+bun install --frozen-lockfile
 ```
 
-## Running Tests
+[How Recipe fits together](docs/architecture.md) shows where things are.
 
-All tests use committed fixture files in package-level `testdata/` directories. No external downloads needed.
+## Changing the converter
 
-```bash
-# Run all tests
+The Rust version in `crates` is what people use. The Go version in `internal` checks it, so a change in behavior goes into both:
+
+1. Change Go, and add a small made-up preset if no existing one covers the change.
+2. Run `go run ./cmd/goldengen` and look over what changed in `testdata/golden`. Never edit those files by hand.
+3. Change Rust until its tests pass.
+
+[PORTING.md](crates/recipe-core/PORTING.md) has the details. Don't commit other people's presets or photos.
+
+## Tests
+
+Run what your change touches. CI runs everything.
+
+```sh
+# Rust
+cd crates
+cargo fmt --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked
+cd ..
+
+# Go
+go vet ./...
 go test ./...
 
-# Run tests for a specific package
-go test ./internal/formats/np3/
-go test ./internal/converter/
+# Rust against Go, several minutes each
+node crates/parity/cli.mjs
+node crates/parity/wasm.mjs
 
-# Run with coverage
-make coverage
-```
-
-## Building
-
-```bash
-# CLI binary
-make cli
-
-# CLI for all platforms
-make cli-all
-
-# Website, including Rust WASM
+# Website
 bun run build
-cd web && bun run check && bun run test
+cd web
+bun run check
+bun run test
 bunx playwright install chromium
 bun run e2e
 ```
 
-## Pull Request Process
+## Pull requests
 
-1. Fork the repo and create a feature branch from `main`
-2. Make your changes, following existing code patterns
-3. Ensure all tests pass: `go test ./...`
-4. Ensure the build succeeds: `go build ./...`
-5. Open a PR against `main` with a clear description of the change
+Branch from `main` and open the pull request against it. Say what changes for someone using Recipe, and add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) if they'd notice it. The checks named `fleet/…` run on Justin's own machines. If one fails and you can't see why, ask in the pull request.
 
-## Code Style
+Your contribution is licensed under the [MIT License](LICENSE).
 
-- Follow existing patterns in the codebase
-- Go code follows standard `gofmt` formatting
-- Web code uses Biome for linting/formatting
+## Releases
 
-## License
+For maintainers:
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+1. Set the version in `crates/recipe-cli/src/main.rs` and `cmd/cli/root.go`, and give the changelog section its number and date. Merge that.
+2. Tag the merge commit, for example `git tag v3.0.0-beta.2`, and push the tag.
+
+GitHub Actions checks that the tag, both versions and the changelog agree. It then builds and tests the six downloads and publishes them with the changelog section as the release notes. A tag with a hyphen becomes a pre-release, so "Latest" stays on the last stable version.

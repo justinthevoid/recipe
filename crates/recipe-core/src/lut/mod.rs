@@ -37,7 +37,9 @@ fn cube(r: &UniversalRecipe, size: usize, alpha: bool) -> Vec<u8> {
                     hsl = color_blender(r, hsl)
                 }
                 hsl = grading(r, hsl);
-                hsl[1] = (hsl[1] * (1. + r.saturation as f64 / 100.)).clamp(0., 1.);
+                if r.saturation != 0 {
+                    hsl[1] = (hsl[1] * (1. + r.saturation as f64 / 100.)).clamp(0., 1.)
+                }
                 for channel in hsl_to_rgb(hsl) {
                     bytes.extend((channel as f32).to_le_bytes())
                 }
@@ -208,3 +210,138 @@ mod adobe_rgb_table;
 mod deflate;
 pub use adobe_rgb_table::compress_and_encode;
 pub(crate) use adobe_rgb_table::fixed_look;
+
+// Ported from internal/lut/generator_test.go.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::{ColorAdjustment, ColorGrading, ColorGradingZone};
+
+    fn near(got: Triple, want: Triple, limit: f64) {
+        for (a, b) in got.into_iter().zip(want) {
+            assert!((a - b).abs() <= limit, "{got:?} {want:?}")
+        }
+    }
+    fn hue(hue: i64) -> ColorAdjustment {
+        ColorAdjustment {
+            hue,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn hsl_known_values_and_round_trip() {
+        for (rgb, hsl) in [
+            ([1., 0., 0.], [0., 1., 0.5]),
+            ([0., 1., 0.], [120., 1., 0.5]),
+            ([0., 0., 1.], [240., 1., 0.5]),
+            ([1.; 3], [0., 0., 1.]),
+            ([0.; 3], [0.; 3]),
+            ([0.5; 3], [0., 0., 0.5]),
+            // Reds below 0 degrees wrap to the top of the circle.
+            ([1., 0., 0.1], [354., 1., 0.5]),
+        ] {
+            near(rgb_to_hsl(rgb), hsl, 1e-9);
+        }
+        for i in 0..1000 {
+            let rgb = [i % 10, i / 10 % 10, i / 100].map(|n| n as f64 / 9.);
+            near(hsl_to_rgb(rgb_to_hsl(rgb)), rgb, 1e-12);
+        }
+    }
+
+    #[test]
+    fn tone_sliders_bend_their_own_zone() {
+        let tone = |r: UniversalRecipe, l| tone_curve(&r, l);
+        let contrast = |contrast| UniversalRecipe {
+            contrast,
+            ..Default::default()
+        };
+        assert!((tone(contrast(50), 0.5) - 0.5).abs() < 1e-12);
+        assert!(tone(contrast(50), 0.25) < 0.25 && tone(contrast(50), 0.75) > 0.75);
+        assert_eq!(tone(contrast(-50), 0.25), 0.375);
+        assert_eq!(tone(contrast(-50), 0.75), 0.625);
+        let r = UniversalRecipe {
+            highlights: -100,
+            shadows: 100,
+            ..Default::default()
+        };
+        assert!((tone(r.clone(), 0.9) - 0.5).abs() < 1e-12);
+        assert!((tone(r.clone(), 0.1) - 0.5).abs() < 1e-12);
+        assert_eq!(tone(r, 0.5), 0.5);
+        for l in [0., 0.1, 0.25, 0.5, 0.75, 0.9, 1.] {
+            assert_eq!(tone(contrast(0), l), l);
+        }
+    }
+
+    #[test]
+    fn color_bands_overlap_without_adding_up() {
+        let shift = |r: &UniversalRecipe, h| color_blender(r, [h, 0.8, 0.5])[0] - h;
+        let red = UniversalRecipe {
+            red: hue(30),
+            ..Default::default()
+        };
+        // A slider moves the hue by up to 0.3 degrees per step.
+        assert!((shift(&red, 0.) - 9.).abs() < 1e-9);
+        assert_eq!((shift(&red, 240.), shift(&red, 100.)), (0., 0.));
+        assert!((0.01..9.).contains(&shift(&red, 40.)));
+        let both = UniversalRecipe {
+            red: hue(10),
+            yellow: hue(10),
+            ..Default::default()
+        };
+        assert!(shift(&both, 40.) > 0.5);
+        let three = UniversalRecipe {
+            red: hue(30),
+            orange: hue(30),
+            magenta: hue(30),
+            ..Default::default()
+        };
+        assert!((shift(&three, 5.) - 9.).abs() < 1e-9);
+        let orange = UniversalRecipe {
+            orange: ColorAdjustment {
+                saturation: 50,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert!((color_blender(&orange, [30., 0.4, 0.5])[1] - 0.9).abs() < 1e-9);
+    }
+
+    #[test]
+    fn grading_tints_toward_the_wheel_hue() {
+        let zone = |hue, chroma, brightness| ColorGradingZone {
+            hue,
+            chroma,
+            brightness,
+        };
+        let grade = |cg: ColorGrading, hsl| {
+            let r = UniversalRecipe {
+                color_grading: Some(ColorGrading { blending: 50, ..cg }),
+                ..Default::default()
+            };
+            grading(&r, hsl)
+        };
+        let shadows = |shadows| ColorGrading {
+            shadows,
+            ..Default::default()
+        };
+        let red = [0., 0.5, 0.2];
+        assert!((180. ..260.).contains(&grade(shadows(zone(220, 50, 0)), red)[0]));
+        assert_eq!(
+            grade(shadows(zone(220, 0, 0)), [30., 0.5, 0.2]),
+            [30., 0.5, 0.2]
+        );
+        assert!(grade(shadows(zone(200, 50, 50)), [0., 0.5, 0.1])[2] > 0.1);
+        // Brightness works without a tint too.
+        assert!(grade(shadows(zone(0, 0, 50)), [0., 0.5, 0.1])[2] > 0.1);
+        // Unlike the color bands, a wheel also tints gray.
+        let [h, s, _] = grade(shadows(zone(200, 80, 0)), [0., 0., 0.2]);
+        assert!((h - 200.).abs() < 1. && s > 0.1);
+        let high = ColorGrading {
+            highlights: zone(100, 80, 0),
+            ..Default::default()
+        };
+        assert_eq!(grade(high, [0., 0.5, 0.1]), [0., 0.5, 0.1]);
+        assert!(grade(high, [0., 0.5, 0.9])[0] > 30.);
+    }
+}

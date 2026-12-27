@@ -288,3 +288,36 @@ pub(super) fn append_records(
     }
     Ok(data)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn encoders_limit_extreme_values() {
+        for (n, want) in [
+            (i64::MIN, 0),
+            (-129, 0),
+            (-128, 0),
+            (-1, 127),
+            (0, 128),
+            (127, 255),
+            (128, 255),
+            (i64::MAX, 255),
+        ] {
+            assert_eq!(signed(n), want, "{n}");
+        }
+        for (n, want) in [
+            (-1e300, 0),
+            (-32., 0),
+            (-3., 0x74),
+            (-0.25, 0x7f),
+            (0., 0x80),
+            (2.5, 0x8a),
+            (9., 0xa4),
+            (31.75, 255),
+            (1e300, 255),
+        ] {
+            assert_eq!(scaled(n), want, "{n}");
+        }
+    }
+}

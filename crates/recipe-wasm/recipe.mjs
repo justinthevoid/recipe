@@ -75,13 +75,22 @@ async function reverse(input, from, to, flatten, densify, model, engine) {
       workers ??= startWorkers(width);
       const request = fit.request();
       // The fit already expects exactly width partitions in index order.
-      const parts = workers.length
-        ? await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
+      let parts;
+      if (workers.length) {
+        try {
+          parts = await Promise.all(workers.map(worker => new Promise((resolve, reject) => {
             worker.onmessage = ({data}) => data.error ? reject(data.error) : resolve(data);
             worker.onerror = e => reject(e.message || "Reverse worker failed");
             worker.postMessage(request);
-          })))
-        : Array.from({ length: width }, (_, id) => core.runBatch(request, id, width));
+          })));
+        } catch {
+          // A worker script that cannot load only reports it later. Finish
+          // here instead. A bad batch fails again with the same error.
+          for (const worker of workers) worker.terminate();
+          workers = [];
+        }
+      }
+      parts ??= Array.from({ length: width }, (_, id) => core.runBatch(request, id, width));
       reply = new Float64Array(parts.reduce((n, part) => n + part.length, 0));
       let start = 0;
       for (const part of parts) {

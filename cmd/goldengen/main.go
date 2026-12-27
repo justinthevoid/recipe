@@ -257,7 +257,7 @@ func main() {
 	wideSweep := flag.String("wide-sweep", "", "write a much larger settings sweep to this file and stop")
 	flag.Parse()
 	if *wideSweep != "" {
-		if err := os.WriteFile(*wideSweep, pretty(runSweep(1, 50000, 1000)), 0644); err != nil {
+		if err := os.WriteFile(*wideSweep, pretty(runSweep(1, 50000, 1000, 20000)), 0644); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -298,7 +298,7 @@ func main() {
 	if len(fixtures) == 0 {
 		log.Fatal("no fixtures found, run from repo root")
 	}
-	write("sweep.json", pretty(runSweep(5, 2000, 20)))
+	write("sweep.json", pretty(runSweep(5, 2000, 20, 1000)))
 	write("manifest.json", pretty(map[string]any{
 		"filenames": filenames, "fixtures": fixtures, "descriptions": descriptions(),
 	}))

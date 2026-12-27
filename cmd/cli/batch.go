@@ -129,14 +129,11 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 		"target", flags.To)
 
 	// Determine worker pool size
-	numWorkers := runtime.NumCPU()
-	if flags.Parallel > 0 {
-		numWorkers = flags.Parallel
-	}
+	numWorkers := workerCount(flags.Parallel, len(files))
 	logger.Debug("worker pool configured", "workers", numWorkers)
 
 	// Channels for work distribution
-	jobs := make(chan string, len(files))
+	jobs := make(chan batchJob, len(files))
 	results := make(chan ConversionResult, len(files))
 	stopChan := make(chan struct{})
 
@@ -152,8 +149,8 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 	}
 
 	// Distribute work
-	for _, file := range files {
-		jobs <- file
+	for _, job := range batchJobs(files, flags) {
+		jobs <- job
 	}
 	close(jobs)
 
@@ -175,9 +172,55 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 	return result, nil
 }
 
+// batchJob is one file of a batch. sameOutput is the earlier file that has the
+// same output, if there is one. Only the first is converted.
+type batchJob struct {
+	input, sameOutput string
+}
+
+func batchJobs(files []string, flags BatchFlags) []batchJob {
+	first := make(map[string]string, len(files))
+	jobs := make([]batchJob, len(files))
+	for i, file := range files {
+		jobs[i].input = file
+		// Files without a known format have no output.
+		if _, err := detectFormat(file); flags.From == "" && err != nil {
+			continue
+		}
+		output := batchOutputPath(file, flags)
+		// These systems treat A.np3 and a.np3 as one file.
+		if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+			output = strings.ToLower(output)
+		}
+		if other, ok := first[output]; ok {
+			jobs[i].sameOutput = other
+		} else {
+			first[output] = file
+		}
+	}
+	return jobs
+}
+
+// batchOutputPath puts the output in --output-dir, or next to the input.
+func batchOutputPath(inputPath string, flags BatchFlags) string {
+	if flags.OutputDir == "" {
+		return generateOutputPath(inputPath, flags.To)
+	}
+	return filepath.Join(flags.OutputDir, generateOutputPath(filepath.Base(inputPath), flags.To))
+}
+
+// workerCount returns the number of workers for a batch. Zero and below mean
+// one per CPU. More workers than files would only use memory.
+func workerCount(parallel, files int) int {
+	if parallel <= 0 {
+		parallel = runtime.NumCPU()
+	}
+	return min(parallel, files)
+}
+
 // worker processes files from the jobs channel
 func worker(
-	jobs <-chan string,
+	jobs <-chan batchJob,
 	results chan<- ConversionResult,
 	stopChan <-chan struct{},
 	flags BatchFlags,
@@ -187,7 +230,7 @@ func worker(
 ) {
 	defer wg.Done()
 
-	for inputPath := range jobs {
+	for job := range jobs {
 		// Check for stop signal (fail-fast mode)
 		select {
 		case <-stopChan:
@@ -196,7 +239,7 @@ func worker(
 		}
 
 		// Process single file
-		result := convertSingleFileForBatch(inputPath, flags)
+		result := convertSingleFileForBatch(job, flags)
 		results <- result
 
 		// Update progress
@@ -206,7 +249,7 @@ func worker(
 		logger.Debug("processing file",
 			"index", p,
 			"total", total,
-			"file", inputPath)
+			"file", job.input)
 
 		if !flags.JSON {
 			fmt.Fprintf(os.Stderr, "\rProcessing %d/%d files...", p, total)
@@ -220,8 +263,9 @@ func worker(
 }
 
 // convertSingleFileForBatch converts a single file and returns the result
-func convertSingleFileForBatch(inputPath string, flags BatchFlags) ConversionResult {
+func convertSingleFileForBatch(job batchJob, flags BatchFlags) ConversionResult {
 	start := time.Now()
+	inputPath := job.input
 
 	result := ConversionResult{
 		Input:        inputPath,
@@ -249,16 +293,13 @@ func convertSingleFileForBatch(inputPath string, flags BatchFlags) ConversionRes
 	result.SourceFormat = sourceFormat
 
 	// Generate output path
-	var outputPath string
-	if flags.OutputDir != "" {
-		// Custom output directory
-		filename := filepath.Base(inputPath)
-		outputPath = filepath.Join(flags.OutputDir, generateOutputPath(filename, flags.To))
-	} else {
-		// Same directory as input
-		outputPath = generateOutputPath(inputPath, flags.To)
-	}
+	outputPath := batchOutputPath(inputPath, flags)
 	result.Output = outputPath
+	if job.sameOutput != "" {
+		result.Error = job.sameOutput + " has the same output file"
+		result.DurationMs = time.Since(start).Milliseconds()
+		return result
+	}
 
 	// Check overwrite protection
 	if err := checkOutputExists(outputPath, flags.Overwrite); err != nil {

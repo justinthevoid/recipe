@@ -44,7 +44,7 @@ pub fn with_preset_identity(source: &[u8], id: PresetIdentity<'_>) -> Result<Vec
         return Err("ambiguous or existing identity".into());
     }
     let range = desc.range();
-    let opening = range.start + text[range.clone()].find('>').ok_or("invalid opening")?;
+    let opening = range.start + super::tag_end(&text[range.clone()]).ok_or("invalid opening")?;
     if !text[range.start..opening].contains(&format!("xmlns:crs=\"{CRS}\""))
         || desc.lookup_namespace_uri(Some("crs")) != Some(CRS)
         || !text[range.clone()].ends_with("</rdf:Description>")

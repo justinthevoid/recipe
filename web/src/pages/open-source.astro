@@ -4,17 +4,17 @@ import Layout from "../layouts/Layout.astro";
 
 const repo="https://github.com/justinthevoid/recipe";
 ---
-<Layout title="Open source" description="Run Recipe locally with the Go CLI, inspect the Rust browser converter and see how the two implementations are checked against each other.">
+<Layout title="Open source" description="Run Recipe on your computer, read the Rust converter behind it and see how it is checked against a second version in Go.">
   <article class="article">
     <h1>Open source</h1>
     <p>The <a href={repo}>Recipe converter</a> is free to use and modify under the <a href={repo+"/blob/main/LICENSE"}>MIT license</a>. The Rust crates also carry <a href="/GO-LICENSE.txt">BSD notices</a> for adapted code.</p>
     <SupportLink/>
     <h2>Convert from the command line</h2>
-    <p>Download the <a href={repo+"/releases"}>Go CLI</a> or <a href={repo+"#building-from-source"}>build it from source</a>. Run one of these commands in the folder with your preset.</p>
+    <p>Download the <a href={repo+"/releases"}>command line tool</a> or <a href={repo+"#building-from-source"}>build it from source</a>. Run one of these commands in the folder with your preset.</p>
     <pre><code>recipe convert dusk.xmp --to np3<br/>recipe convert winter.np3 --to xmp</code></pre>
     <h2>How we check the converter</h2>
     <p>Your browser runs <a href={repo+"/tree/main/crates/recipe-wasm"}>Rust compiled to WebAssembly</a>. It reads the preset and prepares your download on this device.</p>
-    <p>For each change, <a href={repo+"/actions/workflows/rust-core.yml"}>automated checks</a> regenerate reference files with Go, compare Rust output byte for byte, and exercise both command-line tools and browser APIs.</p>
+    <p>For each change, <a href={repo+"/blob/main/crates/recipe-core/PORTING.md"}>automated checks</a> regenerate reference files with Go, compare Rust output byte for byte, and exercise both command-line tools and browser APIs.</p>
     <h2 id="differences">What changes in conversion?</h2>
     <p>Lightroom and Nikon interpret color and tone differently. Going to Nikon, Recipe matches the colors of the whole look and lists the white balance, exposure compensation and Active D-Lighting to set with it. Going to Lightroom, it translates settings such as contrast, hue and tone curves. A camera can’t apply a Lightroom mask to a new scene, so keep the original preset for edits after the shoot.</p>
     <p>Matching file bytes between tools doesn’t guarantee the same picture. Recipe is in beta. <a href="/guides/why-it-might-look-different/">Compare a JPEG with your raw file</a> before relying on a look.</p>
