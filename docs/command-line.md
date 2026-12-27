@@ -43,6 +43,8 @@ The result goes next to the original unless you use `--output`. Existing files a
 
 Recipe fits every Picture Control setting to the whole look, and prints a recipe card with white balance, exposure compensation and Active D-Lighting. Set those on the camera too. An NP3 can't store them, and they are part of the look. It was tuned and tested with Nikon Z f photos.
 
+A preset on Nikon's Camera Flexible Color profile, such as one that Recipe made from an NP3, is converted setting by setting, so it goes back to the same look.
+
 Presets it can't match this way, such as those with a setting it can't read, are converted setting by setting, and the tool says so.
 
 | `--engine` | What it does |

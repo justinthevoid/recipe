@@ -525,6 +525,28 @@ fn default_engine_matches_colors_and_falls_back() {
         &["Color matching doesn't support this preset, so it was converted setting by setting. ("],
     );
     assert_eq!(t.read("fallback.np3"), classic(invalid.as_bytes()));
+
+    // A file made from an NP3 goes back to the same settings.
+    for look in ["Meadow", "Harvest", "Silver"] {
+        let xmp = repo(&format!("web/static/looks/{look}.xmp"));
+        t.file("nikon.xmp", &xmp);
+        let r = run("nikon.xmp", "nikon.np3", &["--overwrite"]).exits(0);
+        assert!(r.json().get("card").is_none());
+        has(&r.err, &["Nikon's Flexible Color profile"]);
+        let parse = |data: &[u8]| recipe_core::np3::parse(data).unwrap();
+        let a = parse(&repo(&format!("web/static/looks/{look}.np3")));
+        let b = parse(&t.read("nikon.np3"));
+        assert_eq!(a.saturation, b.saturation, "{look}");
+        assert_eq!(a.point_curve, b.point_curve, "{look}");
+        assert_eq!(a.color_grading, b.color_grading, "{look}");
+        let colors = |r: recipe_core::UniversalRecipe| {
+            [
+                r.red, r.orange, r.yellow, r.green, r.aqua, r.blue, r.purple, r.magenta,
+            ]
+            .map(|c| (c.hue, c.saturation))
+        };
+        assert_eq!(colors(a), colors(b), "{look}");
+    }
 }
 
 #[test]

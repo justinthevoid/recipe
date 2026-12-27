@@ -6,10 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/justinthevoid/recipe/internal/converter"
+	np3format "github.com/justinthevoid/recipe/internal/formats/np3"
 )
 
 func TestConversionOptionsCLI(t *testing.T) {
@@ -165,6 +167,28 @@ func TestConversionOptionsCLI(t *testing.T) {
 		want, err = converter.Convert(input, "xmp", "np3")
 		if err != nil || fallback.Card != nil || !bytes.Equal(got, want) || len(fallback.Warnings) == 0 || !strings.HasPrefix(fallback.Warnings[0], classicNotice) {
 			t.Fatalf("expected a classic fallback with a reason: %+v", fallback)
+		}
+		// A file made from an NP3 goes back to the same settings.
+		site := filepath.Join("..", "..", "web", "static", "looks", "Meadow")
+		back, got := convert(site+".xmp", "Meadow.np3")
+		if back.Card != nil {
+			t.Fatalf("expected the settings to be copied: %+v", back)
+		}
+		original, err := os.ReadFile(site + ".np3")
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := np3format.Parse(original)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := np3format.Parse(got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.Saturation != b.Saturation || a.Red.Hue != b.Red.Hue || a.Green.Saturation != b.Green.Saturation ||
+			!reflect.DeepEqual(a.PointCurve, b.PointCurve) || !reflect.DeepEqual(a.ColorGrading, b.ColorGrading) {
+			t.Fatalf("Meadow changed on the way back:\n%+v\n%+v", a, b)
 		}
 	})
 

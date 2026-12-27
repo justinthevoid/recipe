@@ -61,6 +61,9 @@ fn size(n: usize) -> String {
 const CLASSIC_NOTICE: &str =
     "Color matching doesn't support this preset, so it was converted setting by setting. ";
 
+const NIKON_NOTICE: &str =
+    "This preset is for Nikon's Flexible Color profile, so it was converted setting by setting.";
+
 // The batch workers share one parsed copy of the embedded parameters.
 static BUILTIN: LazyLock<Result<reverse::Model, String>> =
     LazyLock::new(|| reverse::Model::load(include_bytes!("../../../models/reverse-v5.bin")));
@@ -132,9 +135,18 @@ fn engine(
     }
     let mut reason = String::new();
     if reverse && opts.engine == "default" {
-        match matched(BUILTIN.as_ref()?) {
-            Ok(result) => return Ok(result),
-            Err(e) => reason = format!("{CLASSIC_NOTICE}({e})\n"),
+        // Recipe writes this profile when it turns an NP3 into an XMP. The
+        // sliders are then the camera's own, and matching would take them for
+        // changes to Adobe's colors.
+        if recipe_core::xmp::parse(data)
+            .is_ok_and(|r| r.camera_profile_name == "Camera Flexible Color")
+        {
+            reason = format!("{NIKON_NOTICE}\n");
+        } else {
+            match matched(BUILTIN.as_ref()?) {
+                Ok(result) => return Ok(result),
+                Err(e) => reason = format!("{CLASSIC_NOTICE}({e})\n"),
+            }
         }
     }
     if opts.engine == "classic" {
