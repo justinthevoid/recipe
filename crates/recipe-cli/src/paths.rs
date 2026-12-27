@@ -3,7 +3,7 @@
 use std::path::{Component, Path, PathBuf, is_separator};
 
 /// Go's filepath.Clean: resolve `.` and `..` by name and use the system separator.
-fn clean(path: &Path) -> String {
+pub fn clean(path: &Path) -> String {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {

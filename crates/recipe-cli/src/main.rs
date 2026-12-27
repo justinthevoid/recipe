@@ -232,7 +232,7 @@ fn write(path: &str, data: &[u8]) -> Result<(), String> {
             let (path, reason) = file.map_or((dir, reason(&e)), |p| (p, NOT_A_FOLDER.into()));
             format!(
                 "failed to create output directory: mkdir {}: {reason}",
-                path.display()
+                paths::clean(path)
             )
         })?
     }

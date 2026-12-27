@@ -311,6 +311,16 @@ pub fn single(
     }
     if r.success { Ok(()) } else { Err(r.error) }
 }
+/// Zero and below mean one worker per CPU. Workers are never more than the files,
+/// or than 256, because these are system threads and starting too many can fail.
+fn worker_count(parallel: i64, files: usize) -> usize {
+    let workers = if parallel > 0 {
+        parallel.min(256) as usize
+    } else {
+        std::thread::available_parallelism().map_or(1, usize::from)
+    };
+    workers.min(files)
+}
 pub fn batch(
     c: &Common,
     dir: Option<String>,
@@ -327,17 +337,11 @@ pub fn batch(
         return Err(format!("no files match pattern: {}", c.input));
     }
     let start = Instant::now();
-    let workers = if parallel > 0 {
-        // More threads than this add nothing, and starting them can fail.
-        parallel.min(256) as usize
-    } else {
-        std::thread::available_parallelism().map_or(1, usize::from)
-    };
     let index = AtomicUsize::new(0);
     let (tx, rx) = std::sync::mpsc::channel();
     let mut results = Vec::with_capacity(files.len());
     std::thread::scope(|scope| {
-        for _ in 0..workers.min(files.len()) {
+        for _ in 0..worker_count(parallel, files.len()) {
             let tx = tx.clone();
             let files = &files;
             let dir = &dir;
@@ -455,5 +459,22 @@ fn sizes_and_durations() {
         (2345, "2.34s"),
     ] {
         assert_eq!(duration(ms), want);
+    }
+}
+
+#[test]
+fn workers_never_outnumber_files() {
+    let cpus = std::thread::available_parallelism().map_or(1, usize::from);
+    for (parallel, files, want) in [
+        (1, 20, 1),
+        (4, 20, 4),
+        (8, 3, 3),
+        (i64::MAX, 3, 3),
+        (i64::MAX, 1000, 256),
+        (0, cpus + 1, cpus),
+        (-5, cpus + 1, cpus),
+        (0, 1, 1),
+    ] {
+        assert_eq!(worker_count(parallel, files), want, "{parallel} {files}");
     }
 }
