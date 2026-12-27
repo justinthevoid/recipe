@@ -4,6 +4,7 @@ use recipe_core::{ConvertOptions, convert_with_options_report};
 use serde::Serialize;
 use std::io::{Read, Write};
 use std::{
+    collections::hash_map::Entry,
     path::Path,
     sync::{
         LazyLock,
@@ -162,7 +163,48 @@ fn settings(c: &reverse::Card) -> (String, String) {
 
 enum Output<'a> {
     File(Option<String>, &'a str),
-    Dir(Option<&'a str>),
+    /// The folder, and the earlier file in the batch with the same output.
+    Dir(Option<&'a str>, Option<&'a str>),
+}
+fn batch_output(dir: Option<&str>, input: &str, target: Format) -> String {
+    match dir {
+        Some(dir) if !dir.is_empty() => {
+            let name = Path::new(input).file_name().unwrap_or_default();
+            let name = paths::with_format(&name.to_string_lossy(), target.name());
+            paths::join(dir, &name)
+        }
+        _ => paths::with_format(input, target.name()),
+    }
+}
+/// For each file, the earlier one that has the same output. Only the first is
+/// converted. Files without a known format have no output.
+fn same_outputs<'a>(
+    c: &Common,
+    dir: Option<&str>,
+    files: &'a [String],
+    target: Format,
+) -> Vec<Option<&'a str>> {
+    let mut first = std::collections::HashMap::new();
+    files
+        .iter()
+        .map(|file| {
+            if c.from.is_empty() && detect(file).is_err() {
+                return None;
+            }
+            let mut output = batch_output(dir, file, target);
+            // These systems treat A.np3 and a.np3 as one file.
+            if cfg!(any(windows, target_os = "macos")) {
+                output = output.to_lowercase()
+            }
+            match first.entry(output) {
+                Entry::Occupied(e) => Some(*e.get()),
+                Entry::Vacant(e) => {
+                    e.insert(file.as_str());
+                    None
+                }
+            }
+        })
+        .collect()
 }
 fn convert(
     c: &Common,
@@ -178,7 +220,7 @@ fn convert(
         target_format: c.to.clone(),
         ..Default::default()
     };
-    let batch = matches!(out, Output::Dir(_));
+    let batch = matches!(out, Output::Dir(..));
     let attempt = || -> Result<(), String> {
         let from = if c.from.is_empty() {
             detect(input).map_err(|e| format!("auto-detect failed: {e}"))?
@@ -193,13 +235,12 @@ fn convert(
         r.source_format = from.name().into();
         r.output = match out {
             Output::File(Some(ref path), _) if !path.is_empty() => path.clone(),
-            Output::Dir(Some(dir)) if !dir.is_empty() => {
-                let name = Path::new(input).file_name().unwrap_or_default();
-                let name = paths::with_format(&name.to_string_lossy(), target.name());
-                paths::join(dir, &name)
-            }
-            _ => paths::with_format(input, target.name()),
+            Output::File(..) => paths::with_format(input, target.name()),
+            Output::Dir(dir, _) => batch_output(dir, input, target),
         };
+        if let Output::Dir(_, Some(first)) = out {
+            return Err(format!("{first} has the same output file"));
+        }
         if !c.overwrite && Path::new(&r.output).exists() {
             return Err(if batch {
                 "file already exists".into()
@@ -229,7 +270,7 @@ fn convert(
         );
         let path = match out {
             Output::File(_, model) => model,
-            Output::Dir(_) => "",
+            Output::Dir(..) => "",
         };
         let (bytes, card, note) = engine(&data, from, target, opts, path)?;
         // The batch summary lists the camera settings of every card.
@@ -337,6 +378,7 @@ pub fn batch(
         return Err(format!("no files match pattern: {}", c.input));
     }
     let start = Instant::now();
+    let taken = same_outputs(c, dir.as_deref(), &files, target);
     let index = AtomicUsize::new(0);
     let (tx, rx) = std::sync::mpsc::channel();
     let mut results = Vec::with_capacity(files.len());
@@ -344,15 +386,18 @@ pub fn batch(
         for _ in 0..worker_count(parallel, files.len()) {
             let tx = tx.clone();
             let files = &files;
+            let taken = &taken;
             let dir = &dir;
             let index = &index;
             scope.spawn(move || {
-                while let Some(path) = files.get(index.fetch_add(1, Ordering::Relaxed)) {
+                loop {
+                    let i = index.fetch_add(1, Ordering::Relaxed);
+                    let Some(path) = files.get(i) else { break };
                     let result = convert(
                         c,
                         path,
                         target,
-                        Output::Dir(dir.as_deref()),
+                        Output::Dir(dir.as_deref(), taken[i]),
                         ConvertOptions {
                             engine,
                             disable_xmp_visual_calibration: c.xmp_raw_stat_transfer,

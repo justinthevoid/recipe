@@ -385,3 +385,32 @@ func createInvalidFile(t *testing.T, path string) {
 		t.Fatalf("failed to create invalid file %s: %v", path, err)
 	}
 }
+
+// Two files with one output used to overwrite each other and both report success.
+func TestBatchSameOutput(t *testing.T) {
+	dir := t.TempDir()
+	one, two := filepath.Join(dir, "one", "a.xmp"), filepath.Join(dir, "two", "a.xmp")
+	image := filepath.Join(dir, "one", "a.jpg")
+	for _, file := range []string{one, two} {
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		createValidXMPFile(t, file)
+	}
+	createInvalidFile(t, image)
+	flags := BatchFlags{To: "np3", OutputDir: filepath.Join(dir, "out"), Parallel: 8, Engine: "classic", Overwrite: true, JSON: true}
+	for range 10 {
+		result, err := processBatch([]string{image, one, two}, flags)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range result.Results {
+			if r.Success != (r.Input == one) {
+				t.Errorf("%s: success %v, error %q", r.Input, r.Success, r.Error)
+			}
+			if want := one + " has the same output file"; r.Input == two && r.Error != want {
+				t.Errorf("got %q, want %q", r.Error, want)
+			}
+		}
+	}
+}

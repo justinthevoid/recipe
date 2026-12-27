@@ -635,8 +635,21 @@ fn batch_output_folder() {
     let flags = ["--output-dir", "./x/../out/", "-p", "1", "--json"];
     let report = t.run(&args(&["batch", "*/a.xmp"], &flags)).exits(1).json();
     assert_eq!(report["results"][0]["output"], native("out/a.np3"));
-    assert_eq!(report["results"][1]["error"], "file already exists");
+    let same = format!("{} has the same output file", native("one/a.xmp"));
+    assert_eq!(report["results"][1]["error"], same);
     assert_eq!(t.read("out/a.np3"), classic(&xmp()));
+    // The order doesn't depend on the workers, and --overwrite is about older files.
+    t.file("one/a.jpg", "not a preset");
+    for _ in 0..10 {
+        let flags = ["--output-dir", "out", "-p", "8", "--json", "--overwrite"];
+        let report = t
+            .run(&args(&["batch", "[ot][nw][eo]/a.*"], &flags))
+            .exits(1)
+            .json();
+        assert_eq!(report["success_count"], 1);
+        assert_eq!(report["error_count"], 2);
+        assert_eq!(t.read("out/a.np3"), classic(&xmp()));
+    }
     assert!(!t.has("one/a.np3") && !t.has("two/a.np3"));
 }
 
