@@ -55,17 +55,22 @@ async function call(api, key, args) {
   }
 }
 const wide = process.argv.indexOf("--sweep");
-{
+// The hashes come from native Go, so both WASM builds are checked against it.
+async function sweep(name, api) {
   const started = performance.now();
   const file = wide < 0 ? new URL("../../testdata/golden/sweep.json", import.meta.url) : process.argv[wide + 1];
-  const { presets, failed } = await runSweep(candidate.convert, file);
-  log("Sweep:", presets, "presets in", Math.round((performance.now() - started) / 1000), "s");
+  const { presets, failed } = await runSweep(api.convert, file);
+  log(name, "WASM sweep:", presets, "presets in", Math.round((performance.now() - started) / 1000), "s");
   if (failed.length) {
-    console.error("Go and Rust WASM differ for", failed.length, failed.slice(0, 20));
+    console.error(name, "WASM differs from native Go for", failed.length, failed.slice(0, 20));
     process.exitCode = 1;
   }
 }
-if (wide >= 0) process.exit();
+await sweep("Rust", candidate);
+if (wide >= 0) {
+  await sweep("Go", reference);
+  process.exit();
+}
 const stats = new Map();
 async function compare(path, key, ...args) {
   const a = await call(reference, key, args);
@@ -197,6 +202,8 @@ for (const [key, ...rest] of [["convert","xmp","np3"], ["detectFormat"], ["extra
   const count = inputs.filter(data => held.has(data)).length;
   assert(count < inputs.length / 2, `${key} still holds ${count} of ${inputs.length} inputs`);
 }
+// After that check, which needs a small Go heap to see garbage collected.
+await sweep("Go", reference);
 
 for (const key of methods) await compare("arity", key);
 assert.equal(v5.length, 30);

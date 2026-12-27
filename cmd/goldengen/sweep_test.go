@@ -9,7 +9,7 @@ import (
 )
 
 func TestSweepCoversEverySetting(t *testing.T) {
-	covered := map[string]bool{"CameraProfile": true, "ToneCurve": true} // They have no range.
+	covered := map[string]bool{"CameraProfile": true, "ToneCurve": true} // They have no range. The texts and curves below cover them.
 	for _, s := range sweepSettings() {
 		if covered[s.Name] {
 			t.Errorf("%s is swept twice", s.Name)
