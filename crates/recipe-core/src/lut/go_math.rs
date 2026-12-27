@@ -303,4 +303,17 @@ mod tests {
             assert_eq!(got, [sine, cosine, angle], "{a} {b}");
         }
     }
+
+    /// A quotient that rounds to zero keeps its sign.
+    #[test]
+    fn atan2_of_tiny_values_matches_go() {
+        for (y, x, angle) in [
+            (-5e-324, 3., 0x8000000000000000),
+            (5e-324, 3., 0),
+            (-5e-324, -3., 0x400921fb54442d18),
+            (5e-324, -3., 0x400921fb54442d18),
+        ] {
+            assert_eq!(atan2(y, x).to_bits(), angle, "{y} {x}");
+        }
+    }
 }
