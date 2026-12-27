@@ -273,7 +273,7 @@ func ParseWithOptions(data []byte, options ParseOptions) (*models.UniversalRecip
 	if err != nil {
 		return nil, err
 	}
-	return recipeFromDescription(&settings.Description, options, false)
+	return recipeFromDescription(settings, options, false)
 }
 
 func parseSettings(data []byte, options ParseOptions) (*settings, error) {
@@ -314,7 +314,8 @@ func parseSettings(data []byte, options ParseOptions) (*settings, error) {
 	return &doc.RDF.Settings, nil
 }
 
-func recipeFromDescription(desc *Description, options ParseOptions, predictor bool) (*models.UniversalRecipe, error) {
+func recipeFromDescription(settings *settings, options ParseOptions, predictor bool) (*models.UniversalRecipe, error) {
+	desc := &settings.Description
 	params, err := extractParameters(desc)
 	if err != nil {
 		return nil, err // Already wrapped by extractParameters
@@ -351,6 +352,7 @@ func recipeFromDescription(desc *Description, options ParseOptions, predictor bo
 	}
 
 	recipe.XMPCanonicalColorGrading = params.colorGrading != nil
+	recipe.Monochrome = settings.monochrome()
 	return recipe, nil
 }
 

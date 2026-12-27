@@ -40,6 +40,13 @@ type Features struct {
 	balance, blend float64
 }
 
+// gray says whether the preset leaves no color, also when it does so with
+// the eight color sliders. A tint from color grading doesn't count: the
+// camera applies Saturation after it, so the choice is gray or full color.
+func (f *Features) gray() bool {
+	return f.input.IsGray() || f.hsl[1] == [8]float64{-1, -1, -1, -1, -1, -1, -1, -1}
+}
+
 func clip(x float64) float64 { return min(1, max(0, x)) }
 func unit(i int) float64     { return float64(i) / 100 }
 

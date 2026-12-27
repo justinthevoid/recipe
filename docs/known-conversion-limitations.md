@@ -15,6 +15,8 @@ A Picture Control can't store these, so they are always left out:
 
 By default Recipe matches the color of the whole preset. White balance and exposure are then part of the match, and the recipe card tells you what to set on the camera. Separate red, green and blue curves, parametric curves, vibrance, dehaze and camera calibration count toward the match too, even though the NP3 has no such controls. It can't reproduce masks that depend on the picture, or color tables embedded in a preset.
 
+**Black and white stays gray.** A sepia or other tint is left out, because the camera removes color after its color grading.
+
 Presets that can't be matched, and every preset with `--engine classic`, are converted setting by setting:
 
 | In Lightroom | In the NP3 |

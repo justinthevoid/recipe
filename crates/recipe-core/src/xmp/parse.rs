@@ -329,16 +329,45 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     packet(input, canonical, None)
 }
 
+/// Reads the black-and-white switch. A file without one is black and white
+/// when it has a monochrome profile or a black-and-white mix, which Lightroom
+/// writes only for black and white.
+fn monochrome<'a>(attr: &impl Fn(&str) -> &'a str) -> bool {
+    match attr("ConvertToGrayscale").trim().to_lowercase().as_str() {
+        "true" | "1" => true,
+        "false" | "0" => false,
+        _ => {
+            attr("CameraProfile").to_lowercase().contains("monochrome")
+                || [
+                    "GrayMixerRed",
+                    "GrayMixerOrange",
+                    "GrayMixerYellow",
+                    "GrayMixerGreen",
+                    "GrayMixerAqua",
+                    "GrayMixerBlue",
+                    "GrayMixerPurple",
+                    "GrayMixerMagenta",
+                ]
+                .iter()
+                .any(|k| {
+                    attr(k)
+                        .parse::<f64>()
+                        .is_ok_and(|v| v.is_finite() && v != 0.)
+                })
+        }
+    }
+}
+
 // Additional global settings needed before ordinary WB and blend defaults.
 #[derive(Debug)]
 pub(crate) struct PredictorFields {
     pub global: [i64; 7],
-    pub emulator: Result<[f64; 8], String>,
+    pub emulator: Result<[f64; 16], String>,
 }
 pub(crate) fn predictor(input: &[u8]) -> Result<(UniversalRecipe, PredictorFields), String> {
     let mut fields = PredictorFields {
         global: [0; 7],
-        emulator: Ok([0.; 8]),
+        emulator: Ok([0.; 16]),
     };
     Ok((packet(input, false, Some(&mut fields))?, fields))
 }
@@ -458,6 +487,7 @@ fn packet(
         blacks: int("Blacks2012")?,
         saturation: int("Saturation")?,
         vibrance: int("Vibrance")?,
+        monochrome: monochrome(&attr),
         clarity: int("Clarity2012")?,
         sharpness: int("Sharpness")?,
         temperature: Some(int("Temperature")?).filter(|t| *t != 0),
@@ -627,7 +657,8 @@ fn packet(
         extra.global = [kelvin, tint, lens, blend, h, s, l];
         // V5-only settings. Preserve the v3 parser's acceptance of unknown fields.
         extra.emulator = (|| {
-            let mut out = [0.25, 0.5, 0.75, 0., 0., 0., 1., 0.];
+            let mut out = [0.; 16];
+            out[..8].copy_from_slice(&[0.25, 0.5, 0.75, 0., 0., 0., 1., 0.]);
             for (i, k) in [
                 "ParametricShadowSplit",
                 "ParametricMidtoneSplit",
@@ -661,18 +692,15 @@ fn packet(
                         out[5] = (v < 8.) as u8 as f64;
                         out[6] = (v >= 14.) as u8 as f64
                     }
-                    _ if v != 0. => out[4] = 1.,
-                    _ => (),
+                    _ => out[2 + i] = v / 100.,
                 }
             }
-            // Preserve the trained mixer proxy only when the switch is absent.
-            if let Some(raw) = settings.values.get("ConvertToGrayscale") {
-                out[4] = match raw.trim().to_ascii_lowercase().as_str() {
-                    "true" | "1" => 1.,
-                    "false" | "0" => 0.,
-                    _ => return Err("invalid ConvertToGrayscale".into()),
-                };
+            if let Some(raw) = settings.values.get("ConvertToGrayscale")
+                && !["true", "1", "false", "0"].contains(&raw.trim().to_lowercase().as_str())
+            {
+                return Err("invalid ConvertToGrayscale".into());
             }
+            out[4] = r.monochrome as u8 as f64;
             Ok(out)
         })();
     }

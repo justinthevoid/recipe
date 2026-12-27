@@ -202,12 +202,22 @@ impl Model {
         &self,
         x: &[Rgb],
         y: &[Rgb],
-        initial: Vector,
+        mut initial: Vector,
         absolute: bool,
+        gray: bool,
         pool: &super::pool::Pool,
     ) -> Result<(Vector, Menu), String> {
+        if gray {
+            initial[5] = -100.
+        }
         let prior = cartesian(initial);
         let mut f = Fit::new(prior, y);
+        if gray {
+            // The networks leave color in black and white. Match the light only.
+            for t in &mut f.target {
+                *t = [t[0], 0., 0.]
+            }
+        }
         let x = &Points::new(x.to_vec());
         let mut v = f
             .optimize(x, SLIDERS, discrete(prior, false), 18, pool)
@@ -252,7 +262,11 @@ impl Model {
                 result = Some((v, menu))
             }
         }
-        result.ok_or_else(|| "no finite camera fit".into())
+        let (mut v, menu) = result.ok_or("no finite camera fit")?;
+        if gray {
+            v[5] = -100.
+        }
+        Ok((v, menu))
     }
 }
 

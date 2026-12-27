@@ -80,7 +80,7 @@ impl Curve {
 pub(super) struct Features {
     pub input: UniversalRecipe,
     pub z: [f64; 107],
-    meta: Result<[f64; 8], String>,
+    meta: Result<[f64; 16], String>,
     absolute_wb: [i64; 2],
     transferred: UniversalRecipe,
     prior: Box<Look>,
@@ -152,7 +152,12 @@ impl Features {
         a[65] = meta[4];
         a[66] = unit(self.input.grain_amount);
         a[67..71].copy_from_slice(&self.profile);
-        a[71..74].copy_from_slice(&meta[5..]);
+        a[71..74].copy_from_slice(&meta[5..8]);
+        if self.input.monochrome {
+            // The black-and-white mix lightens and darkens the same eight
+            // colors, in place of the color luminance sliders.
+            a[50..58].copy_from_slice(&meta[8..]);
+        }
         for (i, c) in self.curves.iter().enumerate() {
             for j in 0..257 {
                 let u = j as f64 / 256.;
@@ -267,6 +272,13 @@ impl Features {
             balance,
             blend,
         })
+    }
+
+    /// Whether the preset leaves no color, also when it does so with the
+    /// eight color sliders. A tint from color grading doesn't count: the
+    /// camera applies Saturation after it, so the choice is gray or full color.
+    pub fn gray(&self) -> bool {
+        self.input.is_gray() || self.hsl[1] == [-1.; 8]
     }
 
     pub fn origin(&self) -> Vector {

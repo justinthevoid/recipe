@@ -168,6 +168,15 @@ pub(super) fn append_record(data: &mut Vec<u8>, tag: u32, payload: &[u8]) {
     data.extend(payload);
 }
 
+/// Black and white needs Saturation -100, the camera's only way to gray.
+fn saturation(r: &UniversalRecipe) -> i64 {
+    if r.is_gray() {
+        -100
+    } else {
+        percent(r.saturation) + r.vibrance / 2
+    }
+}
+
 pub(crate) fn slider_transfer(r: &UniversalRecipe) -> Result<UniversalRecipe, String> {
     r.validate_grading_for_lut()
         .map_err(|e| format!("build recipe: validation errors: [{e}]"))?;
@@ -177,7 +186,7 @@ pub(crate) fn slider_transfer(r: &UniversalRecipe) -> Result<UniversalRecipe, St
         shadows: percent(r.shadows),
         whites: percent(r.whites),
         blacks: percent(percent(r.blacks) - r.dehaze / 4),
-        saturation: percent(percent(r.saturation) + r.vibrance / 2),
+        saturation: percent(saturation(r)),
         color_grading: Some(color_grading(r)),
         ..Default::default()
     };
@@ -230,7 +239,7 @@ pub(super) fn write_controls(data: &mut [u8], r: &UniversalRecipe) {
         r.shadows,
         r.whites,
         percent(r.blacks) - r.dehaze / 4,
-        percent(r.saturation) + r.vibrance / 2,
+        saturation(r),
     ];
     for (offset, n) in LEVELS.into_iter().zip(levels) {
         if let Some(b) = data.get_mut(offset) {

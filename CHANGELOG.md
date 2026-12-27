@@ -42,6 +42,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - The README and docs are rewritten for version 3.
 
 ### Fixed
+- Black-and-white Lightroom presets now come out black and white on the camera. They used to come out in color. The black-and-white mix is used too. A sepia or other tint is left out.
 - `recipe batch` with `--output-dir` lost files when two folders had a preset with the same name, and reported both as converted. The first is now converted and the other is reported.
 - `recipe batch` no longer runs out of memory with a very large `--parallel`.
 - The Rust converter gives the same result or message as the Go version in several rare cases, such as presets with unusual characters in the name or a `>` in the camera profile (#23).

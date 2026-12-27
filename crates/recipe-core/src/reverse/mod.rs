@@ -90,7 +90,9 @@ impl Model {
         } else {
             self.chart(&f)
         };
-        let (v, menu) = self.inverse(&x, &y, f.origin(), f.z[1] > 0., pool).await?;
+        let (v, menu) = self
+            .inverse(&x, &y, f.origin(), f.z[1] > 0., f.gray(), pool)
+            .await?;
         let mut out = recipe(&v);
         out.name = name(&f.input.name);
         out.description = f.input.description;

@@ -96,13 +96,14 @@ if (!process.argv.includes("--v5-only")) {
   }
   // The built-in model and the default choice of engine.
   const look = join(reverseDir, "v5-0.xmp");
-  const [global, invalid] = ['crs:ColorGradeGlobalSat="10"', 'crs:ConvertToGrayscale="unknown"'].map((setting) =>
+  const [global, gray, invalid] = ['crs:ColorGradeGlobalSat="10"', 'crs:ConvertToGrayscale="True" crs:GrayMixerRed="25"', 'crs:ConvertToGrayscale="unknown"'].map((setting) =>
     readFileSync(look, "utf8").replace("crs:Name=", setting + " crs:Name="));
   for (const dir of dirs) {
     writeFileSync(join(dir, "global.xmp"), global);
+    writeFileSync(join(dir, "gray.xmp"), gray);
     writeFileSync(join(dir, "invalid.xmp"), invalid);
   }
-  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
+  for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["gray", "gray.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
     ["classic", look, ["--engine", "classic", "--json"]]]) {
     check("default engine", ["convert", input, "--to", "np3", "-o", "default-" + name + "/look.np3", ...flags],
       {outputDir: "default-" + name, stdout: true, files: ["look.np3"]});
@@ -218,8 +219,9 @@ for (const dir of dirs) {
     writeFileSync(join(dir,"paths",name),input(fixtures[names.indexOf(xmp)]));
 }
 const classic = ["-t","np3","--engine","classic","--overwrite","--json"];
+// The earlier runs left an NP3 beside each preset, so caf* finds two files with the same output.
 for (const [pattern,status] of [["paths/*.xmp",1],["./paths/?.xmp",0],["paths/*.XMP",0],["paths/**/a.xmp",0],["paths/s*/**/*.xmp",0],
-  ["paths/[^a].xmp",0],["paths/[!a].xmp",0],["paths/[a-b].xmp",0],["paths/sub/../?.xmp",0],["./paths//a.xmp",0],["paths/caf*",0],
+  ["paths/[^a].xmp",0],["paths/[!a].xmp",0],["paths/[a-b].xmp",0],["paths/sub/../?.xmp",0],["./paths//a.xmp",0],["paths/caf*.xmp",0],["paths/caf*",1],
   ["paths/*/",1],["paths/[]a].xmp",1],["paths/[a.xmp",1],["paths/none*",1]]) {
   // The backslash separates folders on Windows and escapes a character elsewhere.
   for (const typed of new Set([pattern, pattern.replaceAll("/",sep)]))

@@ -349,7 +349,7 @@
       },
       "model": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.json",
-        "sha256": "6d73f5b4e737fad03e8c3734d2f70ee0f78e316de3a14c2f0adaaac19d26868a"
+        "sha256": "84c34e9a8e1ac9aa980d599a2f137ed0a5095794322f70b217fbe7e4a07c7d22"
       },
       "roundtrip": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.roundtrip.xmp",
@@ -357,7 +357,7 @@
       },
       "converted": {
         "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+        "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
       },
       "variants": {
         "canonical-import": {
@@ -369,7 +369,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/cmd/cli/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+            "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
           }
         },
         "lut": {
@@ -2153,7 +2153,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.json",
-        "sha256": "6d73f5b4e737fad03e8c3734d2f70ee0f78e316de3a14c2f0adaaac19d26868a"
+        "sha256": "84c34e9a8e1ac9aa980d599a2f137ed0a5095794322f70b217fbe7e4a07c7d22"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.roundtrip.xmp",
@@ -2161,7 +2161,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+        "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
       },
       "variants": {
         "canonical-import": {
@@ -2173,7 +2173,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+            "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
           }
         },
         "lut": {
@@ -2235,7 +2235,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.json",
-        "sha256": "217c839019558a943d765ab1f514c6a903db0358ad3cff6d65f4c048085135ed"
+        "sha256": "e3edb0d5fd2797f838543e7ce02c890925bc0b251b75550bdea0352e7be6eaae"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.roundtrip.xmp",
@@ -2243,7 +2243,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
-        "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
+        "sha256": "09368a2e37f51e6622a441483c0bbf7269cb542948d054fa9cb80b22950ce5f7"
       },
       "variants": {
         "canonical-import": {
@@ -2255,7 +2255,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/converter/testdata/xmp/preset-3.xmp.converted.np3",
-            "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
+            "sha256": "09368a2e37f51e6622a441483c0bbf7269cb542948d054fa9cb80b22950ce5f7"
           }
         },
         "lut": {
@@ -10782,7 +10782,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.json",
-        "sha256": "6d73f5b4e737fad03e8c3734d2f70ee0f78e316de3a14c2f0adaaac19d26868a"
+        "sha256": "84c34e9a8e1ac9aa980d599a2f137ed0a5095794322f70b217fbe7e4a07c7d22"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.roundtrip.xmp",
@@ -10790,7 +10790,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
-        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+        "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
       },
       "variants": {
         "canonical-import": {
@@ -10805,7 +10805,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-1.xmp.converted.np3",
-            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+            "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
           }
         },
         "lut": {
@@ -10982,7 +10982,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.json",
-        "sha256": "217c839019558a943d765ab1f514c6a903db0358ad3cff6d65f4c048085135ed"
+        "sha256": "e3edb0d5fd2797f838543e7ce02c890925bc0b251b75550bdea0352e7be6eaae"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.roundtrip.xmp",
@@ -10990,7 +10990,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
-        "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
+        "sha256": "09368a2e37f51e6622a441483c0bbf7269cb542948d054fa9cb80b22950ce5f7"
       },
       "variants": {
         "canonical-import": {
@@ -11002,7 +11002,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/formats/xmp/testdata/preset-5.xmp.converted.np3",
-            "sha256": "2cec7fd5e6c4610cee74cf1f1babd20c975a82a55748f68fdf9ebcd81489830e"
+            "sha256": "09368a2e37f51e6622a441483c0bbf7269cb542948d054fa9cb80b22950ce5f7"
           }
         },
         "lut": {
@@ -11336,7 +11336,7 @@
       },
       "model": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.json",
-        "sha256": "6d73f5b4e737fad03e8c3734d2f70ee0f78e316de3a14c2f0adaaac19d26868a"
+        "sha256": "84c34e9a8e1ac9aa980d599a2f137ed0a5095794322f70b217fbe7e4a07c7d22"
       },
       "roundtrip": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.roundtrip.xmp",
@@ -11344,7 +11344,7 @@
       },
       "converted": {
         "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
-        "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+        "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
       },
       "variants": {
         "canonical-import": {
@@ -11356,7 +11356,7 @@
         "flatten": {
           "output": {
             "path": "testdata/golden/internal/inspect/testdata/xmp/preset-1.xmp.converted.np3",
-            "sha256": "064a35bdc4d4027c5206136e835e9675cf22497bd1c80603e29e3fdc84e1f657"
+            "sha256": "c92bb3e8e4fed8f493dd45261333745b34726b4d1754eec5329308bf3964537b"
           }
         },
         "lut": {

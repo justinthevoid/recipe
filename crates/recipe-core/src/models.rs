@@ -135,6 +135,8 @@ pub struct UniversalRecipe {
     #[serde(skip_serializing_if = "is_zero")]
     pub saturation: i64,
     #[serde(skip_serializing_if = "is_zero")]
+    pub monochrome: bool,
+    #[serde(skip_serializing_if = "is_zero")]
     pub sharpness: i64,
     #[serde(skip_serializing_if = "is_zero")]
     pub sharpness_radius: f64,
@@ -234,6 +236,12 @@ pub(crate) const COLORS: [&str; 8] = [
 ];
 
 impl UniversalRecipe {
+    /// Whether every color comes out gray. Vibrance can't bring color back
+    /// at Saturation -100.
+    pub fn is_gray(&self) -> bool {
+        self.monochrome || self.saturation <= -100
+    }
+
     // Split Toning can supply the grading wheels during NP3 transfer.
     // Reject invalid values before the writer scales or merges them.
     pub(crate) fn validate_grading_for_lut(&self) -> Result<(), String> {
