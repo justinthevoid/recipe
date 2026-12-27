@@ -8,7 +8,7 @@ mod diff;
 mod inspect;
 mod timestamp;
 
-const VERSION: &str = "Recipe CLI v3.0.0-beta.1";
+const VERSION: &str = "Recipe CLI v3.0.0-beta.2";
 #[derive(Parser)]
 #[command(name="recipe",override_help=include_str!("../help/root.txt"),disable_help_subcommand=false)]
 struct Cli {

@@ -1,6 +1,6 @@
 # Recipe core port
 
-Go ships. **Every Go converter fix lands with a golden update.** Add a tracked synthetic regression fixture when existing inputs do not exercise the fix. Regenerate with Go, review the diff, and bring Rust into agreement. Never edit expected values by hand.
+Rust ships, on the website and as the command line tool. Go is the reference it is tested against. **Every converter fix lands in Go with a golden update.** Add a tracked synthetic regression fixture when existing inputs do not exercise the fix. Regenerate with Go, review the diff, and bring Rust into agreement. Never edit expected values by hand.
 
 ## Go and Rust coverage
 
@@ -76,7 +76,7 @@ node crates/parity/wasm.mjs --v5-only
 
 - `cmd/wasm` maps to `recipe-wasm` plus `recipe.mjs`. The Node test builds and loads both WASM modules, snapshots their globals, and checks readiness, sync vs Promise behavior, JS types, bytes, JSON strings, rejection strings and conversion warnings. It passed 738/738 calls including all 65 inputs, both preview sizes (9³ and 32³), every missing argument count, non-boolean curve options and new NP3 descriptions. Go uses a portable exponential on WASM, so the Rust WASM target matches that version separately.
 - `cmd/cli` and `internal/inspect` map to `recipe-cli`. Build with `cargo build --release --locked --manifest-path crates/Cargo.toml -p recipe-cli`. The binary is named `recipe`. The two CLIs passed 500/500 comparisons covering convert, round-trip, batch, inspect, binary dumps, diff, flags, help and errors. Each binary must return the expected exit code and produce the exact list of nonempty files. Batch runs use separate output directories so a previous run cannot supply missing files.
-- Go still owns the golden generator, shipping CLI, website loader and release pipeline.
+- Go still owns the golden generator. Releases and the website use Rust.
 
 ### CLI comparison rules
 
@@ -95,7 +95,7 @@ cargo run --locked -p recipe-wasm --example bind -- target/wasm32-unknown-unknow
 cp recipe-wasm/recipe.mjs target/web-bindings/
 ```
 
-Serve `recipe.mjs`, `recipe_wasm.js` and `recipe_wasm_bg.wasm` together as versioned assets with the WASM MIME type. Replace the Go runtime bootstrap with an ES module import of the default loader from `recipe.mjs` and await it once. It registers the globals, dispatches `wasmReady` and returns the API. Register any event listener before loading. Keep the existing status and failure handling. Avoid initializing both runtimes in the same page because they write the same globals.
+Serve `recipe.mjs`, `recipe_wasm.js` and `recipe_wasm_bg.wasm` together as versioned assets with the WASM MIME type. Import the default loader from `recipe.mjs` and await it once. It registers the globals, dispatches `wasmReady` and returns the API. Register any event listener before loading. Keep the existing status and failure handling.
 
 Only `getVersion()` is synchronous. `detectFormat` returns a `Promise<string>`. Await it before using the format. Keep the existing argument order for `convert`, JSON strings for `extractParameters`, `extractFullRecipe` and `generate`, and the Float32Array view over the bytes from `generateLUT`. Test import, editing, preview and export in a browser.
 

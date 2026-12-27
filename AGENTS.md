@@ -1,32 +1,25 @@
-# Contributing to Recipe
+# Working on Recipe
 
-Recipe converts Nikon NP3 and Lightroom XMP presets locally. The Go CLI is the reference for the Rust browser converter.
+Recipe converts Nikon NP3 and Lightroom XMP presets locally. The Rust converter is what ships, in the command line tool and on the website. The Go version is the reference it is tested against.
 
 ## Layout
 
-- `cmd/cli` ships the Go CLI. CI compares `cmd/wasm` with `crates/recipe-wasm`.
-- `internal/formats` parses and writes presets. `internal/models` defines the shared recipe.
-- `internal/converter` handles conversion options and warnings. `internal/lut` handles color tables.
+- `crates/recipe-core` holds the converter, `crates/recipe-cli` the command line tool and `crates/recipe-wasm` the browser build.
 - `web` contains the Astro and Svelte site.
+- `internal` and `cmd` hold the Go version. `cmd/goldengen` writes the expected results in `testdata/golden`.
+- `crates/parity` compares the two command line tools and browser builds.
+
+See docs/architecture.md for how they connect.
 
 ## Build and test
 
-Use the Go version in `go.mod` or newer. For the website, install Bun, Node.js 24 and stable Rust with the wasm32-unknown-unknown target.
-Run these commands from the repository root.
-
-```sh
-go build ./...
-go vet ./...
-go test -count=1 ./...
-bun install --frozen-lockfile
-bun run build
-```
-
-The root build compiles WebAssembly and builds the site. For local development, run `bun run dev`. See web/README.md for browser tests.
+CONTRIBUTING.md lists the commands. Run them from the repository root unless it says otherwise. CI runs on Fleet, from `.fleet/pipeline.toml`. GitHub Actions only builds releases.
 
 ## Conventions
 
-- Format Go changes with `gofmt`. Use the root Bun lockfile for the website.
-- Keep format-specific logic in the format packages. Use the shared converter for both entry points.
+- A change in conversion goes into Go and Rust together. Regenerate goldens with Go and never edit them by hand. See crates/recipe-core/PORTING.md.
+- Keep format-specific logic in the format modules. Use the shared converter for every entry point.
 - Keep JSON output on stdout and diagnostics on stderr.
-- Add regression tests alongside the affected package. Use synthetic fixtures and temporary directories for generated files.
+- Add regression tests alongside the affected code. Use synthetic fixtures and temporary directories for generated files. Never commit someone's preset or photo.
+- Format with `cargo fmt` and `gofmt`. Use the root Bun lockfile for the website.
+- Update CHANGELOG.md when users would notice the change, and the docs when they no longer match.

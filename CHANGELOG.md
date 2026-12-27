@@ -23,15 +23,22 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 
 ### Release Process
 
-1. Update CHANGELOG.md with version entry, and the version in `cmd/cli/root.go` and `crates/recipe-cli/src/main.rs`. The release stops if the tag doesn't match it.
+1. Update CHANGELOG.md with version entry, and the version in `cmd/cli/root.go` and `crates/recipe-cli/src/main.rs`. The release stops if the tag, both versions and the changelog don't match.
 2. Commit: `git commit -m "chore: prepare vX.Y.Z release"`
 3. Create tag: `git tag vX.Y.Z`
 4. Push tag: `git push origin vX.Y.Z`
-5. GitHub Actions builds and publishes binaries automatically
+5. GitHub Actions builds, tests and publishes the downloads, with the changelog entry as the release notes
 
 ---
 
 ## [Unreleased]
+
+## [3.0.0-beta.2] - Unreleased
+
+### Changed
+- The command line tool is now the Rust version, the same converter the website runs. Commands, options and converted files are the same as in the Go version, matching a Lightroom look is faster and the download is smaller. The Go version stays in the repository as a test check.
+- Each download is run on the system it is for before a release is published, and can be checked with `gh attestation verify`. See [docs/command-line.md](docs/command-line.md).
+- The README and docs are rewritten for version 3.
 
 ## [3.0.0-beta.1] - 2026-12-26
 
