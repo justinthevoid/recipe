@@ -130,15 +130,15 @@ pub(super) fn apply(r: &mut UniversalRecipe, requested: &str, notices: &mut Vec<
             "XMP visual calibration skipped: unknown mode {mode:?}"
         )),
     }
-    if !stage
-        || r.parametric() != [0; 4]
-        || !r.point_curve_red.is_empty()
-        || !r.point_curve_green.is_empty()
-        || !r.point_curve_blue.is_empty()
-    {
+    if !stage {
         return false;
     }
-    if r.point_curve.is_empty() && tone(r) > 0 {
+    let usable = r.parametric() == [0; 4]
+        && r.point_curve_red.is_empty()
+        && r.point_curve_green.is_empty()
+        && r.point_curve_blue.is_empty();
+    let sliders = usable && r.point_curve.is_empty() && tone(r) > 0;
+    if sliders {
         for c in r.colors_mut() {
             c.hue = scale(c.hue, 0.5)
         }
@@ -146,5 +146,14 @@ pub(super) fn apply(r: &mut UniversalRecipe, requested: &str, notices: &mut Vec<
             luma(r, 0.5)
         }
     }
-    tone(r) == 0 && r.point_curve.len() >= 2 && r.point_curve.iter().any(|p| p.input != p.output)
+    let master = usable
+        && tone(r) == 0
+        && r.point_curve.len() >= 2
+        && r.point_curve.iter().any(|p| p.input != p.output);
+    if !sliders && !master {
+        notices.push(
+            "XMP color-stage-soft selector did not match; current auto calibration retained".into(),
+        );
+    }
+    master
 }
