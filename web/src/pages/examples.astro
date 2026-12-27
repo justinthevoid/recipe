@@ -1,0 +1,104 @@
+---
+import { getImage } from "astro:assets";
+import Split from "../components/Split.svelte";
+import Layout from "../layouts/Layout.astro";
+import { type Direction, groups, photos } from "../lib/examples";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../photos/examples/*.webp", { eager: true });
+async function picture(name: string) {
+  const src = files[`../photos/examples/${name}.webp`]?.default;
+  if (!src) throw Error(`Missing example photo ${name}`);
+  const resize = async (width: number) => (await getImage({ src, width, format: "webp", quality: 80 })).src;
+  const [small, large] = await Promise.all([resize(720), resize(1400)]);
+  return { src: large, srcset: `${small} 720w, ${large} 1400w`, width: src.width, height: src.height };
+}
+const show = async ({ photo, look }: { photo: string; look: string }, { from, to, unedited }: Direction) => {
+  const name = `${photo}-${look.toLowerCase().replaceAll(" ", "-")}`;
+  return {
+    original: await picture(`${name}-${from}`),
+    converted: await picture(`${name}-${to}`),
+    before: unedited ? await picture(`${photo}-before`) : undefined,
+  };
+};
+const scene = (key: string) => photos.find((photo) => photo.key === key)!;
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const sections = await Promise.all(groups.map(async (group) => {
+  const all = group.looks.flatMap(({ name, scores }) => photos.map((photo, i) => ({ look: name, photo: photo.key, score: scores[i] })));
+  const furthest = all.reduce((a, b) => (b.score > a.score ? b : a));
+  const picks = group.looks.map(({ name, photo }) => all.find((item) => item.look === name && item.photo === photo)!);
+  const cards = picks.map((item) => ({ ...item, note: "" }));
+  const same = cards.find((item) => item.look === furthest.look && item.photo === furthest.photo);
+  if (same) same.note = `The furthest match of all ${all.length}`;
+  else cards.push({ ...furthest, note: `The furthest match of all ${all.length}` });
+  return {
+    ...group, count: all.length, average: mean(all.map((item) => item.score)),
+    unseen: mean(all.filter((item) => !scene(item.photo).trained).map((item) => item.score)),
+    cards: await Promise.all(cards.map(async (card) => ({ ...card, ...(await show(card, group)) }))),
+  };
+}));
+---
+<Layout title="Before and after examples" description="See Lightroom presets and Nikon Picture Controls before and after conversion, rendered in Camera Raw and NX Studio, with the measured color difference.">
+  <div class="intro">
+    <h1>How close is the match?</h1>
+    <p class="lead">Each photo below is one raw file with the original look on the left and the converted look on the right. Drag the line to compare them.</p>
+    <p>Lightroom presets are rendered in Adobe Camera Raw and Nikon Picture Controls in NX Studio. We decided which look goes on which photo before we saw any results, so these are ordinary matches and not the best ones. The furthest match in each direction is here too.</p>
+    <p>The number under each photo is the average color difference (CIEDE2000). Below 1 is hard to see. Around 2 to 3 you can see it side by side.</p>
+  </div>
+  {sections.map((group) => <section aria-labelledby={group.id}>
+    <h2 id={group.id}>{group.title}</h2>
+    <p class="about">{group.about}</p>
+    <ul class="cards">
+      {group.cards.map((card) => <li>
+        <Split client:visible name={`${card.look}, ${scene(card.photo).name.toLowerCase()}`} alt={`${scene(card.photo).alt} with the ${card.look} look`}
+          labels={group.labels} original={card.original} converted={card.converted} before={card.before}
+          width={card.original.width} height={card.original.height}/>
+        <div class="caption">
+          <h3>{card.look}</h3>
+          <p>Difference {card.score.toFixed(1)}{card.note && <strong> {card.note}</strong>}</p>
+        </div>
+      </li>)}
+    </ul>
+    <p class="summary" id={`${group.id}-results`}>All {group.count} results. The average is {group.average.toFixed(1)}, or {group.unseen.toFixed(1)} on the three photos the converter had not learned from.</p>
+    <section class="scroll" tabindex="0" aria-label={`All results, ${group.title}`}>
+      <table aria-labelledby={`${group.id}-results`}>
+        <thead><tr><th scope="col">Look</th>{photos.map((photo) => <th scope="col">{photo.name}{photo.trained && "*"}</th>)}<th scope="col">Average</th></tr></thead>
+        <tbody>
+          {group.looks.map(({ name, scores }) => <tr><th scope="row">{name}</th>{scores.map((score) => <td>{score.toFixed(1)}</td>)}<td><strong>{mean(scores).toFixed(1)}</strong></td></tr>)}
+        </tbody>
+      </table>
+    </section>
+    <p class="key">* The converter learned from this photo.</p>
+  </section>)}
+  <section class="notes" aria-labelledby="notes">
+    <h2 id="notes">What these examples don’t show</h2>
+    <ul>
+      <li>There are no people in these photos, so check skin tones on your own pictures.</li>
+      <li>All six photos come from one camera, the Nikon Z f. The converter was trained on that camera’s raw files, including the State House, tracks and dusk road photos. Give the bee, pond and river results more weight.</li>
+      <li>The Lightroom presets were written for this page. In a larger check with 51 other presets that were kept out of training, the average difference was 3.0. <a class="link" href="https://github.com/justinthevoid/recipe/blob/main/docs/reverse-model.md#v5-training-and-accuracy">How we measured it</a></li>
+      <li>Black-and-white Lightroom presets don’t convert properly yet. The Nikon look comes out in color, as Plain Mono shows.</li>
+      <li>NX Studio stands in for the camera here. We set the exposure, white balance and Active D-Lighting that Recipe lists with each converted look.</li>
+      <li>Grain, masks and other Lightroom effects have no Nikon version. <a class="link" href="/open-source/#differences">What changes in conversion?</a></li>
+    </ul>
+    <a class="action" href="/">Convert a preset</a>
+  </section>
+</Layout>
+<style>
+  .intro, .about, .notes { max-width:46rem }
+  .intro p + p { margin-top:12px; color:var(--color-muted) }
+  section { margin-top:clamp(44px,6vw,80px) }
+  h2 { font-size:1.75rem }
+  .about { margin-top:8px; color:var(--color-muted) }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr)); gap:clamp(28px,3.4vw,44px) clamp(20px,2.4vw,32px); margin-top:24px }
+  .caption { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 16px; margin-top:8px }
+  .caption p { color:var(--color-muted); font-size:.9375rem; font-variant-numeric:tabular-nums }
+  .caption strong { color:var(--color-ink); font-weight:600; margin-left:8px }
+  .scroll { overflow-x:auto; margin-top:10px }
+  table { width:100%; min-width:44rem; font-size:.9375rem; text-align:right; font-variant-numeric:tabular-nums }
+  .summary { margin-top:36px; font-weight:600 }
+  th, td { padding:.5rem .65rem; border-bottom:1px solid var(--color-rule); font-weight:460 }
+  thead th { font-weight:600; vertical-align:bottom }
+  tr > :first-child { text-align:left; padding-left:0 }
+  .key { margin-top:10px; color:var(--color-muted); font-size:.9375rem }
+  .notes ul { list-style:revert; padding-left:1.3em; margin-block:16px 28px }
+  .notes li + li { margin-top:.6em }
+</style>

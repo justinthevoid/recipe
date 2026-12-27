@@ -9,6 +9,11 @@ export const cards = {
 		subtitle: "Find Nikon cameras with\nFlexible Color.",
 		photo: "Pink coneflowers in the Bloom look.",
 	},
+	examples: {
+		title: "Before\nand after",
+		subtitle: "Real renders from Camera Raw\nand NX Studio.",
+		photo: "An autumn pond before and after the Golden Hour look.",
+	},
 	guides: {
 		title: "Preset\nguides",
 		subtitle: "Install a look on your Nikon\nor in Lightroom.",

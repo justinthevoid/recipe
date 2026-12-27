@@ -44,7 +44,7 @@ The comparison uses a sample filter and three CC0 images. Credits and source lin
 
 ## Link previews
 
-The five 1200 × 630 PNGs in `static/og/` are committed assets. Individual guides share the Guides image. To regenerate the set after changing the copy in `src/lib/social.ts` or the layout in `scripts/social-images.mjs`, run `bun run og` from `web` with Node 24, Playwright Chromium and ExifTool available. The generator uses local photos and fonts, then strips metadata. The production build needs neither Chromium nor ExifTool.
+The six 1200 × 630 PNGs in `static/og/` are committed assets. Individual guides share the Guides image. To regenerate the set after changing the copy in `src/lib/social.ts` or the layout in `scripts/social-images.mjs`, run `bun run og` from `web` with Node 24, Playwright Chromium and ExifTool available. The generator uses local photos and fonts, then strips metadata. The production build needs neither Chromium nor ExifTool.
 
 ## Deployment
 

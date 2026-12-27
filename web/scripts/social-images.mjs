@@ -10,7 +10,7 @@ const asset = async (path, type) => `data:${type};base64,${await readFile(path, 
 const display = await asset("static/fonts/bricolage-grotesque.woff2", "font/woff2");
 const body = await asset("static/fonts/hanken-grotesk.woff2", "font/woff2");
 const photo = async (name) => asset(`src/photos/${name}.webp`, "image/webp");
-// Real NX Studio renders of Recipe's own looks. The default card is a before/after pair.
+// Real renders. The default and examples cards are before/after pairs.
 const names = [
 	"tracks-before",
 	"tracks-harvest",
@@ -19,6 +19,8 @@ const names = [
 	"statehouse-harvest",
 	"ceiling-harvest",
 	"bee-silver",
+	"examples/pond-before",
+	"examples/pond-golden-hour-nx",
 ];
 const p = Object.fromEntries(
 	await Promise.all(names.map(async (name) => [name, await photo(name)])),
@@ -26,6 +28,7 @@ const p = Object.fromEntries(
 const scenes = {
 	default: [p["tracks-before"], p["tracks-harvest"]],
 	"camera-support": [p["coneflowers-bloom"]],
+	examples: [p["examples/pond-before"], p["examples/pond-golden-hour-nx"]],
 	guides: [p["statehouse-marquee"]],
 	"open-source": [p["bee-silver"]],
 	studio: [p["tracks-harvest"], p["statehouse-harvest"], p["ceiling-harvest"]],
@@ -46,11 +49,12 @@ try {
 		figure { position:relative; overflow:hidden; display:flex; gap:6px; height:630px }
 		img { height:100%; width:100%; min-width:0; object-fit:cover }
 		/* One continuous crop: the after image shows to the right of the divider. */
-		.default { --split:47% }
+		.default, .examples { --split:47% }
 		.default img { object-position:55% center }
-		.default img + img { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
-		.default::after { content:""; position:absolute; inset:0 0 0 var(--split); border-left:4px solid #faf9f6 }
-		figure:not(.default) svg { display:none }
+		.examples img { object-position:62% center }
+		:is(.default, .examples) img + img { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
+		:is(.default, .examples)::after { content:""; position:absolute; inset:0 0 0 var(--split); border-left:4px solid #faf9f6 }
+		figure:not(.default, .examples) svg { display:none }
 		figure svg { position:absolute; z-index:1; width:72px; left:calc(var(--split) - 34px); top:365px }
 		.camera-support img { object-position:45% center }
 		.open-source img { object-position:40% center }

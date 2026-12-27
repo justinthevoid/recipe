@@ -157,7 +157,7 @@ test("A preset color matching can’t handle converts setting by setting", async
 const cameraModel = /\b(?:Z[\s-]*(?:fc?|r|\d{1,2}(?:[\s-]*i{1,3}c?)?)|D\d{1,4}s?)\b/i;
 
 test("Share images contain only 1200 × 630 RGB pixels", async ({ request }) => {
-	for (const name of ["default", "camera-support", "guides", "open-source", "studio"]) {
+	for (const name of ["default", "camera-support", "examples", "guides", "open-source", "studio"]) {
 		const response = await request.get(`/og/${name}.png`);
 		expect(response.status()).toBe(200);
 		expect(response.headers()["content-type"]).toContain("image/png");
@@ -175,6 +175,7 @@ test("Share images contain only 1200 × 630 RGB pixels", async ({ request }) => 
 
 const pageCards: Record<string, string> = {
 	"/camera-support/": "camera-support",
+	"/examples/": "examples",
 	"/studio/": "studio",
 	"/open-source/": "open-source",
 };
@@ -264,6 +265,19 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 				"href",
 				"/looks/Daylight-Rich.np3",
 			);
+		}
+		if (route === "/examples/") {
+			await expect(page.getByText("The furthest match of all 36")).toHaveCount(1);
+			await expect(page.getByText("The furthest match of all 48")).toHaveCount(1);
+			const slider = page.getByRole("slider").first();
+			await slider.scrollIntoViewIfNeeded();
+			await page.waitForSelector("astro-island:not([ssr]) input[type=range]");
+			await slider.press("ArrowRight");
+			await expect(slider).toHaveValue("51");
+			const toggle = page.getByRole("button", { name: /^Show the unedited photo/ }).first();
+			await toggle.click();
+			await expect(toggle).toHaveAttribute("aria-pressed", "true");
+			await expect(slider).toHaveAccessibleName(/compare Unedited with Nikon/);
 		}
 		if (route === "/guides/") {
 			await expect(
