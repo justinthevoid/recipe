@@ -168,13 +168,17 @@ func TestConversionOptionsCLI(t *testing.T) {
 		if err != nil || fallback.Card != nil || !bytes.Equal(got, want) || len(fallback.Warnings) == 0 || !strings.HasPrefix(fallback.Warnings[0], classicNotice) {
 			t.Fatalf("expected a classic fallback with a reason: %+v", fallback)
 		}
-		// A file made from an NP3 goes back to the same settings.
-		site := filepath.Join("..", "..", "web", "static", "looks", "Meadow")
-		back, got := convert(site+".xmp", "Meadow.np3")
+		// A file made from an NP3 setting by setting goes back to the same settings.
+		site := filepath.Join("..", "..", "web", "static", "looks", "Meadow.np3")
+		edited := filepath.Join(dir, "Meadow.xmp")
+		if log, err := exec.Command(exe, "convert", site, "--to", "xmp", "--engine", "classic", "--output", edited).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, log)
+		}
+		back, got := convert(edited, "Meadow.np3")
 		if back.Card != nil {
 			t.Fatalf("expected the settings to be copied: %+v", back)
 		}
-		original, err := os.ReadFile(site + ".np3")
+		original, err := os.ReadFile(site)
 		if err != nil {
 			t.Fatal(err)
 		}

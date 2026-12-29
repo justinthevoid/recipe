@@ -40,6 +40,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - Each download is run on the system it is for before a release is published, and can be checked with `gh attestation verify`. See [docs/command-line.md](docs/command-line.md).
 - `recipe diff` compares settings only. It used to print the raw bytes of the files too.
 - The README and docs are rewritten for version 3.
+- On the website, Nikon to Lightroom now matches the whole look, and the free Lightroom looks are rebuilt the same way. Their colors are in a table that can't be converted back, so keep the original NP3. The website also has a page of before and after [examples](https://recipe.shuttercoach.app/examples/).
 
 ### Fixed
 - Black-and-white Lightroom presets now come out black and white on the camera. They used to come out in color. The black-and-white mix is used too. A sepia or other tint is left out.
