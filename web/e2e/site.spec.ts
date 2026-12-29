@@ -76,6 +76,8 @@ for (const [source, target, input] of [
 	["xmp", "np3", "src/lib/harvest.xmp"],
 	["xmp", "np3", "../internal/reverse/testdata/v5-0.xmp"],
 	["xmp", "np3", "../cmd/goldengen/testdata/canonical.xmp"],
+	["np3", "xmp", "static/looks/Harvest.np3"],
+	// Not a Flexible Color control, so it converts setting by setting.
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
 	test(`${source} conversion matches Go CLI for ${input}`, async ({ page }, info) => {
@@ -84,7 +86,9 @@ for (const [source, target, input] of [
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
-			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected],
+			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected].concat(
+				input.includes("Harvest.np3") ? ["--engine", "v5"] : [],
+			),
 			{ cwd: ".." },
 		);
 		const unexpected: string[] = [];
@@ -113,13 +117,15 @@ for (const [source, target, input] of [
 			expect(top).toBeGreaterThan(box ? box.y + box.height : Infinity);
 		}
 		await expect(
-			page.getByRole("heading", {
-				// Harvest was made from an NP3, so it isn't matched.
-				name:
-					target === "np3" && !input.includes("harvest")
-						? "Set these on your camera"
-						: "Carried over",
-			}),
+			input.includes("Harvest.np3")
+				? page.getByText("Recipe matched the whole look")
+				: page.getByRole("heading", {
+						// Harvest was made from an NP3, so it isn't matched.
+						name:
+							target === "np3" && !input.includes("harvest")
+								? "Set these on your camera"
+								: "Carried over",
+					}),
 		).toBeVisible();
 		await audit(page);
 		const pending = page.waitForEvent("download");
@@ -162,7 +168,7 @@ test("A preset color matching can’t handle converts setting by setting", async
 const cameraModel = /\b(?:Z[\s-]*(?:fc?|r|\d{1,2}(?:[\s-]*i{1,3}c?)?)|D\d{1,4}s?)\b/i;
 
 test("Share images contain only 1200 × 630 RGB pixels", async ({ request }) => {
-	for (const name of ["default", "camera-support", "guides", "open-source", "studio"]) {
+	for (const name of ["default", "camera-support", "examples", "guides", "open-source", "studio"]) {
 		const response = await request.get(`/og/${name}.png`);
 		expect(response.status()).toBe(200);
 		expect(response.headers()["content-type"]).toContain("image/png");
@@ -180,6 +186,7 @@ test("Share images contain only 1200 × 630 RGB pixels", async ({ request }) => 
 
 const pageCards: Record<string, string> = {
 	"/camera-support/": "camera-support",
+	"/examples/": "examples",
 	"/studio/": "studio",
 	"/open-source/": "open-source",
 };
@@ -269,6 +276,21 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 				"href",
 				"/looks/Daylight-Rich.np3",
 			);
+		}
+		if (route === "/examples/") {
+			await expect(
+				page.getByText("We chose these examples after seeing the results"),
+			).toBeVisible();
+			await expect(page.getByRole("slider")).toHaveCount(11);
+			const slider = page.getByRole("slider").first();
+			await slider.scrollIntoViewIfNeeded();
+			await page.waitForSelector("astro-island:not([ssr]) input[type=range]");
+			await slider.press("ArrowRight");
+			await expect(slider).toHaveValue("51");
+			const toggle = page.getByRole("button", { name: /^Show the unedited photo/ }).first();
+			await toggle.click();
+			await expect(toggle).toHaveAttribute("aria-pressed", "true");
+			await expect(slider).toHaveAccessibleName(/compare Unedited with Nikon/);
 		}
 		if (route === "/guides/") {
 			await expect(

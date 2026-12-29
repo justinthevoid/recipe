@@ -104,7 +104,7 @@ if (!process.argv.includes("--v5-only")) {
     writeFileSync(join(dir, "invalid.xmp"), invalid);
   }
   for (const [name, input, flags] of [["text", look, []], ["json", look, ["--json"]], ["global", "global.xmp", ["--json"]], ["gray", "gray.xmp", ["--json"]], ["fallback", "invalid.xmp", ["--json"]],
-    ["nikon", join(root, "web/static/looks/Meadow.xmp"), ["--json"]], ["classic", look, ["--engine", "classic", "--json"]]]) {
+    ["nikon", join(root, "web/src/lib/harvest.xmp"), ["--json"]], ["classic", look, ["--engine", "classic", "--json"]]]) {
     check("default engine", ["convert", input, "--to", "np3", "-o", "default-" + name + "/look.np3", ...flags],
       {outputDir: "default-" + name, stdout: true, files: ["look.np3"]});
   }

@@ -1,0 +1,90 @@
+---
+import { getImage } from "astro:assets";
+import Split from "../components/Split.svelte";
+import Layout from "../layouts/Layout.astro";
+import { groups } from "../lib/examples";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../photos/examples/*.webp", { eager: true });
+async function picture(name: string) {
+  const src = files[`../photos/examples/${name}.webp`]?.default;
+  if (!src) throw Error(`Missing example photo ${name}`);
+  const resize = async (width: number) => (await getImage({ src, width, format: "webp", quality: 80 })).src;
+  const [small, large] = await Promise.all([resize(720), resize(1400)]);
+  return { src: large, srcset: `${small} 720w, ${large} 1400w`, width: src.width, height: src.height };
+}
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const sections = await Promise.all(groups.map(async ({ examples, from, to, ...group }) => ({
+  ...group,
+  average: mean(examples.map((item) => item.score)),
+  cards: await Promise.all(examples.map(async (item) => {
+    const name = `${item.photo}-${item.look.toLowerCase().replaceAll(" ", "-")}`;
+    return {
+      ...item,
+      original: await picture(`${name}-${from}`),
+      converted: await picture(`${name}-${to}`),
+      before: from === "lr" ? await picture(`${item.photo}-before`) : undefined,
+    };
+  })),
+})));
+---
+<Layout title="Before and after examples" description="See Lightroom presets and Nikon Picture Controls before and after conversion, rendered in Camera Raw and NX Studio, with the measured color difference.">
+  <div class="intro">
+    <h1>How close is the match?</h1>
+    <p class="lead">Each photo below is one raw file with the original look on the left and the converted look on the right. Drag the line to compare them.</p>
+    <p><strong>We chose these examples after seeing the results, so they aren’t typical accuracy.</strong> We left out one photo, an autumn trail, because its sky turned pale cyan on the Nikon side.</p>
+    <p>Lightroom presets are rendered in Adobe Camera Raw and Nikon Picture Controls in NX Studio. The number under each photo is the average color difference (CIEDE2000). Below 1 is hard to see. Around 2 to 3 you can see it side by side.</p>
+  </div>
+  {sections.map((group) => <section aria-labelledby={group.id}>
+    <h2 id={group.id}>{group.title}</h2>
+    <p class="about">{group.about}</p>
+    <ul class="cards">
+      {group.cards.map((card) => <li>
+        <Split client:visible name={card.look} alt={`${card.alt}, with the ${card.look} look`}
+          labels={group.labels} original={card.original} converted={card.converted} before={card.before}
+          width={card.original.width} height={card.original.height}/>
+        <div class="caption">
+          <h3>{card.look}{card.trained && "*"}</h3>
+          <p>Difference {card.score.toFixed(1)}</p>
+        </div>
+        {card.note && <p class="note">{card.note}</p>}
+      </li>)}
+    </ul>
+    <p class="key">These {group.cards.length} average {group.average.toFixed(1)}. * The converter learned from this photo.</p>
+  </section>)}
+  <section class="typical" aria-labelledby="typical">
+    <h2 id="typical">What to expect from other presets</h2>
+    <p>These wider tests are a better guide than the examples above.</p>
+    <ul>
+      <li><strong>Lightroom to Nikon averaged 3.0</strong> on 51 presets kept out of training. <a class="link" href="https://github.com/justinthevoid/recipe/blob/main/docs/reverse-model.md#v5-training-and-accuracy">How we measured it</a></li>
+      <li><strong>Nikon to Lightroom averaged 0.9</strong> with our eight free looks on six photos chosen before scoring. The furthest was 1.5. On the three photos the converter hadn’t learned from, the average was 1.0.</li>
+    </ul>
+  </section>
+  <section class="notes" aria-labelledby="notes">
+    <h2 id="notes">What these examples don’t show</h2>
+    <ul>
+      <li>There are no people in these photos, so check skin tones on your own pictures.</li>
+      <li>Every photo comes from one camera, the Nikon Z f. The converter was trained on that camera’s raw files.</li>
+      <li>Deep blue skies and strong reds shift the most going to Nikon. We made gentler edits for the river and the snow after earlier ones matched worse.</li>
+      <li>Both sides of each pair have the same crop, straightening and starting white balance. Three of the Nikon looks are also shown at a lower exposure on both sides.</li>
+      <li>NX Studio stands in for the camera here. We set the exposure, white balance and Active D-Lighting that Recipe lists with each converted look.</li>
+      <li>Grain, masks and other Lightroom effects have no Nikon version. <a class="link" href="/open-source/#differences">What changes in conversion?</a></li>
+    </ul>
+    <a class="action" href="/">Convert a preset</a>
+  </section>
+</Layout>
+<style>
+  .intro, .about, .notes, .typical { max-width:46rem }
+  .intro p + p { margin-top:12px; color:var(--color-muted) }
+  section { margin-top:clamp(44px,6vw,80px) }
+  h2 { font-size:1.75rem }
+  .about { margin-top:8px; color:var(--color-muted) }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr)); gap:clamp(28px,3.4vw,44px) clamp(20px,2.4vw,32px); margin-top:24px }
+  .caption { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 16px; margin-top:8px }
+  .caption p { color:var(--color-muted); font-size:.9375rem; font-variant-numeric:tabular-nums }
+  .note { color:var(--color-muted); font-size:.9375rem }
+  .key { margin-top:28px; color:var(--color-muted); font-size:.9375rem }
+  .typical p { margin-top:8px; color:var(--color-muted) }
+  .typical strong, .intro strong { color:var(--color-ink); font-weight:600 }
+  :is(.notes, .typical) ul { list-style:revert; padding-left:1.3em; margin-block:16px 28px }
+  :is(.notes, .typical) li + li { margin-top:.6em }
+</style>

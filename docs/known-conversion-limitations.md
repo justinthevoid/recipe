@@ -41,7 +41,7 @@ An NP3 curve has at most 20 points. Longer ones are simplified, with a warning. 
 - **Mid-Range Sharpening** has no direct match. Only `--engine v5` maps it, to Texture.
 - **Camera settings** such as Active D-Lighting aren't in an NP3, so they can't be converted.
 
-`--engine v5` puts the colors in a table inside the preset. That is closer, but you can't edit it with sliders or convert it back.
+`--engine v5`, which the website uses, puts the colors in a table inside the preset. That is closer, but you can't edit those colors with sliders or convert the preset back, so keep the NP3.
 
 ## Going there and back
 

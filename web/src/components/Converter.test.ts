@@ -8,6 +8,7 @@ vi.mock("../lib/engine", () => ({ start: vi.fn() }));
 const engine = {
 	detectFormat: vi.fn(),
 	convert: vi.fn(),
+	look: vi.fn(),
 	extractFullRecipe: vi.fn(),
 	loadModel: vi.fn(),
 	match: vi.fn(),
@@ -16,6 +17,7 @@ beforeEach(() => {
 	vi.mocked(start).mockResolvedValue(engine);
 	engine.detectFormat.mockResolvedValue("xmp");
 	engine.convert.mockResolvedValue(new Uint8Array([1, 2]));
+	engine.look.mockResolvedValue(new Uint8Array([5]));
 	engine.loadModel.mockResolvedValue(new Uint8Array([3]));
 	engine.match.mockResolvedValue({
 		bytes: new Uint8Array([4]),
@@ -95,6 +97,36 @@ it.each([
 	expect((await screen.findByRole("alert")).textContent).toContain(text);
 	expect(screen.getByRole("heading", { name: "Carried over" })).toBeTruthy();
 	expect(engine.convert).toHaveBeenCalledOnce();
+});
+
+const picture = () => new File([new Uint8Array([1])], "Harvest.np3");
+async function convertPicture() {
+	engine.detectFormat.mockResolvedValue("np3");
+	engine.extractFullRecipe.mockResolvedValue('{"name":"Harvest","contrast":12}');
+	mount();
+	await fireEvent.change(document.querySelector("input[type=file]") as HTMLInputElement, {
+		target: { files: [picture()] },
+	});
+	await fireEvent.click(await screen.findByRole("button", { name: "Convert to XMP" }));
+}
+
+it("matches the whole look for a Picture Control", async () => {
+	await convertPicture();
+	expect(await screen.findByText(/matched the whole look/)).toBeTruthy();
+	expect(screen.queryByRole("heading", { name: "Carried over" })).toBeNull();
+	expect(engine.convert).not.toHaveBeenCalled();
+});
+
+it("converts other Picture Controls setting by setting and says so", async () => {
+	engine.look.mockRejectedValueOnce(Error("not Flexible Color"));
+	await convertPicture();
+	expect((await screen.findByRole("alert")).textContent).toContain("setting by setting");
+	expect(engine.convert).toHaveBeenCalledOnce();
+});
+
+it("won't turn a preset with its colors in a table back into a Picture Control", async () => {
+	const xml = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/" crs:PresetType="Normal" crs:CameraProfile="Camera Flexible Color"><crs:Look/></rdf:Description></rdf:RDF></x:xmpmeta>`;
+	await expect(inspect(new File([xml], "Harvest.xmp"), engine)).rejects.toThrow("original .np3");
 });
 
 it("disables repeat picks while reading and recovers after an engine error", async () => {

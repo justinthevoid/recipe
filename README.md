@@ -24,9 +24,9 @@ The scores are CIEDE2000, a measure of color difference. Below 1 is hard to see.
 | Direction | Average difference | Tested on |
 | --- | ---: | --- |
 | Lightroom to Nikon | 2.5 | 20 presets and 4 Nikon Z f photos kept out of training, NX Studio against Camera Raw |
-| Nikon to Lightroom, with `--engine v5` | 1.06 | Our 8 free looks on raw files from 5 Nikon cameras, Camera Raw against NX Studio |
+| Nikon to Lightroom, on the website or with `--engine v5` | 1.06 | Our 8 free looks on raw files from 5 Nikon cameras, Camera Raw against NX Studio |
 
-The website and the default command convert Nikon to Lightroom setting by setting, which isn't part of the second row. [How it was measured](docs/reverse-model.md#v5-training-and-accuracy), and [what doesn't carry over](docs/known-conversion-limitations.md).
+The command line converts Nikon to Lightroom setting by setting unless you add `--engine v5`. That is further off and isn't part of the second row. [How it was measured](docs/reverse-model.md#v5-training-and-accuracy), and [what doesn't carry over](docs/known-conversion-limitations.md).
 
 ## Command line
 

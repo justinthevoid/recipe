@@ -56,7 +56,7 @@ Presets it can't match this way, such as those with a setting it can't read, are
 
 ### Nikon to Lightroom
 
-By default Recipe converts setting by setting, selects the Camera Flexible Color profile and adjusts tone and color to allow for the differences between the two programs. The website does the same.
+By default Recipe converts setting by setting, selects the Camera Flexible Color profile and adjusts tone and color to allow for the differences between the two programs. The website matches the whole look instead, as [`--engine v5`](#a-lightroom-look-from-an-np3) does.
 
 | Option | What it does |
 | --- | --- |
@@ -65,13 +65,13 @@ By default Recipe converts setting by setting, selects the Camera Flexible Color
 | `--xmp-raw-stat-transfer` | Copies the settings across without adjusting tone and color |
 | `--preserve-native-curve-points` | With the option above, keeps all 2 to 16 points of a Flexible Color curve |
 
-### Experimental: a Lightroom look from an NP3
+### A Lightroom look from an NP3
 
 ```sh
 recipe convert preset.np3 --to xmp --engine v5
 ```
 
-This works with Flexible Color presets (NCP0310). It puts the tone curve, Color Blender, saturation and color grading in a 32×32×32 color table, embedded as a Look with a fixed strength, and resets the matching Lightroom sliders. The preset also turns on lens profile correction, chromatic aberration correction and noise reduction (30 luminance, 25 color), and leaves white balance As Shot. Clarity, sharpening and texture are set separately.
+This is the closest match, and what the website uses. It works with Flexible Color presets (NCP0310). It puts the tone curve, Color Blender, saturation and color grading in a 32×32×32 color table, embedded as a Look with a fixed strength, and resets the matching Lightroom sliders. The preset also turns on lens profile correction, chromatic aberration correction and noise reduction (30 luminance, 25 color), and leaves white balance As Shot. Clarity, sharpening and texture are set separately.
 
 Keep the original NP3 for editing. Converting this XMP back to NP3 loses the Look. The option can't be combined with the others above.
 
