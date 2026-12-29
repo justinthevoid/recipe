@@ -12,7 +12,7 @@ export const cards = {
 	examples: {
 		title: "Before\nand after",
 		subtitle: "Real renders from Camera Raw\nand NX Studio.",
-		photo: "An autumn pond before and after the Golden Hour look.",
+		photo: "Autumn railway tracks, unedited and with the Copper Leaves look.",
 	},
 	guides: {
 		title: "Preset\nguides",

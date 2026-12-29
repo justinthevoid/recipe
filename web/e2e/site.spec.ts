@@ -278,8 +278,10 @@ test("Check the static routes, links and narrow layouts", async ({ page, request
 			);
 		}
 		if (route === "/examples/") {
-			await expect(page.getByText("The furthest match of all 42")).toHaveCount(1);
-			await expect(page.getByText("The furthest match of all 48")).toHaveCount(1);
+			await expect(
+				page.getByText("We chose these examples after seeing the results"),
+			).toBeVisible();
+			await expect(page.getByRole("slider")).toHaveCount(11);
 			const slider = page.getByRole("slider").first();
 			await slider.scrollIntoViewIfNeeded();
 			await page.waitForSelector("astro-island:not([ssr]) input[type=range]");
