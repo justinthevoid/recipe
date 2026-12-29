@@ -20,7 +20,7 @@ NP3 or XMP  →  UniversalRecipe  →  XMP or NP3
 Two parts go beyond copying settings:
 
 - **Lightroom to Nikon** matches the whole look by default. A model predicts how Camera Raw would change a chart of colors, then a search finds the NP3 settings and camera settings that come closest. The website runs it in background workers. See [How Lightroom looks are matched](reverse-model.md).
-- **Nikon to Lightroom** adjusts tone and color for the differences between the programs. The optional v5 engine writes a color table instead. See [the forward model](../internal/lut/v5/README.md).
+- **Nikon to Lightroom** adjusts tone and color for the differences between the programs. The v5 engine, which the website uses, writes a color table instead. See [the forward model](../internal/lut/v5/README.md).
 
 ## Where things are
 

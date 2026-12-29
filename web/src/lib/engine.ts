@@ -16,6 +16,14 @@ export interface Api {
 	convert(data: Uint8Array, source: Format, target: Format): Promise<Uint8Array>;
 	convert(
 		data: Uint8Array,
+		source: "np3",
+		target: "xmp",
+		flatten: false,
+		densify: false,
+		engine: "v5",
+	): Promise<Uint8Array>;
+	convert(
+		data: Uint8Array,
 		source: "xmp",
 		target: "np3",
 		flatten: false,
@@ -26,6 +34,8 @@ export interface Api {
 }
 export interface Engine extends Pick<Api, "detectFormat" | "extractFullRecipe"> {
 	convert(data: Uint8Array, source: Format, target: Format): Promise<Uint8Array>;
+	/** Turn a Flexible Color Picture Control into a Lightroom look. Rejects other Picture Controls. */
+	look(data: Uint8Array): Promise<Uint8Array>;
 	/** Download the color model. Call this before match. */
 	loadModel(): Promise<Uint8Array>;
 	/** Fit a Lightroom look to a Picture Control and camera settings. */
@@ -38,6 +48,7 @@ export async function start(): Promise<Engine> {
 		detectFormat: api.detectFormat,
 		extractFullRecipe: api.extractFullRecipe,
 		convert: (data, source, target) => api.convert(data, source, target),
+		look: (data) => api.convert(data, "np3", "xmp", false, false, "v5"),
 		async loadModel() {
 			if (!model) {
 				const response = await fetch(parameters);

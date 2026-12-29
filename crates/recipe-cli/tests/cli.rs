@@ -526,10 +526,11 @@ fn default_engine_matches_colors_and_falls_back() {
     );
     assert_eq!(t.read("fallback.np3"), classic(invalid.as_bytes()));
 
-    // A file made from an NP3 goes back to the same settings.
+    // A file made from an NP3 setting by setting goes back to the same settings.
     for look in ["Meadow", "Harvest", "Silver"] {
-        let xmp = repo(&format!("web/static/looks/{look}.xmp"));
-        t.file("nikon.xmp", &xmp);
+        t.file("in.np3", repo(&format!("web/static/looks/{look}.np3")));
+        let to_xmp = ["convert", "in.np3", "--to", "xmp", "-o", "nikon.xmp"];
+        t.run(&[&to_xmp[..], &["--overwrite"]].concat()).exits(0);
         let r = run("nikon.xmp", "nikon.np3", &["--overwrite"]).exits(0);
         assert!(r.json().get("card").is_none());
         has(&r.err, &["Nikon's Flexible Color profile"]);

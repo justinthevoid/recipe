@@ -76,6 +76,8 @@ for (const [source, target, input] of [
 	["xmp", "np3", "src/lib/harvest.xmp"],
 	["xmp", "np3", "../internal/reverse/testdata/v5-0.xmp"],
 	["xmp", "np3", "../cmd/goldengen/testdata/canonical.xmp"],
+	["np3", "xmp", "static/looks/Harvest.np3"],
+	// Not a Flexible Color control, so it converts setting by setting.
 	["np3", "xmp", "../internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"],
 ]) {
 	test(`${source} conversion matches Go CLI for ${input}`, async ({ page }, info) => {
@@ -84,7 +86,9 @@ for (const [source, target, input] of [
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
-			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected],
+			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected].concat(
+				input.includes("Harvest.np3") ? ["--engine", "v5"] : [],
+			),
 			{ cwd: ".." },
 		);
 		const unexpected: string[] = [];
@@ -113,13 +117,15 @@ for (const [source, target, input] of [
 			expect(top).toBeGreaterThan(box ? box.y + box.height : Infinity);
 		}
 		await expect(
-			page.getByRole("heading", {
-				// Harvest was made from an NP3, so it isn't matched.
-				name:
-					target === "np3" && !input.includes("harvest")
-						? "Set these on your camera"
-						: "Carried over",
-			}),
+			input.includes("Harvest.np3")
+				? page.getByText("Recipe matched the whole look")
+				: page.getByRole("heading", {
+						// Harvest was made from an NP3, so it isn't matched.
+						name:
+							target === "np3" && !input.includes("harvest")
+								? "Set these on your camera"
+								: "Carried over",
+					}),
 		).toBeVisible();
 		await audit(page);
 		const pending = page.waitForEvent("download");

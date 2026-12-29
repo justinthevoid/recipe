@@ -73,6 +73,15 @@ function checkXmp(data: Uint8Array) {
 			"This looks like a photo sidecar or profile. Export a single preset from Lightroom’s Presets panel.",
 		);
 	}
+	// Recipe's own Nikon to Lightroom presets keep their colors in a Look, which
+	// the converter can't read. Without this, the NP3 would come out plain.
+	if (
+		field("CameraProfile") === "Camera Flexible Color" &&
+		fields.some((f) => f.localName === "Look")
+	)
+		throw Error(
+			"This preset was made from a Nikon Picture Control, and its colors can’t be converted back. Use the original .np3 file.",
+		);
 	return [
 		"MaskGroupBasedCorrections",
 		"PaintBasedCorrections",
@@ -189,10 +198,23 @@ async function matchColors(bytes: Uint8Array, engine: Engine, settings: Settings
 	}
 }
 
+// The whole look goes into a color table, which is much closer than copying the
+// settings. Only Flexible Color Picture Controls can be converted this way.
+async function buildLook(bytes: Uint8Array, engine: Engine) {
+	try {
+		return { bytes: await engine.look(bytes), table: true };
+	} catch {
+		return {
+			notice:
+				"Recipe can’t match the whole look for this Picture Control, so we converted it setting by setting.",
+		};
+	}
+}
+
 export async function convert(preset: Preset, name: string, engine: Engine) {
 	const { bytes, source, target, settings, masks, file } = preset;
-	const match: { bytes?: Uint8Array; card?: Card; notice?: string } =
-		target === "np3" ? await matchColors(bytes, engine, settings) : {};
+	const match: { bytes?: Uint8Array; card?: Card; table?: boolean; notice?: string } =
+		target === "np3" ? await matchColors(bytes, engine, settings) : await buildLook(bytes, engine);
 	const data = match.bytes ?? (await engine.convert(bytes, source, target));
 	const output: Settings = JSON.parse(await engine.extractFullRecipe(data, target));
 	const changes = report(settings, output, masks);
@@ -201,6 +223,7 @@ export async function convert(preset: Preset, name: string, engine: Engine) {
 	return {
 		...changes,
 		card: match.card,
+		table: match.table,
 		notice: match.notice,
 		file,
 		target,

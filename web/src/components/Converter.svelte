@@ -84,6 +84,13 @@
           <RecipeCard card={result.card}/>
           {#if result.missing.length}<SettingList items={result.missing} kind="missing" {nikon}/>{/if}
           <p class="my-5 text-sm text-muted">This is a close match, not an exact one. We tuned it with Nikon Z f photos, so other cameras may look a little different.</p>
+        {:else if result.table}
+          <p class="my-5">Recipe matched the whole look, so it should look close to the original on your RAW photos.</p>
+          <ul class="my-5 list-disc pl-5 text-sm text-muted">
+            <li>The colors are in a table inside the preset. You can still edit on top, but Lightroom’s sliders won’t show the look’s own settings.</li>
+            <li>It also turns on lens corrections and noise reduction.</li>
+            <li>Keep your .np3 file. This preset can’t be converted back.</li>
+          </ul>
         {:else}
           {#if result.notice}<Notice message={result.notice}/>{/if}
           <SettingList items={result.same} kind="same" {nikon}/>
