@@ -36,21 +36,24 @@ An NP3 curve has at most 20 points. Longer ones are simplified, with a warning. 
 ## Nikon to Lightroom
 
 - **It needs the right profile.** The XMP selects Camera Flexible Color. If Lightroom doesn't have that profile for your camera, the colors will be further off.
-- **Curves are drawn differently.** Nikon draws a smooth curve through the points and Lightroom's segments differ. `--densify-curves` brings them closer.
-- **Nikon's own curve samples, range and gamma** have no Lightroom equivalent.
-- **Mid-Range Sharpening** has no direct match. Only `--engine v5` maps it, to Texture.
+- **It can't be converted back.** The colors go into a table inside the preset. Lightroom's sliders can't change what's in it, and Recipe refuses to make an NP3 from it, so keep the original.
+- **It turns on** lens corrections and noise reduction.
 - **Camera settings** such as Active D-Lighting aren't in an NP3, so they can't be converted.
 
-`--engine v5`, which the website uses, puts the colors in a table inside the preset. That is closer, but you can't edit those colors with sliders or convert the preset back, so keep the NP3.
+Picture Controls other than Flexible Color, and every preset with `--engine classic`, are converted setting by setting, which is further off:
+
+- **Curves are drawn differently.** Nikon draws a smooth curve through the points and Lightroom's segments differ. `--densify-curves` brings them closer.
+- **Nikon's own curve samples, range and gamma** have no Lightroom equivalent.
+- **Mid-Range Sharpening** has no direct match.
 
 ## Going there and back
 
-NP3 to XMP and back isn't a way to store a preset, so keep the NP3. Recipe recognizes the Camera Flexible Color profile it writes and copies those settings back instead of matching colors. Two things still change:
+NP3 to XMP and back isn't a way to store a preset, so keep the NP3. Only an XMP made with `--engine classic` can go back. Recipe recognizes the Camera Flexible Color profile it writes and copies those settings back instead of matching colors. Two things still change:
 
 - **Color Blender brightness** can come back weaker. Nikon to Lightroom often lowers it to 80% to look right there, and the XMP doesn't say so. 39 comes back as 31, and 100 as 80. The tone sliders can be lowered the same way.
 - **Mid-Range Sharpening** comes back as 0, because the XMP has no setting for it.
 
-`--xmp-raw-stat-transfer` followed by `--engine classic` keeps the most settings unchanged.
+Converting with `--xmp-raw-stat-transfer`, then back with `--engine classic`, keeps the most settings unchanged.
 
 ## Found something else?
 

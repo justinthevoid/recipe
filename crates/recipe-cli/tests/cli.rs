@@ -530,7 +530,8 @@ fn default_engine_matches_colors_and_falls_back() {
     for look in ["Meadow", "Harvest", "Silver"] {
         t.file("in.np3", repo(&format!("web/static/looks/{look}.np3")));
         let to_xmp = ["convert", "in.np3", "--to", "xmp", "-o", "nikon.xmp"];
-        t.run(&[&to_xmp[..], &["--overwrite"]].concat()).exits(0);
+        t.run(&[&to_xmp[..], &["--engine", "classic", "--overwrite"]].concat())
+            .exits(0);
         let r = run("nikon.xmp", "nikon.np3", &["--overwrite"]).exits(0);
         assert!(r.json().get("card").is_none());
         has(&r.err, &["Nikon's Flexible Color profile"]);
@@ -548,6 +549,53 @@ fn default_engine_matches_colors_and_falls_back() {
         };
         assert_eq!(colors(a), colors(b), "{look}");
     }
+}
+
+#[test]
+fn nikon_to_lightroom_writes_a_look_and_falls_back() {
+    let t = Temp::new("look");
+    t.file("in.np3", repo("web/static/looks/Meadow.np3"));
+    let run = |input: &str, out: &str, extra: &[&str]| {
+        let base = ["convert", input, "--to", "xmp", "--json", "-o", out];
+        t.run(&[&base[..], extra].concat())
+    };
+    let report = run("in.np3", "default.xmp", &[]).exits(0).json();
+    assert!(report.get("warnings").is_none());
+    run("in.np3", "v5.xmp", &["--engine", "v5"]).exits(0);
+    assert_eq!(t.read("default.xmp"), t.read("v5.xmp"));
+    run("in.np3", "classic.xmp", &["--engine", "classic"]).exits(0);
+    // Other options need the setting by setting conversion.
+    run("in.np3", "dense.xmp", &["--densify-curves"]).exits(0);
+    for file in ["classic.xmp", "dense.xmp"] {
+        assert!(!String::from_utf8(t.read(file)).unwrap().contains("Table_"));
+    }
+
+    // Not a Flexible Color control.
+    t.file(
+        "old.np3",
+        repo("internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3"),
+    );
+    run("old.np3", "no.xmp", &["--engine", "v5"]).exits(1);
+    assert!(!t.has("no.xmp"));
+    let report = run("old.np3", "old.xmp", &[]).exits(0).json();
+    has(
+        report["warnings"][0].as_str().unwrap(),
+        &["Recipe can't match the whole look for this Picture Control"],
+    );
+    run("old.np3", "plain.xmp", &["--engine", "classic"]).exits(0);
+    assert_eq!(t.read("old.xmp"), t.read("plain.xmp"));
+
+    // The colors are in a table that can't be converted back.
+    for engine in ["default", "classic", "v5"] {
+        let args = ["convert", "v5.xmp", "--to", "np3", "-o", "back.np3"];
+        let r = t.run(&[&args[..], &["--engine", engine]].concat()).exits(1);
+        has(&r.err, &["Use the original NP3"]);
+        assert!(!t.has("back.np3"));
+    }
+    t.file("batch/look.xmp", t.read("v5.xmp"));
+    t.file("batch/plain.xmp", t.read("classic.xmp"));
+    t.run(&["batch", "batch/*.xmp", "--to", "np3"]).exits(1);
+    assert!(t.has("batch/plain.np3") && !t.has("batch/look.np3"));
 }
 
 #[test]

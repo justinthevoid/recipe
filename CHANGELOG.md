@@ -36,6 +36,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 ## [3.0.0-beta.2] - Unreleased
 
 ### Changed
+- Nikon to Lightroom now matches the whole look by default on the command line, as on the website. On 6 photos and 8 looks, the average color difference went from 2.4 to 0.85 (CIEDE2000). The colors are in a table, so Lightroom's sliders can't change them and the preset can't be converted back: keep the NP3. It also turns on lens corrections and noise reduction. Presets it can't read are converted the old way with a note, and `--engine classic` or any other conversion option always uses the old way.
 - The command line tool is now the Rust version, the same converter the website runs. Commands, options and converted files are the same as in the Go version, matching a Lightroom look is faster and the download is smaller. The Go version stays in the repository as a test check.
 - Each download is run on the system it is for before a release is published, and can be checked with `gh attestation verify`. See [docs/command-line.md](docs/command-line.md).
 - `recipe diff` compares settings only. It used to print the raw bytes of the files too.
@@ -43,8 +44,9 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - On the website, Nikon to Lightroom now matches the whole look, and the free Lightroom looks are rebuilt the same way. Their colors are in a table that can't be converted back, so keep the original NP3. The website also has a page of before and after [examples](https://recipe.shuttercoach.app/examples/).
 
 ### Fixed
+- A Lightroom preset whose colors are in a table made from an NP3 is now refused, with a request for the original NP3. It used to give an NP3 without the colors and no warning.
 - Black-and-white Lightroom presets now come out black and white on the camera. They used to come out in color. The black-and-white mix is used too. A sepia or other tint is left out.
-- A Lightroom file that Recipe made from an NP3 now goes back to nearly the same settings. It used to be matched like any other preset, which changed the saturation and shadows. Presets on the Camera Flexible Color profile are converted setting by setting, without a recipe card. Some Color Blender brightness and Mid-Range Sharpening [still change](docs/known-conversion-limitations.md#going-there-and-back).
+- A Lightroom file that Recipe made from an NP3 setting by setting now goes back to nearly the same settings. It used to be matched like any other preset, which changed the saturation and shadows. Presets on the Camera Flexible Color profile are converted setting by setting, without a recipe card. Some Color Blender brightness and Mid-Range Sharpening [still change](docs/known-conversion-limitations.md#going-there-and-back).
 - `recipe batch` with `--output-dir` lost files when two folders had a preset with the same name, and reported both as converted. The first is now converted and the other is reported.
 - `recipe batch` no longer runs out of memory with a very large `--parallel`.
 - The Rust converter gives the same result or message as the Go version in several rare cases, such as presets with unusual characters in the name or a `>` in the camera profile (#23).

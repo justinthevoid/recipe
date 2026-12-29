@@ -142,7 +142,7 @@ func runConvert(cmd *cobra.Command, args []string) error {
 		XMPVisualCalibrationMode:    xmpVisualCalibrationMode,
 		DisableXMPVisualCalibration: xmpRawStatTransfer,
 	}, modelPath)
-	if card != nil || strings.HasPrefix(skipReason, classicNotice) {
+	if card != nil || strings.HasPrefix(skipReason, classicNotice) || strings.HasPrefix(skipReason, lookNotice) {
 		result.Warnings = strings.Split(skipReason, "\n")
 	} else if skipReason != "" {
 		fmt.Fprintln(os.Stderr, skipReason)

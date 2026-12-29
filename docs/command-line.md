@@ -43,7 +43,7 @@ The result goes next to the original unless you use `--output`. Existing files a
 
 Recipe fits every Picture Control setting to the whole look, and prints a recipe card with white balance, exposure compensation and Active D-Lighting. Set those on the camera too. An NP3 can't store them, and they are part of the look. It was tuned and tested with Nikon Z f photos.
 
-A preset on Nikon's Camera Flexible Color profile, such as one that Recipe made from an NP3, is converted setting by setting, so it goes back to nearly the same settings. See [what still changes](known-conversion-limitations.md#going-there-and-back).
+A preset on Nikon's Camera Flexible Color profile, such as one that Recipe made from an NP3 with `--engine classic`, is converted setting by setting, so it goes back to nearly the same settings. See [what still changes](known-conversion-limitations.md#going-there-and-back).
 
 Presets it can't match this way, such as those with a setting it can't read, are converted setting by setting, and the tool says so.
 
@@ -56,7 +56,19 @@ Presets it can't match this way, such as those with a setting it can't read, are
 
 ### Nikon to Lightroom
 
-By default Recipe converts setting by setting, selects the Camera Flexible Color profile and adjusts tone and color to allow for the differences between the two programs. The website matches the whole look instead, as [`--engine v5`](#a-lightroom-look-from-an-np3) does.
+Recipe matches the whole look, as the website does. The tone curve, Color Blender, saturation and color grading go into a 32×32×32 color table, embedded as a Look with a fixed strength, and the matching Lightroom sliders are reset. Clarity, sharpening and texture are set separately.
+
+- **Keep the original NP3.** The table can't be converted back, and Recipe refuses to try. Lightroom's color sliders work on top of it, but can't change what's in it.
+- **It turns on** lens profile correction, chromatic aberration correction and noise reduction (30 luminance, 25 color). White balance stays As Shot.
+- **It needs a Flexible Color preset** (NCP0310). Recipe converts other Picture Controls setting by setting, and says so.
+
+| `--engine` | What it does |
+| --- | --- |
+| `default` | Matches the whole look, and falls back to setting by setting |
+| `v5` | Matches the whole look, and stops with an error if it can't |
+| `classic` | Converts setting by setting, so every setting stays editable in Lightroom. Further off |
+
+`classic` adjusts tone and color to allow for the differences between the two programs. These options change how it works, and adding one selects it:
 
 | Option | What it does |
 | --- | --- |
@@ -64,16 +76,6 @@ By default Recipe converts setting by setting, selects the Camera Flexible Color
 | `--densify-curves` | Adds points to the tone curve, so Lightroom's straight segments follow Nikon's smooth curve. Ignored with `--flatten-curves` |
 | `--xmp-raw-stat-transfer` | Copies the settings across without adjusting tone and color |
 | `--preserve-native-curve-points` | With the option above, keeps all 2 to 16 points of a Flexible Color curve |
-
-### A Lightroom look from an NP3
-
-```sh
-recipe convert preset.np3 --to xmp --engine v5
-```
-
-This is the closest match, and what the website uses. It works with Flexible Color presets (NCP0310). It puts the tone curve, Color Blender, saturation and color grading in a 32×32×32 color table, embedded as a Look with a fixed strength, and resets the matching Lightroom sliders. The preset also turns on lens profile correction, chromatic aberration correction and noise reduction (30 luminance, 25 color), and leaves white balance As Shot. Clarity, sharpening and texture are set separately.
-
-Keep the original NP3 for editing. Converting this XMP back to NP3 loses the Look. The option can't be combined with the others above.
 
 ## Convert many files
 

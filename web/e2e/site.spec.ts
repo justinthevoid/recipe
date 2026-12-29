@@ -86,9 +86,7 @@ for (const [source, target, input] of [
 		const expected = info.outputPath(`reference.${target}`);
 		execFileSync(
 			"go",
-			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected].concat(
-				input.includes("Harvest.np3") ? ["--engine", "v5"] : [],
-			),
+			["run", "./cmd/cli", "convert", resolve(input), "--to", target, "--output", expected],
 			{ cwd: ".." },
 		);
 		const unexpected: string[] = [];
