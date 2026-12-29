@@ -64,6 +64,9 @@ const CLASSIC_NOTICE: &str =
 const NIKON_NOTICE: &str =
     "This preset is for Nikon's Flexible Color profile, so it was converted setting by setting.";
 
+const LOOK_NOTICE: &str = "Recipe can't match the whole look for this Picture Control, so it was converted setting by setting. ";
+const TABLE_ERROR: &str = "this preset was made from an NP3, and its colors are in a table that can't be converted back. Use the original NP3";
+
 // The batch workers share one parsed copy of the embedded parameters.
 static BUILTIN: LazyLock<Result<reverse::Model, String>> =
     LazyLock::new(|| reverse::Model::load(include_bytes!("../../../models/reverse-v5.bin")));
@@ -72,7 +75,8 @@ type Converted = (Vec<u8>, Option<reverse::Card>, String);
 
 /// Pick the engine for one file. The default matches colors when it can.
 /// Presets it cannot fit, and conversions with other options, use the
-/// classic engine.
+/// classic engine. No engine can read the table in a preset that v5 made from
+/// an NP3.
 fn engine(
     data: &[u8],
     from: Format,
@@ -80,6 +84,9 @@ fn engine(
     mut opts: ConvertOptions<'_>,
     path: &str,
 ) -> Result<Converted, String> {
+    if from == Format::Xmp && target == Format::Np3 && recipe_core::xmp::has_nikon_table(data) {
+        return Err(format!("conversion failed: {TABLE_ERROR}"));
+    }
     let options = ConvertOptions {
         engine: opts.engine,
         ..Default::default()
@@ -147,6 +154,16 @@ fn engine(
                 Ok(result) => return Ok(result),
                 Err(e) => reason = format!("{CLASSIC_NOTICE}({e})\n"),
             }
+        }
+    }
+    if from == Format::Np3 && target == Format::Xmp && opts == options && opts.engine == "default" {
+        let look = ConvertOptions {
+            engine: "v5",
+            ..Default::default()
+        };
+        match convert_with_options_report(data, from, target, look) {
+            Ok((bytes, report)) => return Ok((bytes, None, report)),
+            Err(e) => reason = format!("{LOOK_NOTICE}({e})\n"),
         }
     }
     if opts.engine == "classic" {
@@ -287,7 +304,11 @@ fn convert(
         let (bytes, card, note) = engine(&data, from, target, opts, path)?;
         // The batch summary lists the camera settings of every card.
         if batch && card.is_some() {
-        } else if card.is_some() || batch || note.starts_with(CLASSIC_NOTICE) {
+        } else if card.is_some()
+            || batch
+            || note.starts_with(CLASSIC_NOTICE)
+            || note.starts_with(LOOK_NOTICE)
+        {
             r.warnings = note.lines().map(String::from).collect()
         } else if !note.is_empty() {
             err!("{note}")

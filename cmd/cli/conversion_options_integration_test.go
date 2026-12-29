@@ -196,6 +196,47 @@ func TestConversionOptionsCLI(t *testing.T) {
 		}
 	})
 
+	t.Run("default Lightroom look", func(t *testing.T) {
+		dir := t.TempDir()
+		run := func(input, name string, extra ...string) ([]byte, string, error) {
+			t.Helper()
+			out := filepath.Join(dir, name)
+			log, err := exec.Command(exe, append([]string{"convert", input, "--to", strings.TrimPrefix(filepath.Ext(name), "."), "--output", out}, extra...)...).CombinedOutput()
+			data, readErr := os.ReadFile(out)
+			if (err == nil) != (readErr == nil) {
+				t.Fatalf("%s: %v, %v: %s", name, err, readErr, log)
+			}
+			return data, string(log), err
+		}
+		look := filepath.Join("..", "..", "web", "static", "looks", "Meadow.np3")
+		data, err := os.ReadFile(look)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := converter.ConvertWithOptions(data, "np3", "xmp", converter.ConvertOptions{Engine: converter.EngineV5})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, log, err := run(look, "default.xmp"); err != nil || !bytes.Equal(got, want) {
+			t.Fatalf("the default should be v5: %v: %s", err, log)
+		}
+		if got, log, err := run(look, "classic.xmp", "--engine", "classic"); err != nil || bytes.Contains(got, []byte("Table_")) {
+			t.Fatalf("classic should not write a table: %v: %s", err, log)
+		}
+		// Not a Flexible Color control.
+		old := filepath.Join("..", "..", "internal", "formats", "np3", "testdata", "curve_tests", "CLI_synthetic_look.np3")
+		fallback, log, err := run(old, "old.xmp")
+		plain, _, plainErr := run(old, "plain.xmp", "--engine", "classic")
+		if err != nil || plainErr != nil || !bytes.Equal(fallback, plain) || !strings.Contains(log, lookNotice) {
+			t.Fatalf("expected a classic fallback with a reason: %v: %s", err, log)
+		}
+		for _, engine := range []string{"default", "classic", "v5"} {
+			if _, log, err := run(filepath.Join(dir, "default.xmp"), "back.np3", "--engine", engine); err == nil || !strings.Contains(log, tableError) {
+				t.Fatalf("%s should refuse a preset with a color table: %s", engine, log)
+			}
+		}
+	})
+
 	t.Run("batch raw transfer", func(t *testing.T) {
 		dir := t.TempDir()
 		log, err := exec.Command(exe, "batch", input, "--to", "xmp", "--output-dir", dir, "--xmp-raw-stat-transfer").CombinedOutput()

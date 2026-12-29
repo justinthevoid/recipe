@@ -1,6 +1,6 @@
 # How settings are mapped
 
-This page covers setting-by-setting conversion: `--engine classic`, and Nikon to Lightroom before its tone and color adjustment. Lightroom to Nikon normally [matches the whole look](reverse-model.md) instead, starting from these values.
+This page covers setting-by-setting conversion: `--engine classic`, before its tone and color adjustment from Nikon to Lightroom. Normally Recipe matches the whole look instead, [to Nikon](reverse-model.md) and [to Lightroom](command-line.md#nikon-to-lightroom).
 
 `--xmp-raw-stat-transfer` writes an XMP with exactly these values. For byte positions, see [the NP3 file format](np3-format-specification.md).
 

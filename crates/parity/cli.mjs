@@ -112,6 +112,15 @@ if (!process.argv.includes("--v5-only")) {
     {outputDir: "default-batch", stdout: true, files: ["invalid.np3"]});
   check("default batch", ["batch", look, "--to", "np3", "--output-dir", "default-batch-text"],
     {outputDir: "default-batch-text", stdout: true, files: ["v5-0.np3"]});
+  // Nikon to Lightroom: a look, a control v5 can't read, and a look that can't go back.
+  const nikon = [join(root, "web/static/looks/Meadow.np3"), join(root, "internal/formats/np3/testdata/curve_tests/CLI_synthetic_look.np3")];
+  for (const [i, input] of nikon.entries()) for (const flags of [[], ["--json"]]) {
+    const outputDir = "default-look-" + i + flags.length;
+    check("default engine", ["convert", input, "--to", "xmp", "-o", outputDir + "/look.xmp", ...flags], {outputDir, stdout: true, files: ["look.xmp"]});
+  }
+  for (const input of nikon) check("default batch", ["batch", input, "--to", "xmp", "--json", "--output-dir", "default-looks"], {stdout: true});
+  for (const engine of ["default", "classic", "v5"])
+    check("table refusal", ["convert", "default-look-00/look.xmp", "--to", "np3", "--engine", engine, "--json", "-o", "no.np3"], {status: 1, stdout: true});
   check("explicit v5 has no fallback", ["convert", "invalid.xmp", "--to", "np3", "--engine", "v5", "--json"], {status: 1, stdout: true});
   for (const flags of [["--model", "mini.bin"], ["--flatten-curves"], ["--model", "v5.bin", "--flatten-curves"]]) {
     check("reverse v5 refusal", ["convert", "sample.xmp", "--to", "np3", "--engine", "v5", "--json", ...flags],

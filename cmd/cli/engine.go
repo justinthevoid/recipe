@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -19,7 +20,9 @@ const (
 	engineClassic = "classic"
 	classicNotice = "Color matching doesn't support this preset, so it was converted setting by setting. "
 	nikonNotice   = "This preset is for Nikon's Flexible Color profile, so it was converted setting by setting."
-	engineHelp    = "Conversion engine: default (color matching with camera settings for XMP→NP3, setting by setting for NP3→XMP), classic (setting by setting both ways), v5 (color matching only, or a Flexible Color NP3→XMP Look with lens corrections and noise reduction) or v3 (XMP→NP3 with --model)"
+	lookNotice    = "Recipe can't match the whole look for this Picture Control, so it was converted setting by setting. "
+	tableError    = "this preset was made from an NP3, and its colors are in a table that can't be converted back. Use the original NP3"
+	engineHelp    = "Conversion engine: default (matches the whole look, and converts setting by setting when it can't), classic (setting by setting), v5 (matches the whole look or stops) or v3 (XMP→NP3 with --model). NP3→XMP looks turn on lens corrections and noise reduction"
 )
 
 // The batch workers share one parsed copy of the embedded parameters.
@@ -29,18 +32,36 @@ var builtinModel = sync.OnceValues(func() (reverse.Predictor, error) {
 
 // convertPreset picks the engine for one file. The default matches colors
 // when it can. Presets it cannot fit, and conversions with other options,
-// use the classic engine.
+// use the classic engine. No engine can read the table in a preset that v5
+// made from an NP3.
 func convertPreset(input []byte, from, to string, opts converter.ConvertOptions, modelPath string) ([]byte, *reverse.Card, string, error) {
+	if from == converter.FormatXMP && to == converter.FormatNP3 && xmp.HasNikonTable(input) {
+		return wrapConversion(nil, nil, "", errors.New(tableError))
+	}
 	model, err := loadReverseModel(opts.Engine, modelPath, to)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	automatic := opts == (converter.ConvertOptions{Engine: engineDefault}) && from == converter.FormatXMP && to == converter.FormatNP3
+	automatic := opts == (converter.ConvertOptions{Engine: engineDefault})
 	if opts.Engine == engineClassic {
 		opts.Engine = engineDefault
 	}
 	if !automatic {
 		return wrapConversion(converter.ConvertWithCard(input, from, to, opts, model))
+	}
+	if from == converter.FormatNP3 && to == converter.FormatXMP {
+		out, card, note, lookErr := converter.ConvertWithCard(input, from, to, converter.ConvertOptions{Engine: converter.EngineV5}, nil)
+		if lookErr == nil {
+			return out, card, note, nil
+		}
+		out, card, note, err = converter.ConvertWithCard(input, from, to, opts, nil)
+		if err == nil {
+			note = strings.TrimSuffix(lookNotice+"("+lookErr.Error()+")\n"+note, "\n")
+		}
+		return wrapConversion(out, card, note, err)
+	}
+	if from != converter.FormatXMP || to != converter.FormatNP3 {
+		return wrapConversion(converter.ConvertWithCard(input, from, to, opts, nil))
 	}
 	// Recipe writes this profile when it turns an NP3 into an XMP. The sliders
 	// are then the camera's own, and matching would take them for changes to

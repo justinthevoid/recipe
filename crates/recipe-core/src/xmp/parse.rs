@@ -329,6 +329,41 @@ pub fn parse_with_options(input: &[u8], canonical: bool) -> Result<UniversalReci
     packet(input, canonical, None)
 }
 
+/// Whether a preset keeps a Nikon look in a color table, as presets made from
+/// an NP3 with the v5 engine do. `parse` can't read the table, so an NP3 made
+/// from the other settings would lose the colors.
+pub fn has_nikon_table(input: &[u8]) -> bool {
+    let Ok(xml) = std::str::from_utf8(input) else {
+        return false;
+    };
+    let (Some(start), Some(end)) = (xml.find('<'), xml.rfind('>')) else {
+        return false;
+    };
+    let xml = xml.get(start..=end).unwrap_or(xml);
+    if nested_too_deeply(xml) {
+        return false;
+    }
+    let Ok(doc) = Document::parse(xml) else {
+        return false;
+    };
+    let (mut table, mut nikon) = (false, false);
+    let mut check = |space: Option<&str>, name: &str, value: &str| {
+        let value = value.trim();
+        if space == Some(CRS) && !value.is_empty() {
+            table |= name == "RGBTable";
+            nikon |= name == "CameraProfile" && value == "Camera Flexible Color";
+        }
+    };
+    for node in doc.descendants().filter(Node::is_element) {
+        for a in node.attributes() {
+            check(a.namespace(), a.name(), a.value());
+        }
+        let tag = node.tag_name();
+        check(tag.namespace(), tag.name(), node.text().unwrap_or(""));
+    }
+    table && nikon
+}
+
 /// Reads the black-and-white switch. A file without one is black and white
 /// when it has a monochrome profile or a black-and-white mix, which Lightroom
 /// writes only for black and white.
