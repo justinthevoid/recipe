@@ -22,7 +22,6 @@ type BatchFlags struct {
 	Parallel           int
 	Verbose            bool
 	JSON               bool
-	ContinueOnError    bool
 	FailFast           bool
 	Overwrite          bool
 	XMPRawStatTransfer bool
@@ -41,10 +40,10 @@ XMP→NP3 matches the look's colors and adds a recipe card. Set the card's
 white balance, exposure compensation and Active D-Lighting on the camera.
 
 Examples:
-  recipe batch *.xmp --to np3
-  recipe batch presets/*/*.xmp --to np3 --output-dir converted
-  recipe batch *.xmp --to np3 --parallel 8 --overwrite
-  recipe batch testdata/xmp/*.xmp --to np3 --json`,
+  recipe batch "*.xmp" --to np3
+  recipe batch "presets/*/*.xmp" --to np3 --output-dir converted
+  recipe batch "*.xmp" --to np3 --parallel 8 --overwrite
+  recipe batch "testdata/xmp/*.xmp" --to np3 --json`,
 	Args: cobra.ExactArgs(1),
 	RunE: runBatch,
 }
@@ -63,7 +62,7 @@ func init() {
 	batchCmd.Flags().Bool("verbose", false, "Enable verbose logging")
 	batchCmd.Flags().Bool("json", false, "Output results as JSON")
 	batchCmd.Flags().Bool("continue-on-error", true, "Continue processing on errors")
-	batchCmd.Flags().Bool("fail-fast", false, "Stop on first error")
+	batchCmd.Flags().Bool("fail-fast", false, "Stop starting new files on the first error. Files in progress finish.")
 	batchCmd.Flags().Bool("overwrite", false, "Overwrite existing output files")
 	batchCmd.Flags().String("engine", engineDefault, "Conversion engine: default, classic or v5. See recipe help convert.")
 	batchCmd.Flags().Bool("xmp-raw-stat-transfer", false, "Transfer NP3 parameters directly to XMP without visual calibration.")
@@ -80,8 +79,7 @@ func runBatch(cmd *cobra.Command, args []string) error {
 		Parallel:           mustGetInt(cmd, "parallel"),
 		Verbose:            mustGetBool(cmd, "verbose"),
 		JSON:               isJSONMode(cmd), // Use unified helper
-		ContinueOnError:    mustGetBool(cmd, "continue-on-error"),
-		FailFast:           mustGetBool(cmd, "fail-fast"),
+		FailFast:           mustGetBool(cmd, "fail-fast") || !mustGetBool(cmd, "continue-on-error"),
 		Overwrite:          mustGetBool(cmd, "overwrite"),
 		XMPRawStatTransfer: mustGetBool(cmd, "xmp-raw-stat-transfer"),
 		Engine:             mustGetString(cmd, "engine"),
@@ -132,10 +130,9 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 	numWorkers := workerCount(flags.Parallel, len(files))
 	logger.Debug("worker pool configured", "workers", numWorkers)
 
-	// Channels for work distribution
-	jobs := make(chan batchJob, len(files))
+	jobs := batchJobs(files, flags)
+	var next atomic.Uint64
 	results := make(chan ConversionResult, len(files))
-	stopChan := make(chan struct{})
 
 	// Progress tracking
 	var processed atomic.Int32
@@ -145,19 +142,12 @@ func processBatch(files []string, flags BatchFlags) (*BatchResult, error) {
 	var wg sync.WaitGroup
 	for i := 0; i < numWorkers; i++ {
 		wg.Add(1)
-		go worker(jobs, results, stopChan, flags, &processed, total, &wg)
+		go worker(jobs, &next, results, flags, &processed, &wg)
 	}
-
-	// Distribute work
-	for _, job := range batchJobs(files, flags) {
-		jobs <- job
-	}
-	close(jobs)
 
 	// Wait for completion
 	wg.Wait()
 	close(results)
-	close(stopChan)
 
 	// Aggregate results
 	result := aggregateResults(results, total)
@@ -218,28 +208,24 @@ func workerCount(parallel, files int) int {
 	return min(parallel, files)
 }
 
-// worker processes files from the jobs channel
+// Each worker claims one file at a time from the shared cursor.
 func worker(
-	jobs <-chan batchJob,
+	jobs []batchJob,
+	next *atomic.Uint64,
 	results chan<- ConversionResult,
-	stopChan <-chan struct{},
 	flags BatchFlags,
 	processed *atomic.Int32,
-	total int,
 	wg *sync.WaitGroup,
 ) {
 	defer wg.Done()
-
-	for job := range jobs {
-		// Check for stop signal (fail-fast mode)
-		select {
-		case <-stopChan:
-			return
-		default:
-		}
-
-		// Process single file
+	total := len(jobs)
+	for i := next.Add(1) - 1; i < uint64(total); i = next.Add(1) - 1 {
+		job := jobs[i]
 		result := convertSingleFileForBatch(job, flags)
+		if flags.FailFast && !result.Success {
+			// Stop every worker from claiming more files before reporting the error.
+			next.Store(uint64(total))
+		}
 		results <- result
 
 		// Update progress
@@ -253,11 +239,6 @@ func worker(
 
 		if !flags.JSON {
 			fmt.Fprintf(os.Stderr, "\rProcessing %d/%d files...", p, total)
-		}
-
-		// Fail-fast mode: signal stop on error
-		if flags.FailFast && !result.Success {
-			return
 		}
 	}
 }

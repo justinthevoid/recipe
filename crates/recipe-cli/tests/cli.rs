@@ -672,10 +672,28 @@ fn batch_keeps_going_or_stops_on_errors() {
     assert!(t.has("a.np3") && t.has("c.np3") && !t.has("bad.np3"));
 
     fs::remove_file(t.0.join("c.np3")).unwrap();
-    let flags = ["--fail-fast", "--overwrite", "-p", "1", "--json"];
+    for stop in ["--fail-fast", "--continue-on-error=false"] {
+        let flags = [stop, "--overwrite", "-p", "1", "--json"];
+        let report = t.run(&args(&["batch", "*.xmp"], &flags)).exits(1).json();
+        assert_eq!(inputs(&report), ["a.xmp", "bad.xmp"]);
+        assert!(!t.has("c.np3"));
+    }
+}
+
+#[test]
+fn parallel_fail_fast_only_finishes_in_flight_files() {
+    let t = Temp::new("parallel-stop");
+    t.file("bad.xmp", "invalid content");
+    for i in 0..16 {
+        t.file(&format!("valid{i}.xmp"), xmp());
+    }
+    let flags = ["--fail-fast", "-p", "2", "--json"];
     let report = t.run(&args(&["batch", "*.xmp"], &flags)).exits(1).json();
-    assert_eq!(inputs(&report), ["a.xmp", "bad.xmp"]);
-    assert!(!t.has("c.np3"));
+    assert_eq!(report["error_count"], 1);
+    let files = inputs(&report);
+    let failed = files.iter().position(|name| *name == "bad.xmp").unwrap();
+    // Only the other worker's in-flight file may finish after the error.
+    assert!(files.len() - failed - 1 <= 1, "{files:?}");
 }
 
 #[test]

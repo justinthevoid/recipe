@@ -438,8 +438,11 @@ pub fn batch(
                         },
                         verbose,
                     );
-                    let failed = !result.success;
-                    if tx.send(result).is_err() || (failed && fail_fast) {
+                    if fail_fast && !result.success {
+                        // End the shared queue before reporting the error. In-flight files finish.
+                        index.store(files.len(), Ordering::Relaxed);
+                    }
+                    if tx.send(result).is_err() {
                         break;
                     }
                 }
