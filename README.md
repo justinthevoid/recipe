@@ -32,7 +32,7 @@ Nikon to Lightroom puts the colors in a table that can't be converted back, so k
 
 ## Command line
 
-**For the Rust CLI, [build from source](#building-from-source) or look for v3.0.0-beta.2 or newer on [Releases](https://github.com/justinthevoid/recipe/releases).** If the newest beta is [v3.0.0-beta.1](https://github.com/justinthevoid/recipe/releases/tag/v3.0.0-beta.1), the available downloads still use Go. GitHub’s “Latest” label points to the stable release and skips betas.
+**[Download the Rust beta for Windows, macOS or Linux](https://github.com/justinthevoid/recipe/releases)** or [build from source](#building-from-source). Choose v3.0.0-beta.2 or newer. GitHub’s “Latest” label points to the stable release and skips betas.
 
 Run `recipe --version` to check your copy. Starting with v3.0.0-beta.2, the CLI matches the whole look in both directions by default.
 

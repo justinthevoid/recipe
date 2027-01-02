@@ -29,11 +29,11 @@ Follow the [release checklist](CONTRIBUTING.md#releases). A tag requires a dated
 
 ## [Unreleased]
 
-## [3.0.0-beta.2] - Unreleased
+## [3.0.0-beta.2] - 2027-01-02
 
 ### Changed
 - Nikon to Lightroom now matches the whole look by default on the command line, as on the website. On 6 photos and 8 looks, the average color difference went from 2.4 to 0.85 (CIEDE2000). The colors are in a table, so Lightroom's sliders can't change them and the preset can't be converted back: keep the NP3. It also turns on lens corrections and noise reduction. Presets it can't read are converted the old way with a note, and `--engine classic` or any other conversion option always uses the old way.
-- The command line tool is now the Rust version, the same converter the website runs. Commands, options and converted files are the same as in the Go version, matching a Lightroom look is faster and the download is smaller. The Go version stays in the repository as a test check.
+- This is the first Rust CLI release. It uses the same converter as the website. Matching a Lightroom look is faster and the download is smaller. Go stays in the repository as a reference for the parity tests.
 - Each download is run on the system it is for before a release is published, and can be checked with `gh attestation verify`. See [docs/command-line.md](docs/command-line.md).
 - `recipe diff` compares settings only. It used to print the raw bytes of the files too.
 - The README and docs are rewritten for version 3.
