@@ -10,7 +10,11 @@ on:
     paths:
       - .github/workflows/release.yml
       - .github/scripts/**
+      - CHANGELOG.md
+      - cmd/cli/root.go
+      - crates/Cargo.toml
       - crates/recipe-cli/**
+      - crates/recipe-core/**
       - crates/Cargo.lock
 
 permissions:
@@ -28,6 +32,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test release date and notes checks
+        run: node --test .github/scripts/release-changes.test.mjs
       - name: Check the version and write the notes
         run: node .github/scripts/release-notes.mjs "$TAG" > notes.md && cat notes.md
         env:

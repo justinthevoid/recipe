@@ -72,7 +72,8 @@ Your contribution is licensed under the [MIT License](LICENSE).
 
 For maintainers:
 
-1. Set the version in `crates/recipe-cli/src/main.rs` and `cmd/cli/root.go`, and give the changelog section its number and date. Merge that.
-2. Tag the merge commit, for example `git tag v3.0.0-beta.2`, and push the tag.
+1. Set the version in `crates/recipe-cli/src/main.rs` and `cmd/cli/root.go`. Preview the matching changelog entry with `node .github/scripts/release-notes.mjs`.
+2. Replace the entry’s `Unreleased` date with the publication date in `YYYY-MM-DD` format. Check the exact tag locally, for example with `node .github/scripts/release-notes.mjs v3.0.0-beta.2`. Open a pull request and check the notes and all six platform builds.
+3. After merging, wait for all Fleet checks on the merged `main` commit to pass. Tag that commit and push only the release tag.
 
 GitHub Actions checks that the tag, both versions and the changelog agree. It then builds and tests the six downloads and publishes them with the changelog section as the release notes. A tag with a hyphen becomes a pre-release, so "Latest" stays on the last stable version.
