@@ -10,7 +10,8 @@ const repo="https://github.com/justinthevoid/recipe";
     <p>The <a href={repo}>Recipe converter</a> is free to use and modify under the <a href={repo+"/blob/main/LICENSE"}>MIT license</a>. The Rust crates also carry <a href="/GO-LICENSE.txt">BSD notices</a> for adapted code.</p>
     <SupportLink/>
     <h2>Convert from the command line</h2>
-    <p>Download the <a href={repo+"/releases"}>command line tool</a> or <a href={repo+"#building-from-source"}>build it from source</a>. Run one of these commands in the folder with your preset.</p>
+    <p>To use the same Rust converter as this site, <a href={repo+"#building-from-source"}>build the command line tool from source</a> or look for v3.0.0-beta.2 or newer on <a href={repo+"/releases"}>GitHub Releases</a>. Downloads through v3.0.0-beta.1 use Go. Check your version with <code>recipe --version</code>.</p>
+    <p>Run one of these commands in the folder with your preset.</p>
     <pre><code>recipe convert dusk.xmp --to np3<br/>recipe convert winter.np3 --to xmp</code></pre>
     <h2>How we check the converter</h2>
     <p>Your browser runs <a href={repo+"/tree/main/crates/recipe-wasm"}>Rust compiled to WebAssembly</a>. It reads the preset and prepares your download on this device.</p>

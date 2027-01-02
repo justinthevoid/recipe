@@ -219,6 +219,7 @@ for(const args of [["diff",xmp,xmp,"--format=json"],["diff",np3,np3],["diff",xmp
 for(const args of [["convert",xmp,"--to","bad"],
   ["convert",xmp,"--to","xmp","--json"],["convert",np3,"-t","xmp","-f","bad","--json"],
   ["batch","none*.np3","-t","xmp"],["batch","input-*.np3","-p","1","--fail-fast","--json","--output-dir","np3","-t","xmp"],
+  ["batch","input-*.np3","-p","1","--continue-on-error=false","--json","--output-dir","np3","-t","xmp"],
   ["convert"],["inspect","missing.xmp"]]) check("other",args, {status: 1});
 // Paths and patterns as people type them. The JSON holds every path that was selected and written.
 for (const dir of dirs) {

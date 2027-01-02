@@ -23,11 +23,7 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 
 ### Release Process
 
-1. Update CHANGELOG.md with version entry, and the version in `cmd/cli/root.go` and `crates/recipe-cli/src/main.rs`. The release stops if the tag, both versions and the changelog don't match.
-2. Commit: `git commit -m "chore: prepare vX.Y.Z release"`
-3. Create tag: `git tag vX.Y.Z`
-4. Push tag: `git push origin vX.Y.Z`
-5. GitHub Actions builds, tests and publishes the downloads, with the changelog entry as the release notes
+Follow the [release checklist](CONTRIBUTING.md#releases). A tag requires a dated entry here and matching versions in both command line tools.
 
 ---
 
@@ -44,6 +40,8 @@ Recipe uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html): `vMAJOR.
 - On the website, Nikon to Lightroom now matches the whole look, and the free Lightroom looks are rebuilt the same way. Their colors are in a table that can't be converted back, so keep the original NP3. The website also has a page of before and after [examples](https://recipe.shuttercoach.app/examples/).
 
 ### Fixed
+- In parallel batches, `--fail-fast` now stops all workers from starting more files after an error. Files already in progress finish. `--continue-on-error=false` now does the same thing.
+- Batch examples in the command line help quote the file pattern so the shell passes it to Recipe as one argument.
 - A Lightroom preset whose colors are in a table made from an NP3 is now refused, with a request for the original NP3. It used to give an NP3 without the colors and no warning.
 - Black-and-white Lightroom presets now come out black and white on the camera. They used to come out in color. The black-and-white mix is used too. A sepia or other tint is left out.
 - A Lightroom file that Recipe made from an NP3 setting by setting now goes back to nearly the same settings. It used to be matched like any other preset, which changed the saturation and shadows. Presets on the Camera Flexible Color profile are converted setting by setting, without a recipe card. Some Color Blender brightness and Mid-Range Sharpening [still change](docs/known-conversion-limitations.md#going-there-and-back).

@@ -18,11 +18,10 @@ func TestWorkerPoolProcessesAllFiles(t *testing.T) {
 	testFiles := createTestFiles(t, tmpDir, 10)
 
 	flags := BatchFlags{
-		To:              "np3",
-		From:            "xmp",
-		Parallel:        4,
-		ContinueOnError: true,
-		Overwrite:       true,
+		To:        "np3",
+		From:      "xmp",
+		Parallel:  4,
+		Overwrite: true,
 	}
 
 	// Process batch
@@ -103,10 +102,9 @@ func TestContinueOnError(t *testing.T) {
 
 	files := []string{validFile, invalidFile}
 	flags := BatchFlags{
-		To:              "np3",
-		Parallel:        2,
-		ContinueOnError: true,
-		Overwrite:       true,
+		To:        "np3",
+		Parallel:  2,
+		Overwrite: true,
 	}
 
 	result, err := processBatch(files, flags)
@@ -125,6 +123,24 @@ func TestContinueOnError(t *testing.T) {
 	}
 	if result.ErrorCount != 1 {
 		t.Errorf("got %d errors, want 1", result.ErrorCount)
+	}
+}
+
+func TestParallelFailFast(t *testing.T) {
+	dir := t.TempDir()
+	bad := filepath.Join(dir, "bad.xmp")
+	createInvalidFile(t, bad)
+	files := append([]string{bad}, createTestFiles(t, dir, 16)...)
+	flags := BatchFlags{To: "np3", Parallel: 2, FailFast: true, JSON: true, Engine: "classic"}
+	result, err := processBatch(files, flags)
+	if err != nil || result.ErrorCount != 1 {
+		t.Fatalf("expected one conversion error, got %+v, %v", result, err)
+	}
+	// After the error, only the other worker's in-flight file may finish.
+	for i, r := range result.Results {
+		if !r.Success && len(result.Results)-i-1 > 1 {
+			t.Fatalf("processed %d more files after the first error", len(result.Results)-i-1)
+		}
 	}
 }
 
@@ -288,10 +304,9 @@ func TestResultAggregation(t *testing.T) {
 	allFiles := append(validFiles, invalidFile)
 
 	flags := BatchFlags{
-		To:              "np3",
-		Parallel:        4,
-		ContinueOnError: true,
-		Overwrite:       true,
+		To:        "np3",
+		Parallel:  4,
+		Overwrite: true,
 	}
 
 	result, err := processBatch(allFiles, flags)

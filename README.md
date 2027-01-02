@@ -11,7 +11,7 @@ Recipe converts presets between Lightroom (XMP) and Nikon Picture Control (NP3),
 - **Private.** Conversion runs on your computer or phone. Nothing is uploaded.
 - **Free looks.** [Eight looks](https://recipe.shuttercoach.app/looks/) to download, each as an NP3 and an XMP.
 
-Version 3 is in beta. Converted looks are close, not identical, so take a test shot before you rely on one.
+**Version 3 is in beta.** The website and the command line tool built from this branch use the same [Rust converter](crates/recipe-core). Take a test shot before you rely on a converted look.
 
 ## Will it work with my camera?
 
@@ -23,14 +23,18 @@ The scores are CIEDE2000, a measure of color difference. Below 1 is hard to see.
 
 | Direction | Average difference | Tested on |
 | --- | ---: | --- |
-| Lightroom to Nikon | 2.5 | 20 presets and 4 Nikon Z f photos kept out of training, NX Studio against Camera Raw |
+| Lightroom to Nikon | 2.54 | 20 presets and 4 Nikon Z f photos kept out of training, before the latest color update |
 | Nikon to Lightroom | 1.06 | Our 8 free looks on raw files from 5 Nikon cameras, Camera Raw against NX Studio |
 
-Nikon to Lightroom puts the colors in a table that can't be converted back, so keep the NP3. Picture Controls other than Flexible Color are converted setting by setting, which is further off. [How it was measured](docs/reverse-model.md#v5-training-and-accuracy), and [what doesn't carry over](docs/known-conversion-limitations.md).
+In a [separate test of the color update](docs/reverse-model.md#v5-training-and-accuracy) on 51 presets, the average difference fell from 3.00 to 2.95. The two tests used different presets and photos.
+
+Nikon to Lightroom puts the colors in a table that can't be converted back, so keep the NP3. Picture Controls other than Flexible Color are converted setting by setting, which is further off. See [what doesn't carry over](docs/known-conversion-limitations.md).
 
 ## Command line
 
-Download the tool for Windows, macOS or Linux from [Releases](https://github.com/justinthevoid/recipe/releases). While version 3 is in beta, GitHub marks an older version as "Latest", so pick the newest one at the top of the list.
+**For the Rust CLI, [build from source](#building-from-source) or look for v3.0.0-beta.2 or newer on [Releases](https://github.com/justinthevoid/recipe/releases).** If the newest beta is [v3.0.0-beta.1](https://github.com/justinthevoid/recipe/releases/tag/v3.0.0-beta.1), the available downloads still use Go. GitHub’s “Latest” label points to the stable release and skips betas.
+
+Run `recipe --version` to check your copy. Starting with v3.0.0-beta.2, the CLI matches the whole look in both directions by default.
 
 ```sh
 recipe convert portrait.xmp --to np3
@@ -45,8 +49,12 @@ Matching a Lightroom preset takes a few seconds. Add `--engine classic` for a qu
 You need stable [Rust](https://rustup.rs). The website also needs [Bun](https://bun.sh) and Node.js 24.
 
 ```sh
-# The command line tool, in crates/target/release
+git clone https://github.com/justinthevoid/recipe.git
+cd recipe
+
+# The command line tool (recipe.exe on Windows)
 cargo build --release --locked --manifest-path crates/Cargo.toml -p recipe-cli
+./crates/target/release/recipe --version
 
 # The website, on a local address
 rustup target add wasm32-unknown-unknown

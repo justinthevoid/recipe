@@ -4,7 +4,11 @@ The `recipe` command converts, compares and inspects presets on your computer. I
 
 ## Install
 
-Download the file for your computer from [Releases](https://github.com/justinthevoid/recipe/releases). It's a single program with nothing to install.
+This guide describes the Rust CLI starting with **v3.0.0-beta.2**. Check your copy with `recipe --version`. The Go builds through v3.0.0-beta.1 use different defaults for Nikon to Lightroom.
+
+Find v3.0.0-beta.2 or newer on [Releases](https://github.com/justinthevoid/recipe/releases). GitHub’s “Latest” label skips betas. If you only see older builds, [build the Rust CLI from source](../README.md#building-from-source).
+
+Each download is a single program. Choose the file for your computer.
 
 | Computer | File |
 | --- | --- |
@@ -84,7 +88,9 @@ recipe batch "*.xmp" --to np3
 recipe batch "presets/*/*.xmp" --to np3 --output-dir converted
 ```
 
-Keep the quotes, so that Recipe expands the pattern and not your shell. Each `*` covers one folder level, so the second line takes the presets in every folder inside `presets`. Files are converted in parallel, and `--parallel` sets how many at a time. One bad file doesn't stop the rest unless you add `--fail-fast`. When two files would get the same output name, the first is converted and the other is reported.
+Keep the quotes so Recipe expands the pattern. Each `*` covers one folder level, so the second line takes the presets in every folder inside `presets`. When two files would get the same output name, the first is converted and the other is reported.
+
+Recipe converts files in parallel and continues after errors by default. With `--fail-fast` or `--continue-on-error=false`, it stops starting new files after the first error. Files already in progress finish. Use `--parallel 1 --fail-fast` to process one file at a time and stop at the first error.
 
 ## Inspect and compare
 

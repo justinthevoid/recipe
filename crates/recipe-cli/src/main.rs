@@ -79,7 +79,7 @@ enum Command {
         engine: String,
         #[arg(short, long, default_value_t = 0, allow_negative_numbers = true)]
         parallel: i64,
-        #[arg(long,default_value_t=true,value_parser=BoolishValueParser::new(), num_args=0..=1,require_equals=true,default_missing_value="true")]
+        #[arg(long, action=clap::ArgAction::Set, default_value_t=true, value_parser=BoolishValueParser::new(), num_args=0..=1, require_equals=true, default_missing_value="true")]
         continue_on_error: bool,
         #[arg(long, action=clap::ArgAction::Set, value_parser=BoolishValueParser::new(), num_args=0..=1, require_equals=true, default_missing_value="true", default_value_t=false)]
         fail_fast: bool,
@@ -308,12 +308,12 @@ fn run(args: Cli) -> Result<bool, String> {
             engine,
             parallel,
             fail_fast,
-            ..
+            continue_on_error,
         } => convert::batch(
             &common,
             output_dir,
             parallel,
-            fail_fast,
+            fail_fast || !continue_on_error,
             args.json,
             args.verbose,
             &engine,

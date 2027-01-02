@@ -28,7 +28,7 @@ Supported formats:
 
 Examples:
   recipe convert portrait.xmp --to np3
-  recipe batch *.xmp --to np3
+  recipe batch "*.xmp" --to np3
   recipe --help
 
 Documentation: https://github.com/justinthevoid/recipe`,

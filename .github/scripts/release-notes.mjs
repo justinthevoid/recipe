@@ -2,6 +2,7 @@
 // command line tools and the changelog don't agree on the version.
 // Usage: node release-notes.mjs [tag]
 import { readFileSync } from "node:fs";
+import { releaseChanges } from "./release-changes.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -16,12 +17,10 @@ const go = version("cmd/cli/root.go");
 const tag = process.argv[2] || rust;
 if (rust !== go || tag !== rust) throw Error(`Versions differ: tag ${tag}, Rust ${rust}, Go ${go}`);
 
-const sections = read("CHANGELOG.md").split(/^## /m);
-const section = sections.find((text) => text.startsWith(`[${tag.slice(1)}]`));
-if (!section) throw Error(`CHANGELOG.md has no section for ${tag}`);
+const section = releaseChanges(read("CHANGELOG.md"), tag, { publishing: Boolean(process.argv[2]) });
 const url = `https://github.com/justinthevoid/recipe/blob/${tag}`;
 // Links in the changelog are relative to the repository, which release pages don't resolve.
-const changes = section.slice(section.indexOf("\n") + 1).trim().replace(/\]\((?!https?:|#)([^)]+)\)/g, `](${url}/$1)`);
+const changes = section.replace(/\]\((?!https?:|#)([^)]+)\)/g, `](${url}/$1)`);
 
 console.log(`Convert presets in your browser at [recipe.shuttercoach.app](https://recipe.shuttercoach.app), or download the command line tool below.
 

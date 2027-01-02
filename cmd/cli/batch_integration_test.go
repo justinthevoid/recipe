@@ -107,21 +107,20 @@ func TestBatch_ErrorHandling(t *testing.T) {
 	os.Remove(filepath.Join(tmpDir, "valid1.np3"))
 	os.Remove(filepath.Join(tmpDir, "valid2.np3"))
 
-	t.Run("fail-fast", func(t *testing.T) {
-		cmd := exec.Command("./recipe-test.exe", "batch",
-			filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", "--fail-fast", "--overwrite")
-		output, err := cmd.CombinedOutput()
-
-		// Should exit with error
-		if err == nil {
-			t.Error("expected error exit code, got success")
-		}
-
-		outputStr := string(output)
-		t.Logf("fail-fast output: %s", outputStr)
-		// May not process all files if stops on first error
-		// Just verify it exited with error
-	})
+	for _, flag := range []string{"--fail-fast", "--continue-on-error=false"} {
+		t.Run(flag, func(t *testing.T) {
+			cmd := exec.Command("./recipe-test.exe", "batch",
+				filepath.Join(tmpDir, "*.xmp"), "--to", "np3", "--engine", "classic", flag, "-p", "1")
+			output, err := cmd.CombinedOutput()
+			// The invalid file sorts first. A single worker must never start the others.
+			if err == nil || !strings.Contains(string(output), "0 success, 1 errors") {
+				t.Fatalf("expected only the invalid file to run, got %v: %s", err, output)
+			}
+			if files, err := filepath.Glob(filepath.Join(tmpDir, "*.np3")); err != nil || len(files) != 0 {
+				t.Fatalf("unexpected output files %v, error %v", files, err)
+			}
+		})
+	}
 }
 
 // TestBatch_OverwriteProtection tests overwrite behavior
