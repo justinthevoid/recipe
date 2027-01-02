@@ -6,7 +6,7 @@ The `recipe` command converts, compares and inspects presets on your computer. I
 
 This guide describes the Rust CLI starting with **v3.0.0-beta.2**. Check your copy with `recipe --version`. The Go builds through v3.0.0-beta.1 use different defaults for Nikon to Lightroom.
 
-Find v3.0.0-beta.2 or newer on [Releases](https://github.com/justinthevoid/recipe/releases). GitHub’s “Latest” label skips betas. If you only see older builds, [build the Rust CLI from source](../README.md#building-from-source).
+Choose [v3.0.0-beta.2](https://github.com/justinthevoid/recipe/releases/tag/v3.0.0-beta.2) or a newer release, or [build the Rust CLI from source](../README.md#building-from-source). GitHub’s “Latest” label skips betas.
 
 Each download is a single program. Choose the file for your computer.
 
